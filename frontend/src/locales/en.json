@@ -963,6 +963,38 @@
       "youtube": "YouTube",
       "twitch": "Twitch",
       "kick": "Kick"
-    }
+    },
+    "record": "Record live"
+  },
+  "live": {
+    "title": "Live",
+    "subtitle": "Record a live stream and clip its best moments. Only the last minutes are kept on disk, never the whole stream.",
+    "creator": "Creator",
+    "byLink": "Paste a link…",
+    "url": "Live stream link",
+    "urlPh": "Live link: youtube.com/@IShowSpeed/live, twitch.tv/kaicenat…",
+    "keep": "Keep the last",
+    "minutes": "{{n}} min",
+    "start": "Start recording",
+    "help": "Records in 10-second pieces without re-encoding (little CPU). One stream at a time on this computer; it stops by itself when the stream ends or the disk gets full.",
+    "sessions": "Sessions ({{n}})",
+    "empty": "Nothing recorded yet. Start with a live link or a creator who is live.",
+    "state": {
+      "recording": "● Recording",
+      "reconnecting": "Reconnecting",
+      "starting": "Starting",
+      "stopped": "Stopped",
+      "failed": "Failed"
+    },
+    "buffered": "{{have}} on disk (keeps {{keep}}) · {{size}}",
+    "since": "since {{time}}",
+    "clipLength": "Clip length",
+    "lastSeconds": "Last {{n}} s",
+    "clip": "Clip it",
+    "clipped": "Clipped into a new source (being analysed):",
+    "stop": "Stop",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this session and its recording? Clips already made stay.",
+    "keepIt": "Keep"
   }
 }

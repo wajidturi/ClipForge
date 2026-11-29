@@ -917,6 +917,80 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/live': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Sessions */
+    get: operations['list_sessions_api_v1_live_get']
+    put?: never
+    /** Start Session */
+    post: operations['start_session_api_v1_live_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/live/{session_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Session */
+    get: operations['get_session_api_v1_live__session_id__get']
+    put?: never
+    post?: never
+    /** Delete Session */
+    delete: operations['delete_session_api_v1_live__session_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/live/{session_id}/stop': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Stop Session */
+    post: operations['stop_session_api_v1_live__session_id__stop_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/live/{session_id}/clip': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Clip Now
+     * @description Clip the last `before_s` seconds (plus `after_s` once they are recorded) into a
+     *     new source; it is analysed like an upload.
+     */
+    post: operations['clip_now_api_v1_live__session_id__clip_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1890,6 +1964,29 @@ export interface components {
        */
       width?: number
     }
+    /** LiveClipOut */
+    LiveClipOut: {
+      /**
+       * Source Id
+       * Format: uuid
+       */
+      source_id: string
+      /** Title */
+      title: string | null
+    }
+    /** LiveClipRequest */
+    LiveClipRequest: {
+      /**
+       * Before S
+       * @default 30
+       */
+      before_s?: number
+      /**
+       * After S
+       * @default 0
+       */
+      after_s?: number
+    }
     /** LiveOut */
     LiveOut: {
       /** Live */
@@ -1908,6 +2005,67 @@ export interface components {
        */
       checked_at: string
     }
+    /** LiveSessionOut */
+    LiveSessionOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Creator Id */
+      creator_id: string | null
+      /** Creator Name */
+      creator_name: string | null
+      /** Url */
+      url: string
+      platform: components['schemas']['Platform']
+      status: components['schemas']['LiveStatus']
+      /** Title */
+      title: string | null
+      /** Error */
+      error: string | null
+      /** Started At */
+      started_at: string | null
+      /** Ended At */
+      ended_at: string | null
+      /** Buffer S */
+      buffer_s: number
+      /** Running */
+      running: boolean
+      /** State */
+      state: string | null
+      /** Buffered S */
+      buffered_s: number
+      /** Buffer End */
+      buffer_end: string | null
+      /** Buffer Bytes */
+      buffer_bytes: number
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+    }
+    /** LiveStart */
+    LiveStart: {
+      /**
+       * Url
+       * @description live video or channel link
+       */
+      url?: string | null
+      /** Creator Id */
+      creator_id?: string | null
+      /**
+       * Buffer Min
+       * @description minutes kept on disk (default 15)
+       */
+      buffer_min?: number | null
+    }
+    /**
+     * LiveStatus
+     * @enum {string}
+     */
+    LiveStatus: 'waiting' | 'recording' | 'stopped' | 'failed'
     /** Marker */
     Marker: {
       /** Type */
@@ -4763,6 +4921,185 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ChannelVideoOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_sessions_api_v1_live_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LiveSessionOut'][]
+        }
+      }
+    }
+  }
+  start_session_api_v1_live_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LiveStart']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LiveSessionOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_session_api_v1_live__session_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        session_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LiveSessionOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_session_api_v1_live__session_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        session_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  stop_session_api_v1_live__session_id__stop_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        session_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LiveSessionOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  clip_now_api_v1_live__session_id__clip_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        session_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LiveClipRequest']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LiveClipOut']
         }
       }
       /** @description Validation Error */

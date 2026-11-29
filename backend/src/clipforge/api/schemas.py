@@ -12,6 +12,7 @@ from clipforge.db.enums import (
     AssetKind,
     ClipPolicy,
     JobStatus,
+    LiveStatus,
     Platform,
     RunStatus,
     ShortStatus,
@@ -724,3 +725,42 @@ class ChannelVideoOut(BaseModel):
     thumbnail: str | None
     live: bool
     source_id: uuid.UUID | None = Field(default=None, description="already added as this source")
+
+
+# ------------------------------------------------------------------ live
+class LiveStart(BaseModel):
+    url: str | None = Field(default=None, max_length=2000, description="live video or channel link")
+    creator_id: uuid.UUID | None = None
+    buffer_min: int | None = Field(
+        default=None, ge=1, le=120, description="minutes kept on disk (default 15)"
+    )
+
+
+class LiveClipRequest(BaseModel):
+    before_s: float = Field(default=30.0, ge=5, le=600)
+    after_s: float = Field(default=0.0, ge=0, le=120)
+
+
+class LiveSessionOut(BaseModel):
+    id: uuid.UUID
+    creator_id: uuid.UUID | None
+    creator_name: str | None
+    url: str
+    platform: Platform
+    status: LiveStatus
+    title: str | None
+    error: str | None
+    started_at: datetime | None
+    ended_at: datetime | None
+    buffer_s: int
+    running: bool
+    state: str | None
+    buffered_s: float
+    buffer_end: datetime | None
+    buffer_bytes: int
+    created_at: datetime
+
+
+class LiveClipOut(BaseModel):
+    source_id: uuid.UUID
+    title: str | None

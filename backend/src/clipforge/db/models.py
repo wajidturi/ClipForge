@@ -381,6 +381,10 @@ class LiveSession(IdMixin, TimestampMixin, Base):
     ratio: Mapped[float] = mapped_column(Float, default=3.0)
     min_rate: Mapped[int] = mapped_column(Integer, default=15)
     baseline_rate: Mapped[float | None] = mapped_column(Float)
+    title: Mapped[str | None] = mapped_column(String(300))
+    error: Mapped[str | None] = mapped_column(Text)
+    buffer_s: Mapped[int] = mapped_column(Integer, default=900)  # ring buffer length
+    meta: Mapped[dict[str, Any]] = mapped_column(default=dict)
 
 
 class ChatSpike(IdMixin, TimestampMixin, Base):

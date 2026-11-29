@@ -9,7 +9,7 @@ Status: **in progress**. Steps are built and demoed one at a time.
 | 7a Creators | Add a streamer by channel link (YouTube, Twitch, Kick); name and picture; clip policy (allowed / ask / denied); enable/disable | done |
 | 7b Past streams | A creator's recent streams and videos; one click adds one as a source (Kick channels cannot be listed) | done |
 | 7c Who is live | Live badge per creator (checked every 3 min, `CF_CREATOR_LIVE_CHECK_S`) | done |
-| 7d Live recorder | Start recording a live stream (link or creator): last N minutes kept on disk as 10 s pieces (ring buffer), never the whole stream | |
+| 7d Live recorder | Start recording a live stream (link or creator): last N minutes kept on disk as 10 s pieces (ring buffer), never the whole stream; Live page with start/stop, buffer size and "Clip it" (last 15–120 s → a new source) | done |
 | 7e Live chat | Twitch chat (anonymous IRC), YouTube live chat (yt-dlp's live-chat reader); messages per minute; spike = rate ≥ ratio × rolling baseline and ≥ minimum, with a cooldown | |
 | 7f Spike → Short | On a spike (or a "Clip that!" button): cut [t − 25 s, t + 10 s] from the buffer → a source → transcript → Short → render with the chosen template; chat's top lines kept on the Short | |
 | 7g GPU turns | Whisper, Ollama and the HD facecam take turns on the GPU; Ollama frees its memory after each answer | |
@@ -26,7 +26,11 @@ Status: **in progress**. Steps are built and demoed one at a time.
   (`-c copy`, no re-encode, low CPU) into 10 s pieces with a CSV list of their times. Pieces
   older than the buffer (default 15 min) are deleted. The stream URL is refreshed when
   ffmpeg stops (YouTube URLs expire after some hours).
-- **Clips.** The pieces covering the spike are joined without re-encoding into
+- **Settings.** `CF_LIVE_BUFFER_S` (900), `CF_LIVE_MAX_SESSIONS` (1),
+  `CF_LIVE_MIN_FREE_GB` (10), `CF_LIVE_RESUME` (true). Buffers live in `data/live/<id>/`
+  (`seg_NNNNNN.ts` + `segments.json` with each piece's wall-clock start and end).
+- **Clips.** "Clip it" takes the newest recorded seconds (pieces are written 10 s at a
+  time, so the last few seconds of "now" are not on disk yet). The pieces covering the spike are joined without re-encoding into
   `clip.mp4`, which becomes a `file` source of the creator ("Live: <title> 21:14"). The
   usual analysis and a `whole` run with the session's template make the Short.
 - **Limits on this laptop (RTX 4050, 6 GB).** One live session at a time by default;

@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     job_lease_seconds: int = Field(default=60, ge=5)
     # how often the API asks whether enabled creators are live (0 = never)
     creator_live_check_s: int = Field(default=180, ge=0)
+    # live recording: ring buffer length, streams at once, disk to keep free
+    live_buffer_s: int = Field(default=900, ge=60, le=7200)
+    live_max_sessions: int = Field(default=1, ge=1, le=4)
+    live_min_free_gb: float = Field(default=10.0, ge=0)
+    live_resume: bool = True  # restart recording after an app restart
     job_poll_interval: float = Field(default=0.5, gt=0)
     # A stopped job gets this long to end by itself; then its worker process is
     # ended (with every program it started) and the supervisor starts a fresh one.

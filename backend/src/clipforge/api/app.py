@@ -17,6 +17,7 @@ from clipforge import __version__
 from clipforge.api import (
     routes_creators,
     routes_jobs,
+    routes_live,
     routes_media,
     routes_runs,
     routes_settings,
@@ -74,6 +75,15 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
         except Exception as e:
             log.warning("creators.live_check_failed", error=str(e)[:200])
 
+    def _resume_live() -> None:
+        from clipforge.services import live as live_svc
+
+        try:
+            if n := live_svc.resume_all(settings):
+                log.info("live.resumed", count=n)
+        except Exception as e:
+            log.warning("live.resume_failed", error=str(e)[:200])
+
     async def _live_watch() -> None:
         """Who is live: enabled creators are checked every few minutes (first after
         one interval, so start-up stays quick)."""
@@ -94,8 +104,13 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
         hub.start()
         watcher = asyncio.create_task(_lease_watch())
         live_watch = asyncio.create_task(_live_watch())
+        if settings.live_resume:
+            await asyncio.to_thread(_resume_live)
         log.info("api.start", data_dir=str(settings.resolved_data_dir), version=__version__)
         yield
+        from clipforge.services import live as live_svc
+
+        await asyncio.to_thread(live_svc.shutdown)
         for task in (watcher, live_watch):
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -130,6 +145,7 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
     api.include_router(routes_settings.router)
     api.include_router(routes_studio.router)
     api.include_router(routes_creators.router)
+    api.include_router(routes_live.router)
 
     @api.websocket("/ws")
     async def ws(socket: WebSocket) -> None:

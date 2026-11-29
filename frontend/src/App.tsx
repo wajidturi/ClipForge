@@ -5,6 +5,7 @@ import { NAV } from './app/nav'
 import { makeQueryClient } from './lib/queryClient'
 import { Create } from './pages/Create'
 import { Creators } from './pages/Creators'
+import { Live } from './pages/Live'
 import { Dashboard } from './pages/Dashboard'
 import { Jobs } from './pages/Jobs'
 import { Library } from './pages/Library'
@@ -37,6 +38,7 @@ export default function App() {
             <Route path="jobs" element={<Jobs />} />
             <Route path="settings" element={<Settings />} />
             <Route path="creators" element={<Creators />} />
+            <Route path="live" element={<Live />} />
             {NAV.filter((n) => n.phase).map((n) => (
               <Route
                 key={n.to}

@@ -100,6 +100,16 @@ class LiveInfo:
     extra: dict[str, Any] = field(default_factory=dict)
 
 
+class _Quiet:
+    """yt-dlp prints "ERROR: ... not currently live" even when quiet; offline is a
+    normal answer here, so its messages are dropped (the exception still says it)."""
+
+    def debug(self, msg: str) -> None: ...
+    def info(self, msg: str) -> None: ...
+    def warning(self, msg: str) -> None: ...
+    def error(self, msg: str) -> None: ...
+
+
 def _opts(**extra: Any) -> dict[str, Any]:
     from clipforge.pipeline.ingest.downloader import _deno_path
 
@@ -111,6 +121,7 @@ def _opts(**extra: Any) -> dict[str, Any]:
         "socket_timeout": 20,
         "extractor_retries": 1,
         "consoletitle": False,
+        "logger": _Quiet(),
     }
     if deno := _deno_path():
         o["js_runtimes"] = {"deno": {"path": deno}}

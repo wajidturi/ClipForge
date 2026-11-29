@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Badge, Button, Card, CardHeader } from '@/components/ui'
 import type { ClipPolicy, Creator } from '@/lib/api/client'
 import {
@@ -21,6 +21,7 @@ import {
   useDeleteCreator,
   useUpdateCreator,
 } from '@/lib/creators'
+import { useStartLive } from '@/lib/live'
 import { useAddSource } from '@/lib/sources'
 import { cn, formatClock } from '@/lib/utils'
 import { PageHeader } from './Dashboard'
@@ -123,6 +124,8 @@ function CreatorRow({ c }: { c: Creator }) {
   const [open, setOpen] = useState<null | 'streams' | 'videos'>(null)
   const [confirming, setConfirming] = useState(false)
   const live = c.live?.live
+  const record = useStartLive()
+  const navigate = useNavigate()
   return (
     <li data-testid="creator-row" className={cn(!c.enabled && 'opacity-60')}>
       <div className="flex gap-4 px-5 py-4">
@@ -164,6 +167,23 @@ function CreatorRow({ c }: { c: Creator }) {
             </p>
           )}
           {c.live?.error && <p className="mt-1 text-xs text-warn">{c.live.error}</p>}
+          {live && c.clip_policy !== 'denied' && (
+            <div className="mt-2">
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={record.isPending}
+                onClick={() =>
+                  record.mutate({ creator_id: c.id }, { onSuccess: () => void navigate('/live') })
+                }
+              >
+                <Radio size={14} aria-hidden /> {t('creators.record')}
+              </Button>
+              {record.error && (
+                <span className="ml-2 text-xs text-danger">{record.error.message}</span>
+              )}
+            </div>
+          )}
 
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {(['streams', 'videos'] as const).map((k) => (
