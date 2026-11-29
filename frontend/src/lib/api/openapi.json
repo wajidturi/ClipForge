@@ -966,9 +966,59 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": ["runs"],
+        "summary": "Clear Runs",
+        "description": "Clear the finished runs from the list; their Shorts stay in the library.",
+        "operationId": "clear_runs_api_v1_runs_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountOut"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/runs/{run_id}": {
+      "delete": {
+        "tags": ["runs"],
+        "summary": "Delete Run",
+        "operationId": "delete_run_api_v1_runs__run_id__delete",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "tags": ["runs"],
         "summary": "Get Run",
@@ -5974,6 +6024,18 @@
             ],
             "title": "Window Note"
           },
+          "disk_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Bytes",
+            "description": "files on disk: the source and the Shorts made from it"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -6193,6 +6255,18 @@
               }
             ],
             "title": "Window Note"
+          },
+          "disk_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Bytes",
+            "description": "files on disk: the source and the Shorts made from it"
           },
           "created_at": {
             "type": "string",

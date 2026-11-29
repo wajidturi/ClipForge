@@ -106,10 +106,10 @@ describe('Sources page', () => {
       { method: 'DELETE', path: /\/sources\/.+/, status: 204, handler: () => null },
     ])
     const rows = await screen.findAllByTestId('source-row')
-    await userEvent.click(within(rows[0]).getByRole('button', { name: /^delete$/i }))
+    await userEvent.click(within(rows[0]).getByRole('button', { name: /^delete permanently$/i }))
     expect(api.calls.some((c) => c.method === 'DELETE')).toBe(false)
-    expect(within(rows[0]).getByText(/delete this source/i)).toBeInTheDocument()
-    await userEvent.click(within(rows[0]).getByRole('button', { name: /^delete$/i }))
+    expect(within(rows[0]).getByText(/cannot be undone/i)).toBeInTheDocument()
+    await userEvent.click(within(rows[0]).getByRole('button', { name: /^delete permanently$/i }))
     await vi.waitFor(() => expect(api.calls.some((c) => c.method === 'DELETE')).toBe(true))
   })
 })

@@ -154,6 +154,9 @@ class SourceOut(BaseModel):
     latest_job_id: uuid.UUID | None
     thumbnail: str | None = None
     window_note: str | None = None
+    disk_bytes: int | None = Field(
+        default=None, description="files on disk: the source and the Shorts made from it"
+    )
     created_at: datetime
     updated_at: datetime
 

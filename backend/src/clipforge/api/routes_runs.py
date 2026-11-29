@@ -16,6 +16,7 @@ from clipforge.api.schemas import (
     AIStatusOut,
     CandidateOut,
     CanvasPresetOut,
+    CountOut,
     FontOut,
     OptionOut,
     RenderOptions,
@@ -122,6 +123,21 @@ def create_run(body: RunCreate, db: DB) -> RunOut:
 def list_runs(db: DB, limit: Annotated[int, Query(ge=1, le=200)] = 30) -> list[RunOut]:
     rows = db.scalars(select(Run).order_by(Run.id.desc()).limit(limit)).all()
     return [RunOut.model_validate(r) for r in rows]
+
+
+@router.delete("/runs", response_model=CountOut)
+def clear_runs(db: DB) -> CountOut:
+    """Clear the finished runs from the list; their Shorts stay in the library."""
+    return CountOut(count=runs_svc.clear_runs(db))
+
+
+@router.delete("/runs/{run_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_run(run_id: uuid.UUID, db: DB) -> Response:
+    run = _get_run(db, run_id)
+    if run.status not in runs_svc.FINISHED:
+        raise HTTPException(status.HTTP_409_CONFLICT, "this run is still picking; stop it first")
+    runs_svc.clear_runs(db, run_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/runs/{run_id}", response_model=RunDetail)

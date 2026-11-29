@@ -5,6 +5,7 @@ import { Card, CardHeader } from '@/components/ui'
 import { AddSource } from '@/features/sources/AddSource'
 import { SourceRow } from '@/features/sources/SourceRow'
 import { usePlatforms, useSources } from '@/lib/sources'
+import { formatBytes } from '@/lib/utils'
 import { PageHeader } from './Dashboard'
 
 export function Sources() {
@@ -26,6 +27,7 @@ export function Sources() {
     )
   })
 
+  const total = (sources.data?.items ?? []).reduce((n, s) => n + (s.disk_bytes ?? 0), 0)
   return (
     <div className="mx-auto max-w-5xl px-8 py-8">
       <PageHeader title={t('sources.title')} subtitle={t('sources.subtitle')} />
@@ -33,7 +35,16 @@ export function Sources() {
         <AddSource />
         <Card>
           <CardHeader
-            title={t('sources.library', { n: sources.data?.items.length ?? 0 })}
+            title={
+              <>
+                {t('sources.library', { n: sources.data?.items.length ?? 0 })}
+                {total > 0 && (
+                  <span className="ml-2 text-xs font-normal text-muted">
+                    {t('sources.storage', { size: formatBytes(total) })}
+                  </span>
+                )}
+              </>
+            }
             action={
               <label className="relative">
                 <Search

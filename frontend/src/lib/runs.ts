@@ -25,6 +25,21 @@ export function useRuns() {
   })
 }
 
+/** Clear finished runs from the list (one, or all); their Shorts stay. */
+export function useClearRuns() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string | null) => {
+      const r = id
+        ? await api.DELETE('/api/v1/runs/{run_id}', { params: { path: { run_id: id } } })
+        : await api.DELETE('/api/v1/runs')
+      if (!r.response.ok)
+        throw new ApiError(`Clear failed (${r.response.status})`, r.response.status)
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: runKeys.list() }),
+  })
+}
+
 export function useRun(id: string) {
   return useQuery({
     queryKey: runKeys.detail(id),

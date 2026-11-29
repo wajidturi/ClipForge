@@ -19,7 +19,7 @@ import uuid
 from dataclasses import asdict
 from typing import Any, Literal
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from clipforge.ai.base import AIError, Usage
@@ -609,6 +609,36 @@ def select_moments(ctx: JobContext, run_id: uuid.UUID) -> dict[str, Any]:
         "run.selected", run_id=str(run_id), picked=len(accepted), mode=mode, warnings=len(warnings)
     )
     return {"picked": len(accepted), "candidates": len(pool), "warnings": warnings}
+
+
+FINISHED = (RunStatus.succeeded, RunStatus.failed, RunStatus.cancelled)
+
+
+def clear_runs(db: Session, run_id: uuid.UUID | None = None) -> int:
+    """Remove finished runs from the list (one, or all of them). The Shorts they made
+    stay in the library; only the run record and its candidate list go. Queued or
+    running runs are never touched."""
+    stmt = select(Run).where(Run.status.in_(FINISHED))
+    if run_id is not None:
+        stmt = stmt.where(Run.id == run_id)
+    runs = list(db.scalars(stmt))
+    if not runs:
+        return 0
+    ids = [r.id for r in runs]
+    custom = [r.id for r in runs if (r.params or {}).get("pick_mode") == "custom"]
+    if custom:  # the render recognises old Custom Shorts by their run: keep that on the part
+        db.execute(
+            update(ShortPart)
+            .where(ShortPart.short_id.in_(select(Short.id).where(Short.run_id.in_(custom))))
+            .values(label="exact")
+        )
+    db.execute(delete(CandidateRow).where(CandidateRow.run_id.in_(ids)))
+    db.execute(delete(RunSource).where(RunSource.run_id.in_(ids)))
+    db.execute(update(Short).where(Short.run_id.in_(ids)).values(run_id=None))
+    db.execute(update(Job).where(Job.run_id.in_(ids)).values(run_id=None))
+    db.execute(delete(Run).where(Run.id.in_(ids)))
+    db.commit()
+    return len(ids)
 
 
 def stop_run(run_id: uuid.UUID) -> None:

@@ -1,4 +1,14 @@
-import { Bot, CheckCircle2, Clock, Loader2, Scissors, Swords, Wand2, XCircle } from 'lucide-react'
+import {
+  Bot,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Scissors,
+  Swords,
+  Wand2,
+  X,
+  XCircle,
+} from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -7,7 +17,7 @@ import { TemplatePicker } from '@/features/studio/TemplatePicker'
 import { CanvasPicker } from '@/features/studio/CanvasPicker'
 import { limitsOf, type CanvasValue } from '@/features/studio/canvas'
 import type { PickMode, TemplateChoice } from '@/lib/api/client'
-import { useAIStatus, useCreateRun, useRenderOptions, useRuns } from '@/lib/runs'
+import { useAIStatus, useClearRuns, useCreateRun, useRenderOptions, useRuns } from '@/lib/runs'
 import { useSources } from '@/lib/sources'
 import { cn, formatClock } from '@/lib/utils'
 import { PageHeader } from './Dashboard'
@@ -35,6 +45,9 @@ export function Create() {
   const sources = useSources()
   const runs = useRuns()
   const create = useCreateRun()
+  const clearRuns = useClearRuns()
+  const [confirmClear, setConfirmClear] = useState(false)
+  const busyRun = (s: string) => s === 'queued' || s === 'running'
   const ready = (sources.data?.items ?? []).filter((s) => s.status === 'ready')
   const [picked, setPicked] = useState<string[]>([])
   const [n, setN] = useState(5)
@@ -297,13 +310,39 @@ export function Create() {
 
       {(runs.data?.length ?? 0) > 0 && (
         <Card className="mt-6">
-          <CardHeader title={t('create.recent')} />
+          <CardHeader
+            title={t('create.recent')}
+            action={
+              confirmClear ? (
+                <span className="flex items-center gap-2 text-xs">
+                  {t('create.clearConfirm')}
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    disabled={clearRuns.isPending}
+                    onClick={() =>
+                      clearRuns.mutate(null, { onSuccess: () => setConfirmClear(false) })
+                    }
+                  >
+                    {t('create.clearYes')}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmClear(false)}>
+                    {t('create.clearNo')}
+                  </Button>
+                </span>
+              ) : (
+                <Button size="sm" variant="ghost" onClick={() => setConfirmClear(true)}>
+                  {t('create.clear')}
+                </Button>
+              )
+            }
+          />
           <ul className="divide-y divide-border text-sm">
             {runs.data!.map((r) => (
-              <li key={r.id}>
+              <li key={r.id} className="flex items-center">
                 <Link
                   to={`/runs/${r.id}`}
-                  className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2"
+                  className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-5 hover:bg-surface-2"
                 >
                   <span className="flex-1">
                     {t('create.runLine', {
@@ -322,6 +361,16 @@ export function Create() {
                     {t(`runs.status.${r.status}`)}
                   </Badge>
                 </Link>
+                <button
+                  type="button"
+                  className="mx-3 rounded p-1.5 text-muted hover:bg-surface-2 hover:text-danger disabled:opacity-40"
+                  aria-label={t('create.removeRun')}
+                  title={busyRun(r.status) ? t('create.removeBusy') : t('create.removeRun')}
+                  disabled={busyRun(r.status) || clearRuns.isPending}
+                  onClick={() => clearRuns.mutate(r.id)}
+                >
+                  <X size={14} aria-hidden />
+                </button>
               </li>
             ))}
           </ul>

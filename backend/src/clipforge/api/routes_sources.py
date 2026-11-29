@@ -118,6 +118,7 @@ async def upload_source(
 @router.get("", response_model=SourcePage)
 def list_sources(
     db: DB,
+    settings: Config,
     status_: Annotated[SourceStatus | None, Query(alias="status")] = None,
     platform: Platform | None = None,
     q: Annotated[str | None, Query(max_length=200, description="search title/channel")] = None,
@@ -137,8 +138,12 @@ def list_sources(
     rows = list(db.scalars(stmt).all())
     more = len(rows) > limit
     rows = rows[:limit]
+    sizes = svc.disk_usage(db, settings, [r.id for r in rows])
     return SourcePage(
-        items=[SourceOut.model_validate(r) for r in rows],
+        items=[
+            SourceOut.model_validate(r).model_copy(update={"disk_bytes": sizes.get(r.id)})
+            for r in rows
+        ],
         next_cursor=str(rows[-1].id) if more and rows else None,
     )
 

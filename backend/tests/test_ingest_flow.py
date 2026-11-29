@@ -295,6 +295,10 @@ def test_retry_and_delete(client: TestClient, fake: FakeDownloader) -> None:
     assert client.get(f"/api/v1/sources/{sid}").json()["status"] == "ready"
     folder = get_settings().resolved_data_dir / "sources" / sid
     assert folder.exists()
+    # the list says how much disk a delete frees
+    (folder / "extra.bin").write_bytes(b"x" * 5000)
+    listed = client.get("/api/v1/sources").json()["items"][0]
+    assert listed["disk_bytes"] >= 5000
     assert client.delete(f"/api/v1/sources/{sid}").status_code == 204
     assert client.get(f"/api/v1/sources/{sid}").status_code == 404
     assert not folder.exists()

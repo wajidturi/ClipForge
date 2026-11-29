@@ -119,7 +119,12 @@ export function SourceRow({ src, platformName }: { src: Source; platformName: st
             <Badge tone={TONE[src.status]}>{t(`sources.status.${src.status}`)}</Badge>
           </div>
           <p className="mt-0.5 truncate text-xs text-muted">
-            {[src.channel_name, platformName, src.duration_s ? formatClock(src.duration_s) : null]
+            {[
+              src.channel_name,
+              platformName,
+              src.duration_s ? formatClock(src.duration_s) : null,
+              src.disk_bytes ? t('sources.onDisk', { size: formatBytes(src.disk_bytes) }) : null,
+            ]
               .filter(Boolean)
               .join(' · ')}
           </p>
@@ -167,12 +172,21 @@ export function SourceRow({ src, platformName }: { src: Source; platformName: st
               </Button>
             )}
             {!confirming ? (
-              <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-danger hover:bg-danger/10"
+                onClick={() => setConfirming(true)}
+                disabled={busy}
+                title={busy ? t('sources.actions.busy') : undefined}
+              >
                 <Trash2 size={14} aria-hidden /> {t('sources.actions.delete')}
               </Button>
             ) : (
-              <span className="flex items-center gap-1.5 text-xs">
-                {t('sources.actions.confirm')}
+              <span className="flex flex-wrap items-center gap-1.5 text-xs">
+                {src.disk_bytes
+                  ? t('sources.actions.confirmSize', { size: formatBytes(src.disk_bytes) })
+                  : t('sources.actions.confirm')}
                 <Button
                   size="sm"
                   variant="danger"

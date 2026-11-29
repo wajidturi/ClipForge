@@ -189,6 +189,35 @@ def retry(db: Session, src: Source) -> Job:
     return job
 
 
+def _dir_bytes(path: Path) -> int:
+    total = 0
+    if not path.exists():
+        return 0
+    for p in path.rglob("*"):
+        try:
+            if p.is_file():
+                total += p.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+def disk_usage(db: Session, settings: Settings, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """Bytes on disk per source: its own folder (downloads, audio, proxies) plus the
+    renders and cuts of the Shorts made from it, i.e. what a delete frees."""
+    shorts: dict[uuid.UUID, list[uuid.UUID]] = {i: [] for i in ids}
+    for sid, src_id in db.execute(
+        select(Short.id, Short.source_id).where(Short.source_id.in_(ids))
+    ):
+        shorts[src_id].append(sid)
+    renders = settings.resolved_data_dir / "renders"
+    return {
+        i: _dir_bytes(source_dir(settings, i))
+        + sum(_dir_bytes(renders / str(s)) for s in shorts[i])
+        for i in ids
+    }
+
+
 def delete(db: Session, settings: Settings, src: Source) -> None:
     """Cancel its jobs, remove its files and rows (assets, transcripts, signals...)."""
     for job in db.scalars(

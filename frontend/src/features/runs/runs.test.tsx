@@ -188,6 +188,29 @@ describe('Create page', () => {
   })
 })
 
+describe('Recent runs', () => {
+  it('clears the list after asking, and removes one run', async () => {
+    const api = mockApi([
+      { method: 'GET', path: /\/sources$/, handler: () => ({ items: [READY], next_cursor: null }) },
+      { method: 'GET', path: /\/runs$/, handler: () => [RUN] },
+      { method: 'DELETE', path: /\/runs$/, handler: () => ({ count: 1 }) },
+      { method: 'DELETE', path: /\/runs\/.+/, status: 204, handler: () => null },
+    ])
+    renderAt('/create')
+    await userEvent.click(await screen.findByRole('button', { name: /clear list/i }))
+    expect(screen.getByText(/your shorts stay/i)).toBeInTheDocument()
+    expect(api.calls.some((c) => c.method === 'DELETE')).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: /^clear$/i }))
+    await vi.waitFor(() =>
+      expect(api.calls.some((c) => c.method === 'DELETE' && /\/runs$/.test(c.path))).toBe(true),
+    )
+    await userEvent.click(screen.getByRole('button', { name: /remove from the list/i }))
+    await vi.waitFor(() =>
+      expect(api.calls.some((c) => c.method === 'DELETE' && /\/runs\/.+/.test(c.path))).toBe(true),
+    )
+  })
+})
+
 describe('Run page', () => {
   it('shows picks with warnings and edits a pick', async () => {
     const api = mockApi([

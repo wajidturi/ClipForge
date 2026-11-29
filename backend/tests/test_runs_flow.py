@@ -9,13 +9,14 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from clipforge.ai.base import AIError
 from clipforge.ai.prompts import AIPick, AIPickList
 from clipforge.api.app import create_app
 from clipforge.core.config import get_settings
 from clipforge.db.enums import AssetKind, AssetOwner, Platform, SourceStatus
-from clipforge.db.models import MediaAsset, Segment, Source, Transcript
+from clipforge.db.models import MediaAsset, Segment, ShortPart, Source, Transcript
 from clipforge.db.session import get_sessionmaker
 from clipforge.jobs.worker import Worker
 from clipforge.services import runs as runs_svc
@@ -320,3 +321,38 @@ def test_deep_mode_without_picture_analysis_says_so(client: TestClient) -> None:
     sid = seed_source()
     run = start(client, [sid], n=2, pick_mode="deep")
     assert run["status"] == "failed" and "Analyse the picture" in run["error"]
+
+
+def test_clearing_runs_keeps_their_shorts(client: TestClient) -> None:
+    sid = seed_source()
+    custom = start(client, [sid], pick_mode="custom", start="0:30", end="1:30")
+    picked = start(client, [sid], n=1, pick_mode="free")
+    short_ids = [s["id"] for s in custom["shorts"] + picked["shorts"]]
+    with get_sessionmaker()() as s:  # a Custom Short from before parts were labelled
+        part = s.scalars(
+            select(ShortPart).where(ShortPart.short_id == uuid.UUID(custom["shorts"][0]["id"]))
+        ).one()
+        part.label = None
+        s.commit()
+    # one run
+    assert client.delete(f"/api/v1/runs/{picked['id']}").status_code == 204
+    assert [r["id"] for r in client.get("/api/v1/runs").json()] == [custom["id"]]
+    # all finished runs
+    assert client.delete("/api/v1/runs").json() == {"count": 1}
+    assert client.get("/api/v1/runs").json() == []
+    for i in short_ids:  # the Shorts are still in the library
+        assert client.get(f"/api/v1/shorts/{i}").status_code == 200
+    with get_sessionmaker()() as s:  # and the Custom one still renders whole
+        part = s.scalars(
+            select(ShortPart).where(ShortPart.short_id == uuid.UUID(custom["shorts"][0]["id"]))
+        ).one()
+        assert part.label == "exact"
+
+
+def test_a_running_run_is_not_cleared(client: TestClient) -> None:
+    sid = seed_source()
+    r = client.post("/api/v1/runs", json={"source_ids": [sid], "n": 1, "pick_mode": "free"})
+    run_id = r.json()["id"]  # queued: no worker has run it yet
+    assert client.delete(f"/api/v1/runs/{run_id}").status_code == 409
+    assert client.delete("/api/v1/runs").json() == {"count": 0}
+    assert client.delete(f"/api/v1/runs/{uuid.uuid4()}").status_code == 404

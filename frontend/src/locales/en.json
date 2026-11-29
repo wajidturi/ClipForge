@@ -106,10 +106,12 @@
     "actions": {
       "details": "Details",
       "retry": "Retry",
-      "delete": "Delete",
-      "confirm": "Delete this source and its files?",
-      "yesDelete": "Delete",
-      "keep": "Keep"
+      "delete": "Delete permanently",
+      "confirm": "Delete this source, its files and the Shorts made from it? This cannot be undone.",
+      "yesDelete": "Delete permanently",
+      "keep": "Keep",
+      "confirmSize": "Delete this source, its files and the Shorts made from it? Frees {{size}}. This cannot be undone.",
+      "busy": "Wait until it is done (or cancel its job)"
     },
     "detail": {
       "length": "Length",
@@ -118,7 +120,9 @@
       "audio": "Audio file",
       "chapters": "Chapters",
       "open": "Open original"
-    }
+    },
+    "onDisk": "{{size}} on disk",
+    "storage": "{{size}} on disk in total"
   },
   "timeline": {
     "aria": "Timeline: heat and signals over time. Click to jump there.",
@@ -226,7 +230,13 @@
     "canvasHelp": "Size of the videos. Change it per Short later in the studio.",
     "startDeep": "Find {{n}} action scenes and generate",
     "startCustom_one": "Generate the clip",
-    "startCustom_other": "Generate {{count}} clips (one per source)"
+    "startCustom_other": "Generate {{count}} clips (one per source)",
+    "clear": "Clear list",
+    "clearConfirm": "Remove the finished runs from this list? Your Shorts stay in the library.",
+    "clearYes": "Clear",
+    "clearNo": "Cancel",
+    "removeRun": "Remove from the list (the Shorts stay)",
+    "removeBusy": "Still picking: wait or stop it first"
   },
   "runs": {
     "title": "Picked moments (asked for {{n}})",
