@@ -96,6 +96,7 @@ class Segment:
     file: str
     t0: float  # wall clock (epoch seconds)
     t1: float
+    run: float = 0.0  # which ffmpeg run wrote it (its start time): timestamps run on inside one
 
     @property
     def duration(self) -> float:
@@ -138,7 +139,7 @@ class Buffer:
                     continue
                 known.add(row[0])
                 a, b = float(row[1]), float(row[2])
-                self.segments.append(Segment(name, run_wall0 + a, run_wall0 + b))
+                self.segments.append(Segment(name, run_wall0 + a, run_wall0 + b, run_wall0))
                 added += 1
         if added:
             self.save()
@@ -187,41 +188,47 @@ class Buffer:
 
     def cut(self, t0: float, t1: float, out: Path) -> tuple[float, float]:
         """Join the pieces covering [t0, t1] (wall clock) into one mp4, without
-        re-encoding. Returns the times it really covers (whole pieces at the edges
-        are trimmed to the nearest keyframe)."""
+        re-encoding. Returns the times it really covers (the start snaps back to a
+        keyframe). MPEG-TS pieces of one ffmpeg run join byte for byte (as HLS players
+        do); a range across a reconnect keeps the run that covers most of it."""
         with self.lock:
             parts = [s for s in self.segments if s.t1 > t0 and s.t0 < t1]
         if not parts:
             raise ValueError("nothing recorded for that time")
+        runs: dict[float, list[Segment]] = {}
+        for s in parts:
+            runs.setdefault(s.run, []).append(s)
+        parts = max(runs.values(), key=lambda ps: sum(min(t1, p.t1) - max(t0, p.t0) for p in ps))
         start = max(t0, parts[0].t0)
         end = min(t1, parts[-1].t1)
-        lst = out.with_suffix(".txt")
-        lst.write_text(
-            "".join(f"file '{(self.dir / s.file).as_posix()}'\n" for s in parts), encoding="utf-8"
-        )
-        ffmpeg.run_ffmpeg(
-            [
-                "-f",
-                "concat",
-                "-safe",
-                "0",
-                "-i",
-                str(lst),
-                "-ss",
-                f"{start - parts[0].t0:.3f}",
-                "-t",
-                f"{end - start:.3f}",
-                "-c",
-                "copy",
-                "-bsf:a",
-                "aac_adtstoasc",
-                "-movflags",
-                "+faststart",
-                str(out),
-            ],
-            duration_s=end - start,
-        )
-        lst.unlink(missing_ok=True)
+        joined = out.with_suffix(".ts")
+        with joined.open("wb") as w:
+            for s in parts:
+                with (self.dir / s.file).open("rb") as r:
+                    shutil.copyfileobj(r, w)
+        try:
+            ffmpeg.run_ffmpeg(
+                [
+                    "-ss",
+                    f"{start - parts[0].t0:.3f}",
+                    "-i",
+                    str(joined),
+                    "-t",
+                    f"{end - start:.3f}",
+                    "-map",
+                    "0:v:0?",
+                    "-map",
+                    "0:a:0?",
+                    "-c",
+                    "copy",
+                    "-movflags",
+                    "+faststart",
+                    str(out),
+                ],
+                duration_s=end - start,
+            )
+        finally:
+            joined.unlink(missing_ok=True)
         return start, end
 
 
@@ -341,7 +348,7 @@ class Recorder:
             ffmpeg._exe("ffmpeg"), "-hide_banner", "-loglevel", "error", "-nostats",
             *inputs,
             "-map", "0:v:0?", "-map", f"{audio_in}:a:0?", "-c", "copy",
-            "-f", "segment", "-segment_time", str(SEGMENT_S), "-reset_timestamps", "1",
+            "-f", "segment", "-segment_time", str(SEGMENT_S),
             "-segment_start_number", str(first),
             "-segment_list", str(csv_path), "-segment_list_type", "csv",
             str(d / "seg_%06d.ts"),
