@@ -10,7 +10,7 @@ Status: **in progress**. Steps are built and demoed one at a time.
 | 7b Past streams | A creator's recent streams and videos; one click adds one as a source (Kick channels cannot be listed) | done |
 | 7c Who is live | Live badge per creator (checked every 3 min, `CF_CREATOR_LIVE_CHECK_S`) | done |
 | 7d Live recorder | Start recording a live stream (link or creator): last N minutes kept on disk as 10 s pieces (ring buffer), never the whole stream; Live page with start/stop, buffer size and "Clip it" (last 15–120 s → a new source) | done |
-| 7e Live chat | Twitch chat (anonymous IRC), YouTube live chat (yt-dlp's live-chat reader); messages per minute; spike = rate ≥ ratio × rolling baseline and ≥ minimum, with a cooldown | |
+| 7e Live chat | Twitch chat (anonymous IRC), YouTube live chat (yt-dlp's live-chat reader); messages per minute; spike = rate ≥ ratio × rolling baseline and ≥ minimum, with a cooldown; chat rate, a small graph and the spikes ("Clip this moment") on the Live page | done |
 | 7f Spike → Short | On a spike (or a "Clip that!" button): cut [t − 25 s, t + 10 s] from the buffer → a source → transcript → Short → render with the chosen template; chat's top lines kept on the Short | |
 | 7g GPU turns | Whisper, Ollama and the HD facecam take turns on the GPU; Ollama frees its memory after each answer | |
 | 7h Live page + hunt | Live page (sessions, buffer, chat rate graph, spikes, clips); optional auto-start when a watched creator goes live | |
@@ -29,6 +29,15 @@ Status: **in progress**. Steps are built and demoed one at a time.
 - **Settings.** `CF_LIVE_BUFFER_S` (900), `CF_LIVE_MAX_SESSIONS` (1),
   `CF_LIVE_MIN_FREE_GB` (10), `CF_LIVE_RESUME` (true). Buffers live in `data/live/<id>/`
   (`seg_NNNNNN.ts` + `segments.json` with each piece's wall-clock start and end).
+- **Chat.** Read while recording, in the API process too. Twitch: the public IRC chat as an
+  anonymous viewer (`justinfan…`, no account). YouTube: `yt-dlp --write-subs --sub-langs
+  live_chat` in a child process appends messages to `chat.live_chat.json.part` in the
+  session folder, which is followed like a log. Kick has no reader yet. Rate = messages
+  per minute over the last 30 s; usual rate = median 5 s bucket of the 5 minutes before;
+  a spike needs ≥ `CF_LIVE_SPIKE_RATIO` (3) × usual and ≥ `CF_LIVE_SPIKE_MIN_RATE` (15/min),
+  after one minute of warm-up, at most one a minute. Spikes are kept (`chat_spikes`) with
+  the most repeated lines; "Clip this moment" cuts 25 s before to 10 s after.
+  `CF_LIVE_CHAT=false` turns chat reading off.
 - **Clips.** "Clip it" takes the newest recorded seconds (pieces are written 10 s at a
   time, so the last few seconds of "now" are not on disk yet). The pieces covering the spike are joined without re-encoding into
   `clip.mp4`, which becomes a `file` source of the creator ("Live: <title> 21:14"). The

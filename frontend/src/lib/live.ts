@@ -4,6 +4,7 @@ import { ApiError, api, unwrap, type LiveSession } from './api/client'
 export const liveKeys = {
   all: ['live'] as const,
   list: () => [...liveKeys.all, 'list'] as const,
+  spikes: (id: string) => [...liveKeys.all, 'spikes', id] as const,
 }
 
 const active = (s: LiveSession) => s.status === 'recording' || s.status === 'waiting'
@@ -60,5 +61,32 @@ export function useClipLive() {
           body: { before_s, after_s: 0 },
         }),
       ),
+  })
+}
+
+/** A session's chat spikes, newest first; re-read when the session counts a new one. */
+export function useLiveSpikes(id: string, count: number) {
+  return useQuery({
+    queryKey: [...liveKeys.spikes(id), count],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/live/{session_id}/spikes', {
+          params: { path: { session_id: id } },
+        }),
+      ),
+    enabled: count > 0,
+  })
+}
+
+export function useClipSpike() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, spikeId }: { id: string; spikeId: string }) =>
+      unwrap(
+        await api.POST('/api/v1/live/{session_id}/spikes/{spike_id}/clip', {
+          params: { path: { session_id: id, spike_id: spikeId } },
+        }),
+      ),
+    onSuccess: (_d, v) => void qc.invalidateQueries({ queryKey: liveKeys.spikes(v.id) }),
   })
 }

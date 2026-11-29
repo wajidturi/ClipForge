@@ -741,6 +741,30 @@ class LiveClipRequest(BaseModel):
     after_s: float = Field(default=0.0, ge=0, le=120)
 
 
+class LiveChatOut(BaseModel):
+    state: str = Field(description="connecting | reading | reconnecting | unavailable | stopped")
+    error: str | None
+    messages: int
+    rate: float = Field(description="messages per minute over the last 30 s")
+    baseline: float | None = Field(description="usual messages per minute (None while warming up)")
+    history: list[float] = Field(description="messages per minute every 10 s, oldest first")
+
+
+class ChatLineOut(BaseModel):
+    text: str
+    count: int
+
+
+class ChatSpikeOut(BaseModel):
+    id: uuid.UUID
+    t: datetime
+    rate: float
+    baseline: float | None
+    ratio: float
+    top_lines: list[ChatLineOut] = Field(description="most repeated lines in the spike")
+    source_id: uuid.UUID | None
+
+
 class LiveSessionOut(BaseModel):
     id: uuid.UUID
     creator_id: uuid.UUID | None
@@ -758,6 +782,8 @@ class LiveSessionOut(BaseModel):
     buffered_s: float
     buffer_end: datetime | None
     buffer_bytes: int
+    chat: LiveChatOut | None = Field(default=None, description="None when not reading chat")
+    spikes: int = 0
     created_at: datetime
 
 

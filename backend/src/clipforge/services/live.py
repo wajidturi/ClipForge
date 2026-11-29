@@ -21,10 +21,11 @@ from clipforge.core.config import Settings
 from clipforge.core.logging import get_logger
 from clipforge.db.base import utcnow
 from clipforge.db.enums import ClipPolicy, LiveStatus
-from clipforge.db.models import Creator, LiveSession, Source
+from clipforge.db.models import ChatSpike, Creator, LiveSession, Source
 from clipforge.db.session import get_sessionmaker
 from clipforge.pipeline.ingest import channels
 from clipforge.pipeline.ingest.resolver import InvalidSourceError, resolve_url
+from clipforge.pipeline.live.chat import ChatReader, ChatWatcher, Spike, SpikeDetector
 from clipforge.pipeline.live.recorder import Buffer, Recorder, RecorderStatus, resolve_stream
 from clipforge.services import sources as sources_svc
 
@@ -45,6 +46,11 @@ def session_dir(settings: Settings, session_id: uuid.UUID) -> Path:
 class _Running:
     recorder: Recorder
     buffer: Buffer
+    chat: ChatWatcher | None = None
+
+    def stop_chat(self) -> None:
+        if self.chat:
+            self.chat.stop()
 
 
 _running: dict[uuid.UUID, _Running] = {}
@@ -53,6 +59,11 @@ _lock = threading.Lock()
 # tests swap these (no network, no ffmpeg)
 make_recorder = Recorder
 resolve = resolve_stream
+chat_reader: ChatReader | None = None  # None: the platform's own reader
+
+# a spike clip: this much before the chat got loud (the moment itself) and after
+SPIKE_BEFORE_S = 25.0
+SPIKE_AFTER_S = 10.0
 
 
 def _save_status(session_id: uuid.UUID, st: RecorderStatus) -> None:
@@ -82,19 +93,56 @@ def _save_status(session_id: uuid.UUID, st: RecorderStatus) -> None:
         s.commit()
 
 
+def _save_spike(session_id: uuid.UUID, sp: Spike) -> None:
+    with get_sessionmaker()() as s:
+        if s.get(LiveSession, session_id) is None:
+            return
+        s.add(
+            ChatSpike(
+                live_session_id=session_id,
+                t_utc=datetime.fromtimestamp(sp.t, UTC),
+                rate=round(sp.rate, 1),
+                ratio=round(sp.ratio, 2),
+                baseline=round(sp.baseline, 1),
+                top_lines=[[line, n] for line, n in sp.top_lines],
+            )
+        )
+        s.commit()
+    log.info("live.spike", session=str(session_id), rate=round(sp.rate), ratio=round(sp.ratio, 1))
+
+
 def _launch(settings: Settings, ses: LiveSession) -> None:
-    buf = Buffer(session_dir(settings, ses.id), keep_s=ses.buffer_s)
+    folder = session_dir(settings, ses.id)
+    buf = Buffer(folder, keep_s=ses.buffer_s)
     sid = ses.id
+    chat = None
+    if settings.live_chat:
+        chat = ChatWatcher(
+            ses.platform.value,
+            ses.url,
+            folder,
+            SpikeDetector(ratio=ses.ratio, min_rate=ses.min_rate),
+            on_spike=lambda sp: _save_spike(sid, sp),
+            reader=chat_reader,
+        )
+
+    def changed(st: RecorderStatus) -> None:
+        _save_status(sid, st)
+        if st.state in ("stopped", "failed") and chat:
+            chat.stop()  # the stream ended: its chat too
+
     rec = make_recorder(
         ses.url,
         buf,
         resolve=lambda u: resolve(u),
         min_free_bytes=int(settings.live_min_free_gb * 1024**3),
-        on_change=lambda st: _save_status(sid, st),
+        on_change=changed,
     )
     with _lock:
-        _running[sid] = _Running(rec, buf)
+        _running[sid] = _Running(rec, buf, chat)
     rec.start()
+    if chat:
+        chat.start()
 
 
 def start(
@@ -145,6 +193,8 @@ def start(
         status=LiveStatus.waiting,
         buffer_s=buffer_s or settings.live_buffer_s,
         title=None,
+        ratio=settings.live_spike_ratio,
+        min_rate=settings.live_spike_min_rate,
     )
     db.add(ses)
     db.commit()
@@ -165,6 +215,7 @@ def stop(db: Session, ses: LiveSession) -> None:
             _stopping[ses.id] = run
 
         def finish() -> None:
+            run.stop_chat()
             run.recorder.stop()
             with _lock:
                 _stopping.pop(ses.id, None)
@@ -177,6 +228,7 @@ def delete(db: Session, settings: Settings, ses: LiveSession) -> None:
     with _lock:
         run = _running.pop(ses.id, None) or _stopping.pop(ses.id, None)
     if run:
+        run.stop_chat()
         run.recorder.stop()  # waits until ffmpeg and the thread are done
     db.delete(ses)
     db.commit()
@@ -230,12 +282,49 @@ def clip(
     return src
 
 
+def spikes(db: Session, ses: LiveSession, limit: int = 50) -> list[ChatSpike]:
+    q = (
+        select(ChatSpike)
+        .where(ChatSpike.live_session_id == ses.id)
+        .order_by(ChatSpike.t_utc.desc())
+        .limit(limit)
+    )
+    return list(db.scalars(q))
+
+
+def clip_spike(db: Session, settings: Settings, ses: LiveSession, sp: ChatSpike) -> Source:
+    """The moment the chat reacted to: SPIKE_BEFORE_S before the spike, SPIKE_AFTER_S after."""
+    t = sp.t_utc.timestamp()
+    span = buffer_of(settings, ses).span
+    if span is None or t < span[0]:
+        raise LiveInputError("that moment is no longer in the buffer")
+    if t + SPIKE_AFTER_S > span[1] and ses.status in ACTIVE:
+        raise LiveInputError("the seconds after the spike are not recorded yet; try again soon")
+    src = clip(db, settings, ses, before_s=SPIKE_BEFORE_S, after_s=SPIKE_AFTER_S, at=t)
+    sp.source_id = src.id
+    db.commit()
+    return src
+
+
 def status_of(settings: Settings, ses: LiveSession) -> dict[str, object]:
     buf = buffer_of(settings, ses)
     span = buf.span
     with _lock:
-        running = ses.id in _running and _running[ses.id].recorder.running
+        run = _running.get(ses.id)
+    running = bool(run and run.recorder.running)
+    chat: dict[str, object] | None = None
+    if run and run.chat:
+        st, hist = run.chat.snapshot()
+        chat = {
+            "state": st.state,
+            "error": st.error,
+            "messages": st.messages,
+            "rate": round(st.rate, 1),
+            "baseline": round(st.baseline, 1) if st.baseline is not None else None,
+            "history": [round(r, 1) for _, r in hist],
+        }
     return {
+        "chat": chat,
         "running": running,
         "buffered_s": round(span[1] - span[0], 1) if span else 0.0,
         "buffer_end": datetime.fromtimestamp(span[1], UTC) if span else None,
@@ -264,4 +353,5 @@ def shutdown() -> None:
         _running.clear()
     for r in runs:
         r.recorder.on_change = None  # keep "recording" in the database
+        r.stop_chat()
         r.recorder.stop(wait=8)

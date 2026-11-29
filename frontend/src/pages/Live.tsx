@@ -1,11 +1,19 @@
-import { CircleStop, Loader2, Radio, Scissors, Trash2 } from 'lucide-react'
+import { CircleStop, Loader2, MessageSquare, Radio, Scissors, Trash2, Zap } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Badge, Button, Card, CardHeader, type Tone } from '@/components/ui'
-import type { LiveSession } from '@/lib/api/client'
+import type { LiveChat, LiveSession } from '@/lib/api/client'
 import { useCreators } from '@/lib/creators'
-import { useClipLive, useDeleteLive, useLiveSessions, useStartLive, useStopLive } from '@/lib/live'
+import {
+  useClipLive,
+  useClipSpike,
+  useDeleteLive,
+  useLiveSessions,
+  useLiveSpikes,
+  useStartLive,
+  useStopLive,
+} from '@/lib/live'
 import { formatBytes, formatClock } from '@/lib/utils'
 import { PageHeader } from './Dashboard'
 
@@ -145,6 +153,7 @@ function SessionRow({ s }: { s: LiveSession }) {
           ` · ${t('live.since', { time: new Date(s.started_at).toLocaleTimeString() })}`}
       </p>
       {s.error && <p className="mt-1 text-xs text-danger">{s.error}</p>}
+      {s.chat && <ChatLine chat={s.chat} />}
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <label className="flex items-center gap-1 text-xs text-muted">
           <select
@@ -207,6 +216,108 @@ function SessionRow({ s }: { s: LiveSession }) {
         </p>
       )}
       {clip.error && <p className="mt-2 text-xs text-danger">{clip.error.message}</p>}
+      {(s.spikes ?? 0) > 0 && <Spikes sessionId={s.id} count={s.spikes ?? 0} />}
     </li>
+  )
+}
+
+function ChatLine({ chat }: { chat: LiveChat }) {
+  const { t } = useTranslation()
+  const reading = chat.state === 'reading'
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <MessageSquare size={12} aria-hidden />
+      <span>{t('live.chat.label')}:</span>
+      {reading ? (
+        <>
+          <span data-testid="chat-rate" className="font-medium text-fg">
+            {t('live.chat.rate', { rate: Math.round(chat.rate) })}
+          </span>
+          <span>
+            {chat.baseline == null
+              ? t('live.chat.warming')
+              : t('live.chat.usual', { n: Math.round(chat.baseline) })}
+          </span>
+          <span>· {t('live.chat.messages', { n: chat.messages })}</span>
+          <Sparkline points={chat.history} label={t('live.chat.graph')} />
+        </>
+      ) : (
+        <span>{t(`live.chat.${chat.state}`, { defaultValue: chat.state })}</span>
+      )}
+      {chat.error && !reading && <span className="text-danger">{chat.error}</span>}
+    </div>
+  )
+}
+
+function Sparkline({ points, label }: { points: number[]; label: string }) {
+  if (points.length < 2) return null
+  const w = 160
+  const h = 22
+  const max = Math.max(...points, 1)
+  const step = w / (points.length - 1)
+  const d = points
+    .map(
+      (p, i) =>
+        `${i ? 'L' : 'M'}${(i * step).toFixed(1)},${(h - (p / max) * (h - 2) - 1).toFixed(1)}`,
+    )
+    .join(' ')
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
+      <path d={d} fill="none" stroke="currentColor" strokeWidth={1.25} className="text-accent" />
+    </svg>
+  )
+}
+
+function Spikes({ sessionId, count }: { sessionId: string; count: number }) {
+  const { t } = useTranslation()
+  const spikes = useLiveSpikes(sessionId, count)
+  const clip = useClipSpike()
+  return (
+    <div className="mt-3 rounded-lg border border-border bg-surface-2/50 p-3">
+      <h4 className="flex items-center gap-1.5 text-xs font-medium">
+        <Zap size={12} className="text-warn" aria-hidden /> {t('live.spikes', { n: count })}
+      </h4>
+      <p className="mt-0.5 text-[11px] text-muted">{t('live.spikesHelp')}</p>
+      <ul className="mt-2 grid gap-2">
+        {(spikes.data ?? []).map((sp) => (
+          <li
+            key={sp.id}
+            data-testid="spike-row"
+            className="flex flex-wrap items-center gap-2 text-xs"
+          >
+            <span className="tabular-nums text-muted">{new Date(sp.t).toLocaleTimeString()}</span>
+            <Badge tone="warn">
+              {t('live.spikeRate', { ratio: sp.ratio.toFixed(1), rate: Math.round(sp.rate) })}
+            </Badge>
+            <span className="flex min-w-0 flex-1 flex-wrap gap-1">
+              {sp.top_lines.slice(0, 3).map(({ text: line, count: n }) => (
+                <span
+                  key={line}
+                  className="max-w-48 truncate rounded bg-surface px-1.5 py-0.5"
+                  title={`${line} ×${n}`}
+                >
+                  {line} <span className="text-muted">×{n}</span>
+                </span>
+              ))}
+            </span>
+            {sp.source_id ? (
+              <Link to={`/sources/${sp.source_id}`} className="text-accent hover:underline">
+                {t('live.openClip')}
+              </Link>
+            ) : (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={clip.isPending}
+                onClick={() => clip.mutate({ id: sessionId, spikeId: sp.id })}
+              >
+                <Scissors size={12} aria-hidden /> {t('live.clipSpike')}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {clip.error && <p className="mt-2 text-xs text-danger">{clip.error.message}</p>}
+    </div>
   )
 }

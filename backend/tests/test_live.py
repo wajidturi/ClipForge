@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ from clipforge.api.app import create_app
 from clipforge.core import ffmpeg
 from clipforge.core.config import get_settings
 from clipforge.pipeline.live import recorder as rec_mod
+from clipforge.pipeline.live.chat import ChatMessage, Spike
 from clipforge.pipeline.live.recorder import Buffer, Recorder, StreamInfo, StreamOfflineError
 from clipforge.services import live as live_svc
 
@@ -105,7 +107,15 @@ def client(monkeypatch: pytest.MonkeyPatch, stream_file: Path) -> Iterator[TestC
             raise StreamOfflineError("ended")
         return StreamInfo([str(stream_file)], "GTA 6 LIVE", {}, 360)
 
+    def chat(url: str, stop: Any, folder: Path) -> Iterator[ChatMessage | None]:
+        for i in range(5):
+            yield ChatMessage(time.time(), f"u{i}", "W")
+        while not stop.is_set():
+            yield None
+            stop.wait(0.1)
+
     monkeypatch.setattr(live_svc, "resolve", resolve)
+    monkeypatch.setattr(live_svc, "chat_reader", chat)
     monkeypatch.setattr(rec_mod.Recorder, "__init__", _fast_poll(rec_mod.Recorder.__init__))
     monkeypatch.setattr(get_settings(), "live_min_free_gb", 0.0)
     with TestClient(create_app()) as c:
@@ -137,6 +147,8 @@ def test_live_session_api(client: TestClient) -> None:
     assert r.status_code == 201, r.text
     ses = r.json()
     assert ses["url"] == "https://www.twitch.tv/kaicenat"
+    live_now = _wait(client, ses["id"], lambda s: (s["chat"] or {}).get("messages") == 5)
+    assert live_now["chat"]["state"] == "reading"
     busy = client.post("/api/v1/live", json={"url": "https://www.twitch.tv/other"})
     assert busy.status_code == 422 and "stop one first" in busy.json()["detail"]
     # the test "stream" is 25 s and ends: the session stops by itself
@@ -149,6 +161,21 @@ def test_live_session_api(client: TestClient) -> None:
     src = client.get(f"/api/v1/sources/{c.json()['source_id']}").json()
     assert src["platform"] == "file" and src["title"].startswith("Live 20")
     assert src["title"].endswith("· GTA 6 LIVE")
+    # a chat spike: list it and clip its moment
+    import uuid
+
+    sid = uuid.UUID(ses["id"])
+    end = datetime.fromisoformat(done["buffer_end"]).timestamp()
+    live_svc._save_spike(sid, Spike(end - 11, 240.0, 40.0, 6.0, [("w", 30), ("lmaoo", 9)]))
+    spikes = client.get(f"/api/v1/live/{ses['id']}/spikes").json()
+    assert len(spikes) == 1 and spikes[0]["top_lines"][0] == {"text": "w", "count": 30}
+    assert client.get(f"/api/v1/live/{ses['id']}").json()["spikes"] == 1
+    sc = client.post(f"/api/v1/live/{ses['id']}/spikes/{spikes[0]['id']}/clip")
+    assert sc.status_code == 201, sc.text
+    assert (
+        client.get(f"/api/v1/live/{ses['id']}/spikes").json()[0]["source_id"]
+        == (sc.json()["source_id"])
+    )
     folder = get_settings().resolved_data_dir / "live" / ses["id"]
     index = json.loads((folder / "segments.json").read_text())
     assert index

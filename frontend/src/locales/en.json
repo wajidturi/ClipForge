@@ -995,6 +995,23 @@
     "stop": "Stop",
     "delete": "Delete",
     "deleteConfirm": "Delete this session and its recording? Clips already made stay.",
-    "keepIt": "Keep"
+    "keepIt": "Keep",
+    "chat": {
+      "label": "Chat",
+      "rate": "{{rate}}/min",
+      "usual": "usual {{n}}/min",
+      "warming": "learning the usual rate…",
+      "messages": "{{n}} messages",
+      "connecting": "connecting…",
+      "reconnecting": "reconnecting…",
+      "unavailable": "not available for this platform",
+      "stopped": "stopped",
+      "graph": "Chat messages per minute"
+    },
+    "spikes": "Chat spikes ({{n}})",
+    "spikesHelp": "Moments the chat suddenly got much louder than usual. Each clip covers 25 s before and 10 s after.",
+    "spikeRate": "{{ratio}}× · {{rate}}/min",
+    "clipSpike": "Clip this moment",
+    "openClip": "Open clip"
   }
 }

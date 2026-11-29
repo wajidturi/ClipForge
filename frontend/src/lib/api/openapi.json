@@ -2733,6 +2733,104 @@
           }
         }
       }
+    },
+    "/api/v1/live/{session_id}/spikes": {
+      "get": {
+        "tags": ["live"],
+        "summary": "List Spikes",
+        "description": "Moments where the chat suddenly got loud, newest first.",
+        "operationId": "list_spikes_api_v1_live__session_id__spikes_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatSpikeOut"
+                  },
+                  "title": "Response List Spikes Api V1 Live  Session Id  Spikes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/live/{session_id}/spikes/{spike_id}/clip": {
+      "post": {
+        "tags": ["live"],
+        "summary": "Clip Spike",
+        "description": "Clip the moment of a spike (25 s before it, 10 s after) into a new source.",
+        "operationId": "clip_spike_api_v1_live__session_id__spikes__spike_id__clip_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "spike_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Spike Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveClipOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3502,6 +3600,77 @@
         "type": "object",
         "required": ["url", "title", "duration_s", "views", "thumbnail", "live"],
         "title": "ChannelVideoOut"
+      },
+      "ChatLineOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": ["text", "count"],
+        "title": "ChatLineOut"
+      },
+      "ChatSpikeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "ratio": {
+            "type": "number",
+            "title": "Ratio"
+          },
+          "top_lines": {
+            "items": {
+              "$ref": "#/components/schemas/ChatLineOut"
+            },
+            "type": "array",
+            "title": "Top Lines",
+            "description": "most repeated lines in the spike"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          }
+        },
+        "type": "object",
+        "required": ["id", "t", "rate", "baseline", "ratio", "top_lines", "source_id"],
+        "title": "ChatSpikeOut"
       },
       "CheckOut": {
         "properties": {
@@ -4803,6 +4972,58 @@
         "type": "object",
         "title": "Layer"
       },
+      "LiveChatOut": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "connecting | reading | reconnecting | unavailable | stopped"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "rate": {
+            "type": "number",
+            "title": "Rate",
+            "description": "messages per minute over the last 30 s"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline",
+            "description": "usual messages per minute (None while warming up)"
+          },
+          "history": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "messages per minute every 10 s, oldest first"
+          }
+        },
+        "type": "object",
+        "required": ["state", "error", "messages", "rate", "baseline", "history"],
+        "title": "LiveChatOut"
+      },
       "LiveClipOut": {
         "properties": {
           "source_id": {
@@ -5030,6 +5251,22 @@
           "buffer_bytes": {
             "type": "integer",
             "title": "Buffer Bytes"
+          },
+          "chat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveChatOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when not reading chat"
+          },
+          "spikes": {
+            "type": "integer",
+            "title": "Spikes",
+            "default": 0
           },
           "created_at": {
             "type": "string",

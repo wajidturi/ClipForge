@@ -5,13 +5,21 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from starlette.concurrency import run_in_threadpool
 
 from clipforge.api.deps import DB, Config
-from clipforge.api.schemas import LiveClipOut, LiveClipRequest, LiveSessionOut, LiveStart
+from clipforge.api.schemas import (
+    ChatLineOut,
+    ChatSpikeOut,
+    LiveChatOut,
+    LiveClipOut,
+    LiveClipRequest,
+    LiveSessionOut,
+    LiveStart,
+)
 from clipforge.core.config import Settings
-from clipforge.db.models import Creator, LiveSession
+from clipforge.db.models import ChatSpike, Creator, LiveSession
 from clipforge.services import live as svc
 
 router = APIRouter(prefix="/live", tags=["live"])
@@ -20,6 +28,10 @@ router = APIRouter(prefix="/live", tags=["live"])
 def _out(db: DB, settings: Settings, ses: LiveSession) -> LiveSessionOut:
     creator = db.get(Creator, ses.creator_id) if ses.creator_id else None
     st = svc.status_of(settings, ses)
+    chat = st["chat"]
+    n_spikes = db.scalar(
+        select(func.count()).select_from(ChatSpike).where(ChatSpike.live_session_id == ses.id)
+    )
     return LiveSessionOut(
         id=ses.id,
         creator_id=ses.creator_id,
@@ -37,6 +49,8 @@ def _out(db: DB, settings: Settings, ses: LiveSession) -> LiveSessionOut:
         buffered_s=float(st["buffered_s"]),  # type: ignore[arg-type]
         buffer_end=st["buffer_end"],
         buffer_bytes=int(st["buffer_bytes"]),  # type: ignore[call-overload]
+        chat=LiveChatOut.model_validate(chat) if chat else None,
+        spikes=n_spikes or 0,
         created_at=ses.created_at,
     )
 
@@ -92,6 +106,40 @@ async def clip_now(
         src = await run_in_threadpool(
             svc.clip, db, settings, ses, before_s=body.before_s, after_s=body.after_s
         )
+    except svc.LiveInputError as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from None
+    return LiveClipOut(source_id=src.id, title=src.title)
+
+
+def _spike_out(sp: ChatSpike) -> ChatSpikeOut:
+    return ChatSpikeOut(
+        id=sp.id,
+        t=sp.t_utc,
+        rate=sp.rate,
+        baseline=sp.baseline,
+        ratio=sp.ratio,
+        top_lines=[ChatLineOut(text=str(a), count=int(b)) for a, b in sp.top_lines],
+        source_id=sp.source_id,
+    )
+
+
+@router.get("/{session_id}/spikes", response_model=list[ChatSpikeOut])
+def list_spikes(session_id: uuid.UUID, db: DB) -> list[ChatSpikeOut]:
+    """Moments where the chat suddenly got loud, newest first."""
+    return [_spike_out(sp) for sp in svc.spikes(db, _get(db, session_id))]
+
+
+@router.post("/{session_id}/spikes/{spike_id}/clip", response_model=LiveClipOut, status_code=201)
+async def clip_spike(
+    session_id: uuid.UUID, spike_id: uuid.UUID, db: DB, settings: Config
+) -> LiveClipOut:
+    """Clip the moment of a spike (25 s before it, 10 s after) into a new source."""
+    ses = _get(db, session_id)
+    sp = db.get(ChatSpike, spike_id)
+    if sp is None or sp.live_session_id != ses.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "spike not found")
+    try:
+        src = await run_in_threadpool(svc.clip_spike, db, settings, ses, sp)
     except svc.LiveInputError as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from None
     return LiveClipOut(source_id=src.id, title=src.title)

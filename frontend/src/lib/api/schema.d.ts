@@ -991,6 +991,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/live/{session_id}/spikes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Spikes
+     * @description Moments where the chat suddenly got loud, newest first.
+     */
+    get: operations['list_spikes_api_v1_live__session_id__spikes_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/live/{session_id}/spikes/{spike_id}/clip': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Clip Spike
+     * @description Clip the moment of a spike (25 s before it, 10 s after) into a new source.
+     */
+    post: operations['clip_spike_api_v1_live__session_id__spikes__spike_id__clip_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1350,6 +1390,39 @@ export interface components {
        * @description already added as this source
        */
       source_id?: string | null
+    }
+    /** ChatLineOut */
+    ChatLineOut: {
+      /** Text */
+      text: string
+      /** Count */
+      count: number
+    }
+    /** ChatSpikeOut */
+    ChatSpikeOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /**
+       * T
+       * Format: date-time
+       */
+      t: string
+      /** Rate */
+      rate: number
+      /** Baseline */
+      baseline: number | null
+      /** Ratio */
+      ratio: number
+      /**
+       * Top Lines
+       * @description most repeated lines in the spike
+       */
+      top_lines: components['schemas']['ChatLineOut'][]
+      /** Source Id */
+      source_id: string | null
     }
     /** CheckOut */
     CheckOut: {
@@ -1964,6 +2037,33 @@ export interface components {
        */
       width?: number
     }
+    /** LiveChatOut */
+    LiveChatOut: {
+      /**
+       * State
+       * @description connecting | reading | reconnecting | unavailable | stopped
+       */
+      state: string
+      /** Error */
+      error: string | null
+      /** Messages */
+      messages: number
+      /**
+       * Rate
+       * @description messages per minute over the last 30 s
+       */
+      rate: number
+      /**
+       * Baseline
+       * @description usual messages per minute (None while warming up)
+       */
+      baseline: number | null
+      /**
+       * History
+       * @description messages per minute every 10 s, oldest first
+       */
+      history: number[]
+    }
     /** LiveClipOut */
     LiveClipOut: {
       /**
@@ -2040,6 +2140,13 @@ export interface components {
       buffer_end: string | null
       /** Buffer Bytes */
       buffer_bytes: number
+      /** @description None when not reading chat */
+      chat?: components['schemas']['LiveChatOut'] | null
+      /**
+       * Spikes
+       * @default 0
+       */
+      spikes?: number
       /**
        * Created At
        * Format: date-time
@@ -5092,6 +5199,69 @@ export interface operations {
         'application/json': components['schemas']['LiveClipRequest']
       }
     }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LiveClipOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_spikes_api_v1_live__session_id__spikes_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        session_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ChatSpikeOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  clip_spike_api_v1_live__session_id__spikes__spike_id__clip_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        session_id: string
+        spike_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
     responses: {
       /** @description Successful Response */
       201: {

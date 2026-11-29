@@ -398,6 +398,8 @@ class ChatSpike(IdMixin, TimestampMixin, Base):
         "media_assets.id", nullable=True, ondelete="SET NULL"
     )
     candidate_id: Mapped[uuid.UUID | None] = fk("candidates.id", nullable=True, ondelete="SET NULL")
+    baseline: Mapped[float | None] = mapped_column(Float)  # usual messages per minute
+    source_id: Mapped[uuid.UUID | None] = fk("sources.id", nullable=True, ondelete="SET NULL")
 
 
 # --------------------------------------------------------------------- insights

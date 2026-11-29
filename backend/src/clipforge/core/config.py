@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     live_max_sessions: int = Field(default=1, ge=1, le=4)
     live_min_free_gb: float = Field(default=10.0, ge=0)
     live_resume: bool = True  # restart recording after an app restart
+    # live chat: read it while recording; a spike is a rate of at least ratio x the
+    # usual rate and at least min_rate messages per minute
+    live_chat: bool = True
+    live_spike_ratio: float = Field(default=3.0, ge=1.2, le=20)
+    live_spike_min_rate: int = Field(default=15, ge=1)
     job_poll_interval: float = Field(default=0.5, gt=0)
     # A stopped job gets this long to end by itself; then its worker process is
     # ended (with every program it started) and the supervisor starts a fresh one.

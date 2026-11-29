@@ -183,7 +183,8 @@ def run_ffmpeg(
     if cancelled:
         raise FFmpegCancelledError("cancelled")
     if proc.returncode != 0:
-        raise FFmpegError("ffmpeg failed: " + " | ".join(stderr_tail[-5:]))
+        tail = " | ".join(s for s in stderr_tail[-5:] if s.strip())
+        raise FFmpegError(f"ffmpeg failed (exit {proc.returncode}): {tail or 'no error text'}")
     if on_progress:
         on_progress(100.0)
 

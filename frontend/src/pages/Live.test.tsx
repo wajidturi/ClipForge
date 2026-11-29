@@ -25,6 +25,15 @@ const REC: LiveSession = {
   buffered_s: 754,
   buffer_end: '2026-11-29T18:12:34Z',
   buffer_bytes: 820 * 1024 * 1024,
+  chat: {
+    state: 'reading',
+    error: null,
+    messages: 1234,
+    rate: 312,
+    baseline: 60,
+    history: [40, 60, 312],
+  },
+  spikes: 1,
   created_at: '2026-11-29T18:00:00Z',
 }
 
@@ -71,6 +80,42 @@ describe('Live page', () => {
       after_s: 0,
     })
     expect(within(row).getByRole('button', { name: /stop/i })).toBeInTheDocument()
+  })
+
+  it('shows the chat rate and clips a chat spike', async () => {
+    const api = setup([
+      {
+        method: 'GET',
+        path: /\/live\/.+\/spikes$/,
+        handler: () => [
+          {
+            id: '01900000-0000-7000-8000-0000000000e1',
+            t: '2026-11-29T18:10:00Z',
+            rate: 312,
+            baseline: 60,
+            ratio: 5.2,
+            top_lines: [{ text: 'lmaoo', count: 40 }],
+            source_id: null,
+          },
+        ],
+      },
+      {
+        method: 'POST',
+        path: /\/spikes\/.+\/clip$/,
+        status: 201,
+        handler: () => ({ source_id: '01900000-0000-7000-8000-0000000000ab', title: 'x' }),
+      },
+    ])
+    const row = await screen.findByTestId('live-row')
+    expect(within(row).getByTestId('chat-rate')).toHaveTextContent('312/min')
+    expect(within(row).getByText('usual 60/min')).toBeInTheDocument()
+    const spike = await within(row).findByTestId('spike-row')
+    expect(within(spike).getByText('5.2× · 312/min')).toBeInTheDocument()
+    expect(within(spike).getByText('lmaoo')).toBeInTheDocument()
+    await userEvent.click(within(spike).getByRole('button', { name: /clip this moment/i }))
+    await vi.waitFor(() =>
+      expect(api.calls.some((c) => c.method === 'POST' && /spikes/.test(c.path))).toBe(true),
+    )
   })
 
   it('starts recording a link', async () => {
