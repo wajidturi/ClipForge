@@ -36,6 +36,8 @@ class Settings(BaseSettings):
 
     # Job queue tuning
     job_lease_seconds: int = Field(default=60, ge=5)
+    # how often the API asks whether enabled creators are live (0 = never)
+    creator_live_check_s: int = Field(default=180, ge=0)
     job_poll_interval: float = Field(default=0.5, gt=0)
     # A stopped job gets this long to end by itself; then its worker process is
     # ended (with every program it started) and the supervisor starts a fresh one.

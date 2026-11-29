@@ -924,5 +924,45 @@
       "range": "Use {{min}} to {{max}} px for each side.",
       "ratio": "Width and height may differ by at most {{ratio}}× (e.g. 3840 × 960)."
     }
+  },
+  "creators": {
+    "title": "Creators",
+    "subtitle": "Streamers you clip: their recent streams, and who is live right now (checked every few minutes).",
+    "addLabel": "Channel link",
+    "addPh": "Channel link: youtube.com/@IShowSpeed, twitch.tv/kaicenat, kick.com/…",
+    "add": "Add creator",
+    "addHelp": "YouTube, Twitch or Kick channel. Their name and picture are filled in for you.",
+    "list": "Creators ({{n}})",
+    "liveNow": "{{n}} live now",
+    "empty": "No creators yet. Paste a channel link above.",
+    "live": "LIVE",
+    "openChannel": "Open the channel",
+    "streams": "Past streams",
+    "videos": "Videos",
+    "kickNoList": "Kick channels cannot be listed; paste a Kick video link on Sources",
+    "checkLive": "Check live",
+    "checkedAt": "Checked at {{time}}",
+    "policyLabel": "Clipping:",
+    "policy": {
+      "unknown": "Permission unknown",
+      "allowed": "Allowed",
+      "ask": "Ask first",
+      "denied": "Not allowed"
+    },
+    "watch": "Watch for live",
+    "remove": "Remove",
+    "removeConfirm": "Remove from the list? Sources and Shorts made from them stay.",
+    "keep": "Keep",
+    "loading": "Reading the channel…",
+    "noVideos": "Nothing found.",
+    "views": "{{n}} views",
+    "added": "Added: open source",
+    "addSource": "Add as source",
+    "deniedNote": "This creator does not allow clipping (your setting). Change it above to add their videos.",
+    "platform": {
+      "youtube": "YouTube",
+      "twitch": "Twitch",
+      "kick": "Kick"
+    }
   }
 }

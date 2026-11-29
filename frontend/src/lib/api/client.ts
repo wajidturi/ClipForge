@@ -99,3 +99,7 @@ export function unwrap<T>(r: { data?: T; error?: unknown; response: Response }):
 }
 
 export const FINAL_STATUSES: readonly JobStatus[] = ['succeeded', 'failed', 'cancelled']
+export type Creator = components['schemas']['CreatorOut']
+export type CreatorPatch = components['schemas']['CreatorPatch']
+export type ClipPolicy = Creator['clip_policy']
+export type ChannelVideo = components['schemas']['ChannelVideoOut']

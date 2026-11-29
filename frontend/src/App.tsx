@@ -4,6 +4,7 @@ import { AppShell } from './app/AppShell'
 import { NAV } from './app/nav'
 import { makeQueryClient } from './lib/queryClient'
 import { Create } from './pages/Create'
+import { Creators } from './pages/Creators'
 import { Dashboard } from './pages/Dashboard'
 import { Jobs } from './pages/Jobs'
 import { Library } from './pages/Library'
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="review" element={<Review />} />
             <Route path="jobs" element={<Jobs />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="creators" element={<Creators />} />
             {NAV.filter((n) => n.phase).map((n) => (
               <Route
                 key={n.to}

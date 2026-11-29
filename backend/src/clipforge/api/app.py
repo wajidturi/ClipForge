@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from clipforge import __version__
 from clipforge.api import (
+    routes_creators,
     routes_jobs,
     routes_media,
     routes_runs,
@@ -64,6 +65,25 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
             await asyncio.sleep(max(5.0, settings.job_lease_seconds / 4))
             await asyncio.to_thread(_requeue)
 
+    def _check_creators() -> None:
+        from clipforge.services import creators
+
+        try:
+            with get_sessionmaker()() as s:
+                creators.check_all_live(s)
+        except Exception as e:
+            log.warning("creators.live_check_failed", error=str(e)[:200])
+
+    async def _live_watch() -> None:
+        """Who is live: enabled creators are checked every few minutes (first after
+        one interval, so start-up stays quick)."""
+        every = settings.creator_live_check_s
+        if every <= 0:
+            return
+        while True:
+            await asyncio.sleep(every)
+            await asyncio.to_thread(_check_creators)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         configure_logging(settings.log_level, settings.log_format)
@@ -73,11 +93,13 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
         await asyncio.to_thread(_repair)
         hub.start()
         watcher = asyncio.create_task(_lease_watch())
+        live_watch = asyncio.create_task(_live_watch())
         log.info("api.start", data_dir=str(settings.resolved_data_dir), version=__version__)
         yield
-        watcher.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await watcher
+        for task in (watcher, live_watch):
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
         await hub.stop()
 
     app = FastAPI(
@@ -107,6 +129,7 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
     api.include_router(routes_shorts.router)
     api.include_router(routes_settings.router)
     api.include_router(routes_studio.router)
+    api.include_router(routes_creators.router)
 
     @api.websocket("/ws")
     async def ws(socket: WebSocket) -> None:

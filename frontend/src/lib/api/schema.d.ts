@@ -844,6 +844,79 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/creators': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Creators */
+    get: operations['list_creators_api_v1_creators_get']
+    put?: never
+    /** Add Creator */
+    post: operations['add_creator_api_v1_creators_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/creators/{creator_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Delete Creator
+     * @description Removes the creator from the list; sources and Shorts made from them stay.
+     */
+    delete: operations['delete_creator_api_v1_creators__creator_id__delete']
+    options?: never
+    head?: never
+    /** Update Creator */
+    patch: operations['update_creator_api_v1_creators__creator_id__patch']
+    trace?: never
+  }
+  '/api/v1/creators/{creator_id}/check-live': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Check Live */
+    post: operations['check_live_api_v1_creators__creator_id__check_live_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/creators/{creator_id}/videos': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Creator Videos */
+    get: operations['creator_videos_api_v1_creators__creator_id__videos_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1184,6 +1257,26 @@ export interface components {
        */
       animation?: 'none' | 'pop'
     }
+    /** ChannelVideoOut */
+    ChannelVideoOut: {
+      /** Url */
+      url: string
+      /** Title */
+      title: string
+      /** Duration S */
+      duration_s: number | null
+      /** Views */
+      views: number | null
+      /** Thumbnail */
+      thumbnail: string | null
+      /** Live */
+      live: boolean
+      /**
+       * Source Id
+       * @description already added as this source
+       */
+      source_id?: string | null
+    }
     /** CheckOut */
     CheckOut: {
       /** Name */
@@ -1197,6 +1290,11 @@ export interface components {
       /** Required */
       required: boolean
     }
+    /**
+     * ClipPolicy
+     * @enum {string}
+     */
+    ClipPolicy: 'allowed' | 'ask' | 'denied' | 'unknown'
     /** ContextSentence */
     ContextSentence: {
       /** Start */
@@ -1217,6 +1315,56 @@ export interface components {
     CountOut: {
       /** Count */
       count: number
+    }
+    /** CreatorCreate */
+    CreatorCreate: {
+      /**
+       * Url
+       * @example https://www.youtube.com/@IShowSpeed
+       * @example https://www.twitch.tv/kaicenat
+       */
+      url: string
+      /** @default unknown */
+      clip_policy?: components['schemas']['ClipPolicy']
+    }
+    /** CreatorOut */
+    CreatorOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      platform: components['schemas']['Platform']
+      /** Handle */
+      handle: string
+      /** Url */
+      url: string
+      /** Display Name */
+      display_name: string | null
+      /** Avatar Url */
+      avatar_url: string | null
+      /** Enabled */
+      enabled: boolean
+      clip_policy: components['schemas']['ClipPolicy']
+      /** Policy Note */
+      policy_note: string | null
+      /** @description last live check (None = not yet) */
+      live?: components['schemas']['LiveOut'] | null
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+    }
+    /** CreatorPatch */
+    CreatorPatch: {
+      /** Display Name */
+      display_name?: string | null
+      /** Enabled */
+      enabled?: boolean | null
+      clip_policy?: components['schemas']['ClipPolicy'] | null
+      /** Policy Note */
+      policy_note?: string | null
     }
     /**
      * CutOut
@@ -1741,6 +1889,24 @@ export interface components {
        * @default 0.25
        */
       width?: number
+    }
+    /** LiveOut */
+    LiveOut: {
+      /** Live */
+      live: boolean
+      /** Url */
+      url?: string | null
+      /** Title */
+      title?: string | null
+      /** Viewers */
+      viewers?: number | null
+      /** Error */
+      error?: string | null
+      /**
+       * Checked At
+       * Format: date-time
+       */
+      checked_at: string
     }
     /** Marker */
     Marker: {
@@ -4415,6 +4581,189 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_creators_api_v1_creators_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatorOut'][]
+        }
+      }
+    }
+  }
+  add_creator_api_v1_creators_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatorCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatorOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_creator_api_v1_creators__creator_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        creator_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_creator_api_v1_creators__creator_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        creator_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatorPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatorOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  check_live_api_v1_creators__creator_id__check_live_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        creator_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CreatorOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  creator_videos_api_v1_creators__creator_id__videos_get: {
+    parameters: {
+      query?: {
+        kind?: 'streams' | 'videos'
+        /** @description ask the platform again (else ≤ 10 min old) */
+        refresh?: boolean
+      }
+      header?: never
+      path: {
+        creator_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ChannelVideoOut'][]
+        }
       }
       /** @description Validation Error */
       422: {

@@ -2254,6 +2254,259 @@
           }
         }
       }
+    },
+    "/api/v1/creators": {
+      "get": {
+        "tags": ["creators"],
+        "summary": "List Creators",
+        "operationId": "list_creators_api_v1_creators_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CreatorOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Creators Api V1 Creators Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["creators"],
+        "summary": "Add Creator",
+        "operationId": "add_creator_api_v1_creators_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatorCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/creators/{creator_id}": {
+      "patch": {
+        "tags": ["creators"],
+        "summary": "Update Creator",
+        "operationId": "update_creator_api_v1_creators__creator_id__patch",
+        "parameters": [
+          {
+            "name": "creator_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Creator Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatorPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["creators"],
+        "summary": "Delete Creator",
+        "description": "Removes the creator from the list; sources and Shorts made from them stay.",
+        "operationId": "delete_creator_api_v1_creators__creator_id__delete",
+        "parameters": [
+          {
+            "name": "creator_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Creator Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/creators/{creator_id}/check-live": {
+      "post": {
+        "tags": ["creators"],
+        "summary": "Check Live",
+        "operationId": "check_live_api_v1_creators__creator_id__check_live_post",
+        "parameters": [
+          {
+            "name": "creator_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Creator Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/creators/{creator_id}/videos": {
+      "get": {
+        "tags": ["creators"],
+        "summary": "Creator Videos",
+        "operationId": "creator_videos_api_v1_creators__creator_id__videos_get",
+        "parameters": [
+          {
+            "name": "creator_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Creator Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": ["streams", "videos"],
+              "type": "string",
+              "default": "streams",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "ask the platform again (else \u2264 10 min old)",
+              "default": false,
+              "title": "Refresh"
+            },
+            "description": "ask the platform again (else \u2264 10 min old)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelVideoOut"
+                  },
+                  "title": "Response Creator Videos Api V1 Creators  Creator Id  Videos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2959,6 +3212,71 @@
         "type": "object",
         "title": "Captions"
       },
+      "ChannelVideoOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "thumbnail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id",
+            "description": "already added as this source"
+          }
+        },
+        "type": "object",
+        "required": ["url", "title", "duration_s", "views", "thumbnail", "live"],
+        "title": "ChannelVideoOut"
+      },
       "CheckOut": {
         "properties": {
           "name": {
@@ -2992,6 +3310,11 @@
         "type": "object",
         "required": ["name", "ok", "detail", "fix", "required"],
         "title": "CheckOut"
+      },
+      "ClipPolicy": {
+        "type": "string",
+        "enum": ["allowed", "ask", "denied", "unknown"],
+        "title": "ClipPolicy"
       },
       "ContextSentence": {
         "properties": {
@@ -3031,6 +3354,165 @@
         "required": ["count"],
         "title": "CountOut",
         "description": "How many items an action changed."
+      },
+      "CreatorCreate": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Url",
+            "examples": ["https://www.youtube.com/@IShowSpeed", "https://www.twitch.tv/kaicenat"]
+          },
+          "clip_policy": {
+            "$ref": "#/components/schemas/ClipPolicy",
+            "default": "unknown"
+          }
+        },
+        "type": "object",
+        "required": ["url"],
+        "title": "CreatorCreate"
+      },
+      "CreatorOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "handle": {
+            "type": "string",
+            "title": "Handle"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "clip_policy": {
+            "$ref": "#/components/schemas/ClipPolicy"
+          },
+          "policy_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Note"
+          },
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "last live check (None = not yet)"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "platform",
+          "handle",
+          "url",
+          "display_name",
+          "avatar_url",
+          "enabled",
+          "clip_policy",
+          "policy_note",
+          "created_at"
+        ],
+        "title": "CreatorOut"
+      },
+      "CreatorPatch": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "clip_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClipPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policy_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Note"
+          }
+        },
+        "type": "object",
+        "title": "CreatorPatch"
       },
       "CutOut": {
         "properties": {
@@ -4094,6 +4576,66 @@
         },
         "type": "object",
         "title": "Layer"
+      },
+      "LiveOut": {
+        "properties": {
+          "live": {
+            "type": "boolean",
+            "title": "Live"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "viewers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewers"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": ["live", "checked_at"],
+        "title": "LiveOut"
       },
       "Marker": {
         "properties": {

@@ -24,7 +24,7 @@ export const NAV: NavItem[] = [
   { to: '/review', key: 'review', icon: Inbox },
   { to: '/sources', key: 'sources', icon: LibraryBig },
   { to: '/jobs', key: 'jobs', icon: ListChecks },
-  { to: '/creators', key: 'creators', icon: Users, phase: 7 },
+  { to: '/creators', key: 'creators', icon: Users },
   { to: '/live', key: 'live', icon: Radio, phase: 7 },
   { to: '/schedule', key: 'schedule', icon: CalendarDays, phase: 9 },
   { to: '/brand', key: 'brand', icon: Palette, phase: 8 },

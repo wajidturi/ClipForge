@@ -1,0 +1,33 @@
+# Creators, discovery and live (Phase 7)
+
+Status: **in progress**. Steps are built and demoed one at a time.
+
+## Plan
+
+| Step | What you get | Status |
+|---|---|---|
+| 7a Creators | Add a streamer by channel link (YouTube, Twitch, Kick); name and picture; clip policy (allowed / ask / denied); enable/disable | done |
+| 7b Past streams | A creator's recent streams and videos; one click adds one as a source (Kick channels cannot be listed) | done |
+| 7c Who is live | Live badge per creator (checked every 3 min, `CF_CREATOR_LIVE_CHECK_S`) | done |
+| 7d Live recorder | Start recording a live stream (link or creator): last N minutes kept on disk as 10 s pieces (ring buffer), never the whole stream | |
+| 7e Live chat | Twitch chat (anonymous IRC), YouTube live chat (yt-dlp's live-chat reader); messages per minute; spike = rate ≥ ratio × rolling baseline and ≥ minimum, with a cooldown | |
+| 7f Spike → Short | On a spike (or a "Clip that!" button): cut [t − 25 s, t + 10 s] from the buffer → a source → transcript → Short → render with the chosen template; chat's top lines kept on the Short | |
+| 7g GPU turns | Whisper, Ollama and the HD facecam take turns on the GPU; Ollama frees its memory after each answer | |
+| 7h Live page + hunt | Live page (sessions, buffer, chat rate graph, spikes, clips); optional auto-start when a watched creator goes live | |
+| 7i Soak test | One hour on a real stream: memory, GPU, disk and CPU stay flat | |
+
+## Design
+
+- **Where things run.** The recorder (ffmpeg) and chat readers are long-lived, so they run
+  in the API process (a `LiveManager` started with the app), not as queue jobs that would
+  block a worker for hours. A spike enqueues a normal job (`live.clip`) for the workers.
+  After an app restart, sessions that were recording start again if the stream is still live.
+- **Recording.** yt-dlp resolves the live HLS URL (≤ 1080p); ffmpeg copies it
+  (`-c copy`, no re-encode, low CPU) into 10 s pieces with a CSV list of their times. Pieces
+  older than the buffer (default 15 min) are deleted. The stream URL is refreshed when
+  ffmpeg stops (YouTube URLs expire after some hours).
+- **Clips.** The pieces covering the spike are joined without re-encoding into
+  `clip.mp4`, which becomes a `file` source of the creator ("Live: <title> 21:14"). The
+  usual analysis and a `whole` run with the session's template make the Short.
+- **Limits on this laptop (RTX 4050, 6 GB).** One live session at a time by default;
+  renders one at a time; a disk guard stops recording below 10 GB free.

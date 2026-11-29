@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from clipforge.db.enums import (
     AssetKind,
+    ClipPolicy,
     JobStatus,
     Platform,
     RunStatus,
@@ -673,3 +674,53 @@ class EditApplied(BaseModel):
     edit: EditOut
     short: ShortOut
     job_id: uuid.UUID | None
+
+
+# ------------------------------------------------------------------ creators
+class CreatorCreate(BaseModel):
+    url: str = Field(
+        min_length=2,
+        max_length=500,
+        examples=["https://www.youtube.com/@IShowSpeed", "https://www.twitch.tv/kaicenat"],
+    )
+    clip_policy: ClipPolicy = ClipPolicy.unknown
+
+
+class CreatorPatch(BaseModel):
+    display_name: str | None = Field(default=None, max_length=200)
+    enabled: bool | None = None
+    clip_policy: ClipPolicy | None = None
+    policy_note: str | None = Field(default=None, max_length=2000)
+
+
+class LiveOut(BaseModel):
+    live: bool
+    url: str | None = None
+    title: str | None = None
+    viewers: int | None = None
+    error: str | None = None
+    checked_at: datetime
+
+
+class CreatorOut(BaseModel):
+    id: uuid.UUID
+    platform: Platform
+    handle: str
+    url: str
+    display_name: str | None
+    avatar_url: str | None
+    enabled: bool
+    clip_policy: ClipPolicy
+    policy_note: str | None
+    live: LiveOut | None = Field(default=None, description="last live check (None = not yet)")
+    created_at: datetime
+
+
+class ChannelVideoOut(BaseModel):
+    url: str
+    title: str
+    duration_s: float | None
+    views: int | None
+    thumbnail: str | None
+    live: bool
+    source_id: uuid.UUID | None = Field(default=None, description="already added as this source")
