@@ -1,7 +1,9 @@
+import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 import { makeJob } from '@/test/fixtures'
 import { mergeJob } from './jobs'
-import { wsUrl } from './events'
+import { onSourceDeleted, wsUrl } from './events'
+import { shortKeys } from './shorts'
 
 describe('mergeJob', () => {
   it('adds a new job on top', () => {
@@ -39,5 +41,16 @@ describe('wsUrl', () => {
     expect(wsUrl({ protocol: 'http:', host: 'localhost:5173' } as Location)).toBe(
       'ws://localhost:5173/api/v1/ws',
     )
+  })
+})
+
+describe('onSourceDeleted', () => {
+  it('refreshes the Review count and the Shorts lists', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(shortKeys.stats(), { shorts: { review: 7 } })
+    qc.setQueryData(shortKeys.list({ status: ['review'] }), { pages: [], pageParams: [] })
+    onSourceDeleted(qc, 'src-1')
+    expect(qc.getQueryState(shortKeys.stats())?.isInvalidated).toBe(true)
+    expect(qc.getQueryState(shortKeys.list({ status: ['review'] }))?.isInvalidated).toBe(true)
   })
 })

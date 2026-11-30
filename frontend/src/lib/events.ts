@@ -3,7 +3,7 @@
  * patch React Query's cache so every screen updates instantly without polling.
  * Reconnects with backoff, and refetches on reconnect to catch missed events.
  */
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import type { Job, Run, Source } from './api/client'
@@ -32,6 +32,13 @@ export function wsUrl(loc: Location = window.location): string {
   return `${proto}//${loc.host}/api/v1/ws`
 }
 
+/** A deleted source takes its Shorts with it: the lists and the Review count refresh. */
+export function onSourceDeleted(qc: QueryClient, id: string) {
+  applySourceDeleted(qc, id)
+  void qc.invalidateQueries({ queryKey: shortKeys.lists() })
+  void qc.invalidateQueries({ queryKey: shortKeys.stats() })
+}
+
 export function useServerEvents() {
   const qc = useQueryClient()
   const setState = useConnection((s) => s.set)
@@ -51,6 +58,7 @@ export function useServerEvents() {
           void qc.invalidateQueries({ queryKey: sourceKeys.all })
           void qc.invalidateQueries({ queryKey: runKeys.all })
           void qc.invalidateQueries({ queryKey: shortKeys.all })
+          void qc.invalidateQueries({ queryKey: shortKeys.stats() })
         }
         retry = 0
         setState('open')
@@ -60,7 +68,7 @@ export function useServerEvents() {
           const msg = JSON.parse(String(e.data)) as ServerEvent
           if (msg.type === 'job.updated') applyJobEvent(qc, msg.job)
           else if (msg.type === 'source.updated') applySourceEvent(qc, msg.source)
-          else if (msg.type === 'source.deleted') applySourceDeleted(qc, msg.id)
+          else if (msg.type === 'source.deleted') onSourceDeleted(qc, msg.id)
           else if (msg.type === 'run.updated') applyRunEvent(qc, msg.run)
           else if (msg.type === 'short.updated') {
             applyShortEvent(qc, msg)
