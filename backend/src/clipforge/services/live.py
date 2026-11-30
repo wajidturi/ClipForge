@@ -107,18 +107,16 @@ def auto_start(db: Session, settings: Settings, c: Creator, is_live: bool) -> Li
     if running is not None:
         _auto_started.add(c.id)
         return None
+    meta = {
+        "auto_started": True,
+        "auto": {"enabled": bool(cfg["auto_shorts"]), "template": str(cfg["template"])},
+    }
     try:
-        ses = start(db, settings, creator_id=c.id)
+        ses = start(db, settings, creator_id=c.id, meta=meta)
     except LiveInputError as e:  # e.g. another stream uses the only slot: try next check
         log.info("live.auto_start_skipped", creator=c.handle, reason=str(e))
         return None
     _auto_started.add(c.id)
-    ses.meta = {
-        **(ses.meta or {}),
-        "auto_started": True,
-        "auto": {"enabled": bool(cfg["auto_shorts"]), "template": str(cfg["template"])},
-    }
-    db.commit()
     log.info("live.auto_started", creator=c.handle, session=str(ses.id))
     return ses
 
@@ -236,6 +234,7 @@ def start(
     url: str | None = None,
     creator_id: uuid.UUID | None = None,
     buffer_s: int | None = None,
+    meta: dict[str, Any] | None = None,
 ) -> LiveSession:
     creator = db.get(Creator, creator_id) if creator_id else None
     if creator_id and creator is None:
@@ -279,6 +278,7 @@ def start(
         title=None,
         ratio=settings.live_spike_ratio,
         min_rate=settings.live_spike_min_rate,
+        meta=dict(meta or {}),  # saved before the recorder runs: its updates keep it
     )
     db.add(ses)
     db.commit()
