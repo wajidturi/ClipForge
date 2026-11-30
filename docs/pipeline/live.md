@@ -11,7 +11,7 @@ Status: **in progress**. Steps are built and demoed one at a time.
 | 7c Who is live | Live badge per creator (checked every 3 min, `CF_CREATOR_LIVE_CHECK_S`) | done |
 | 7d Live recorder | Start recording a live stream (link or creator): last N minutes kept on disk as 10 s pieces (ring buffer), never the whole stream; Live page with start/stop, buffer size and "Clip it" (last 15–120 s → a new source) | done |
 | 7e Live chat | Twitch chat (anonymous IRC), YouTube live chat (yt-dlp's live-chat reader); messages per minute; spike = rate ≥ ratio × rolling baseline and ≥ minimum, with a cooldown; chat rate, a small graph and the spikes ("Clip this moment") on the Live page | done |
-| 7f Spike → Short | On a spike (or a "Clip that!" button): cut [t − 25 s, t + 10 s] from the buffer → a source → transcript → Short → render with the chosen template; chat's top lines kept on the Short | |
+| 7f Spike → Short | On a spike (or a "Clip that!" button): cut [t − 25 s, t + 10 s] from the buffer → a source → transcript → Short → render with the chosen template; chat's top lines kept with the clip; "Auto Shorts" switch and template per session; the spike shows "Making the Short…" then "View Short" | done |
 | 7g GPU turns | Whisper, Ollama and the HD facecam take turns on the GPU; Ollama frees its memory after each answer | |
 | 7h Live page + hunt | Live page (sessions, buffer, chat rate graph, spikes, clips); optional auto-start when a watched creator goes live | |
 | 7i Soak test | One hour on a real stream: memory, GPU, disk and CPU stay flat | |
@@ -38,8 +38,14 @@ Status: **in progress**. Steps are built and demoed one at a time.
   after one minute of warm-up, at most one a minute. Spikes are kept (`chat_spikes`) with
   the most repeated lines; "Clip this moment" cuts 25 s before to 10 s after.
   `CF_LIVE_CHAT=false` turns chat reading off.
+- **Auto Shorts.** With the switch on, each spike waits until the 10 s after it are on
+  disk (at most 90 s), is clipped (25 s before to 10 s after) into a source marked
+  `auto_short`, and once analysed gets a `custom` run over the whole clip with the
+  session's template, so the Short is exactly the clip and lands in Review.
 - **Clips.** "Clip it" takes the newest recorded seconds (pieces are written 10 s at a
-  time, so the last few seconds of "now" are not on disk yet). The pieces covering the spike are joined without re-encoding into
+  time, so the last few seconds of "now" are not on disk yet). Pieces of one recording
+  run are joined byte for byte (MPEG-TS) and remuxed from the last keyframe before the
+  start, so video and audio start together. The pieces covering the spike are joined without re-encoding into
   `clip.mp4`, which becomes a `file` source of the creator ("Live: <title> 21:14"). The
   usual analysis and a `whole` run with the session's template make the Short.
 - **Limits on this laptop (RTX 4050, 6 GB).** One live session at a time by default;

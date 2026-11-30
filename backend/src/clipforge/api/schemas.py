@@ -734,6 +734,13 @@ class LiveStart(BaseModel):
     buffer_min: int | None = Field(
         default=None, ge=1, le=120, description="minutes kept on disk (default 15)"
     )
+    auto_shorts: bool = Field(default=False, description="make a Short of every chat spike")
+    template: TemplateChoice = "auto"
+
+
+class LivePatch(BaseModel):
+    auto_shorts: bool | None = None
+    template: TemplateChoice | None = None
 
 
 class LiveClipRequest(BaseModel):
@@ -763,6 +770,9 @@ class ChatSpikeOut(BaseModel):
     ratio: float
     top_lines: list[ChatLineOut] = Field(description="most repeated lines in the spike")
     source_id: uuid.UUID | None
+    source_status: str | None = Field(default=None, description="the clip's analysis status")
+    auto: bool = Field(default=False, description="clipped by Auto Shorts")
+    run_id: uuid.UUID | None = Field(default=None, description="the run making its Short")
 
 
 class LiveSessionOut(BaseModel):
@@ -784,6 +794,8 @@ class LiveSessionOut(BaseModel):
     buffer_bytes: int
     chat: LiveChatOut | None = Field(default=None, description="None when not reading chat")
     spikes: int = 0
+    auto_shorts: bool = False
+    template: TemplateChoice = "auto"
     created_at: datetime
 
 

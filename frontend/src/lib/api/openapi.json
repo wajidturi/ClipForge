@@ -2569,6 +2569,56 @@
       }
     },
     "/api/v1/live/{session_id}": {
+      "patch": {
+        "tags": ["live"],
+        "summary": "Patch Session",
+        "description": "Turn Auto Shorts on/off or change its template (applies to the next spikes).",
+        "operationId": "patch_session_api_v1_live__session_id__patch",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "tags": ["live"],
         "summary": "Get Session",
@@ -3666,6 +3716,37 @@
               }
             ],
             "title": "Source Id"
+          },
+          "source_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Status",
+            "description": "the clip's analysis status"
+          },
+          "auto": {
+            "type": "boolean",
+            "title": "Auto",
+            "description": "clipped by Auto Shorts",
+            "default": false
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "description": "the run making its Short"
           }
         },
         "type": "object",
@@ -5127,6 +5208,42 @@
         "required": ["live", "checked_at"],
         "title": "LiveOut"
       },
+      "LivePatch": {
+        "properties": {
+          "auto_shorts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Shorts"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "streamer_first",
+                  "gameplay_first",
+                  "dual_vision",
+                  "floating_facecam",
+                  "cinematic"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
+          }
+        },
+        "type": "object",
+        "title": "LivePatch"
+      },
       "LiveSessionOut": {
         "properties": {
           "id": {
@@ -5268,6 +5385,24 @@
             "title": "Spikes",
             "default": 0
           },
+          "auto_shorts": {
+            "type": "boolean",
+            "title": "Auto Shorts",
+            "default": false
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "streamer_first",
+              "gameplay_first",
+              "dual_vision",
+              "floating_facecam",
+              "cinematic"
+            ],
+            "title": "Template",
+            "default": "auto"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -5336,6 +5471,25 @@
             ],
             "title": "Buffer Min",
             "description": "minutes kept on disk (default 15)"
+          },
+          "auto_shorts": {
+            "type": "boolean",
+            "title": "Auto Shorts",
+            "description": "make a Short of every chat spike",
+            "default": false
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "streamer_first",
+              "gameplay_first",
+              "dual_vision",
+              "floating_facecam",
+              "cinematic"
+            ],
+            "title": "Template",
+            "default": "auto"
           }
         },
         "type": "object",

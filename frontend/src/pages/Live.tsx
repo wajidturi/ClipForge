@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Badge, Button, Card, CardHeader, type Tone } from '@/components/ui'
-import type { LiveChat, LiveSession } from '@/lib/api/client'
+import type { ChatSpike, LiveChat, LiveSession, TemplateChoice } from '@/lib/api/client'
 import { useCreators } from '@/lib/creators'
 import {
   useClipLive,
@@ -11,9 +11,11 @@ import {
   useDeleteLive,
   useLiveSessions,
   useLiveSpikes,
+  usePatchLive,
   useStartLive,
   useStopLive,
 } from '@/lib/live'
+import { useRenderOptions } from '@/lib/runs'
 import { formatBytes, formatClock } from '@/lib/utils'
 import { PageHeader } from './Dashboard'
 
@@ -28,14 +30,18 @@ export function Live() {
   const [url, setUrl] = useState('')
   const [creatorId, setCreatorId] = useState('')
   const [buffer, setBuffer] = useState(15)
+  const [autoShorts, setAutoShorts] = useState(false)
+  const [template, setTemplate] = useState<TemplateChoice>('auto')
   const list = sessions.data ?? []
   const choices = (creators.data ?? []).filter((c) => c.clip_policy !== 'denied')
   const submit = (e: FormEvent) => {
     e.preventDefault()
     start.mutate(
-      creatorId
-        ? { creator_id: creatorId, buffer_min: buffer }
-        : { url: url.trim(), buffer_min: buffer },
+      {
+        ...(creatorId ? { creator_id: creatorId } : { url: url.trim() }),
+        buffer_min: buffer,
+        ...(autoShorts ? { auto_shorts: true, template } : {}),
+      },
       { onSuccess: () => setUrl('') },
     )
   }
@@ -91,6 +97,14 @@ export function Live() {
                 {t('live.start')}
               </Button>
             </div>
+            <AutoShorts
+              enabled={autoShorts}
+              template={template}
+              onChange={(on, tpl) => {
+                setAutoShorts(on)
+                setTemplate(tpl)
+              }}
+            />
             <p className="text-xs text-muted">{t('live.help')}</p>
             {start.error && (
               <p role="alert" className="text-sm text-danger">
@@ -130,6 +144,7 @@ function SessionRow({ s }: { s: LiveSession }) {
   const stop = useStopLive()
   const del = useDeleteLive()
   const clip = useClipLive()
+  const patch = usePatchLive()
   const [len, setLen] = useState(30)
   const [confirming, setConfirming] = useState(false)
   const st = stateOf(s)
@@ -154,6 +169,16 @@ function SessionRow({ s }: { s: LiveSession }) {
       </p>
       {s.error && <p className="mt-1 text-xs text-danger">{s.error}</p>}
       {s.chat && <ChatLine chat={s.chat} />}
+      {active && (
+        <div className="mt-1.5">
+          <AutoShorts
+            enabled={!!s.auto_shorts}
+            template={s.template ?? 'auto'}
+            busy={patch.isPending}
+            onChange={(on, tpl) => patch.mutate({ id: s.id, auto_shorts: on, template: tpl })}
+          />
+        </div>
+      )}
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <label className="flex items-center gap-1 text-xs text-muted">
           <select
@@ -301,9 +326,7 @@ function Spikes({ sessionId, count }: { sessionId: string; count: number }) {
               ))}
             </span>
             {sp.source_id ? (
-              <Link to={`/sources/${sp.source_id}`} className="text-accent hover:underline">
-                {t('live.openClip')}
-              </Link>
+              <SpikeDone sp={sp} />
             ) : (
               <Button
                 size="sm"
@@ -319,5 +342,74 @@ function Spikes({ sessionId, count }: { sessionId: string; count: number }) {
       </ul>
       {clip.error && <p className="mt-2 text-xs text-danger">{clip.error.message}</p>}
     </div>
+  )
+}
+
+function AutoShorts({
+  enabled,
+  template,
+  busy,
+  onChange,
+}: {
+  enabled: boolean
+  template: TemplateChoice
+  busy?: boolean
+  onChange: (enabled: boolean, template: TemplateChoice) => void
+}) {
+  const { t } = useTranslation()
+  const opts = useRenderOptions()
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <label className="flex items-center gap-1.5 font-medium" title={t('live.auto.help')}>
+        <input
+          type="checkbox"
+          checked={enabled}
+          disabled={busy}
+          onChange={(e) => onChange(e.target.checked, template)}
+          className="size-4 accent-accent"
+        />
+        <Zap size={12} className="text-warn" aria-hidden />
+        {t('live.auto.label')}
+      </label>
+      {enabled && (
+        <select
+          aria-label={t('live.auto.template')}
+          value={template}
+          disabled={busy}
+          onChange={(e) => onChange(true, e.target.value as TemplateChoice)}
+          className="h-8 rounded-md border border-border bg-surface-2 px-1.5 text-xs"
+        >
+          <option value="auto">{t('live.auto.automatic')}</option>
+          {(opts.data?.templates ?? []).map((tp) => (
+            <option key={tp.id} value={tp.id}>
+              {tp.name}
+            </option>
+          ))}
+        </select>
+      )}
+      {enabled && <span className="text-muted">{t('live.auto.help')}</span>}
+    </div>
+  )
+}
+
+function SpikeDone({ sp }: { sp: ChatSpike }) {
+  const { t } = useTranslation()
+  return (
+    <span className="flex items-center gap-2">
+      <Link to={`/sources/${sp.source_id}`} className="text-accent hover:underline">
+        {t('live.openClip')}
+      </Link>
+      {sp.run_id ? (
+        <Link to={`/runs/${sp.run_id}`} className="font-medium text-accent hover:underline">
+          {t('live.auto.viewShort')}
+        </Link>
+      ) : sp.auto && sp.source_status === 'failed' ? (
+        <span className="text-danger">{t('live.auto.failed')}</span>
+      ) : sp.auto ? (
+        <span className="flex items-center gap-1 text-muted">
+          <Loader2 size={12} className="animate-spin" aria-hidden /> {t('live.auto.making')}
+        </span>
+      ) : null}
+    </span>
   )
 }

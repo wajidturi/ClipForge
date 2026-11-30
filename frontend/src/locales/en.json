@@ -1012,6 +1012,15 @@
     "spikesHelp": "Moments the chat suddenly got much louder than usual. Each clip covers 25 s before and 10 s after.",
     "spikeRate": "{{ratio}}× · {{rate}}/min",
     "clipSpike": "Clip this moment",
-    "openClip": "Open clip"
+    "openClip": "Open clip",
+    "auto": {
+      "label": "Auto Shorts",
+      "help": "On every chat spike: clip it, analyse it and render a Short with this template (it lands in Review).",
+      "template": "Template for Auto Shorts",
+      "automatic": "Automatic",
+      "making": "Making the Short…",
+      "failed": "Clip analysis failed",
+      "viewShort": "View Short"
+    }
   }
 }

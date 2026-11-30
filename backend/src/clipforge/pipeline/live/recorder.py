@@ -199,7 +199,6 @@ class Buffer:
         for s in parts:
             runs.setdefault(s.run, []).append(s)
         parts = max(runs.values(), key=lambda ps: sum(min(t1, p.t1) - max(t0, p.t0) for p in ps))
-        start = max(t0, parts[0].t0)
         end = min(t1, parts[-1].t1)
         joined = out.with_suffix(".ts")
         with joined.open("wb") as w:
@@ -207,12 +206,20 @@ class Buffer:
                 with (self.dir / s.file).open("rb") as r:
                     shutil.copyfileobj(r, w)
         try:
+            # Without re-encoding the video must start on a keyframe: go back to the last
+            # one before the wanted start (each piece starts on one, so it is in the first).
+            want = max(t0, parts[0].t0) - parts[0].t0
+            offset = max((k for k in _keyframes(self.dir / parts[0].file) if k <= want + 0.01),
+                         default=0.0)  # fmt: skip
+            start = parts[0].t0 + offset
             ffmpeg.run_ffmpeg(
                 [
-                    "-ss",
-                    f"{start - parts[0].t0:.3f}",
                     "-i",
                     str(joined),
+                    # output-side: keep packets from the keyframe on (a .ts input seek
+                    # would jump to the keyframe *after* it and lose the first seconds)
+                    "-ss",
+                    f"{max(offset - 0.001, 0):.3f}",
                     "-t",
                     f"{end - start:.3f}",
                     "-map",
@@ -230,6 +237,25 @@ class Buffer:
         finally:
             joined.unlink(missing_ok=True)
         return start, end
+
+
+def _keyframes(piece: Path) -> list[float]:
+    """Video keyframe times in a piece, in seconds from its start."""
+    r = subprocess.run(
+        [ffmpeg._exe("ffprobe"), "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "packet=pts_time,flags:format=start_time", "-of", "json", str(piece)],
+        capture_output=True, text=True, timeout=30, check=False,
+    )  # fmt: skip
+    try:
+        data = json.loads(r.stdout or "{}")
+        t0 = float((data.get("format") or {}).get("start_time") or 0)
+        return [
+            float(p["pts_time"]) - t0
+            for p in data.get("packets") or []
+            if "K" in str(p.get("flags", "")) and p.get("pts_time") not in (None, "N/A")
+        ]
+    except (ValueError, TypeError):
+        return []
 
 
 @dataclass

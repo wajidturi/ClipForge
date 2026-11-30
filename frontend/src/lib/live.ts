@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, api, unwrap, type LiveSession } from './api/client'
+import { ApiError, api, unwrap, type LiveSession, type TemplateChoice } from './api/client'
 
 export const liveKeys = {
   all: ['live'] as const,
@@ -21,8 +21,13 @@ export function useLiveSessions() {
 export function useStartLive() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (body: { url?: string; creator_id?: string; buffer_min?: number }) =>
-      unwrap(await api.POST('/api/v1/live', { body })),
+    mutationFn: async (body: {
+      url?: string
+      creator_id?: string
+      buffer_min?: number
+      auto_shorts?: boolean
+      template?: TemplateChoice
+    }) => unwrap(await api.POST('/api/v1/live', { body })),
     onSuccess: () => void qc.invalidateQueries({ queryKey: liveKeys.list() }),
   })
 }
@@ -75,6 +80,11 @@ export function useLiveSpikes(id: string, count: number) {
         }),
       ),
     enabled: count > 0,
+    // an Auto Short on its way: watch until its run exists
+    refetchInterval: (q) =>
+      (q.state.data ?? []).some((sp) => sp.auto && !sp.run_id && sp.source_status !== 'failed')
+        ? 4000
+        : false,
   })
 }
 
@@ -88,5 +98,26 @@ export function useClipSpike() {
         }),
       ),
     onSuccess: (_d, v) => void qc.invalidateQueries({ queryKey: liveKeys.spikes(v.id) }),
+  })
+}
+
+export function usePatchLive() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...body
+    }: {
+      id: string
+      auto_shorts?: boolean
+      template?: TemplateChoice
+    }) =>
+      unwrap(
+        await api.PATCH('/api/v1/live/{session_id}', {
+          params: { path: { session_id: id } },
+          body,
+        }),
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: liveKeys.list() }),
   })
 }

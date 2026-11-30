@@ -222,3 +222,38 @@ def test_kick_chat_is_unavailable(tmp_path: Path) -> None:
     w.start()
     assert w.status.state == "unavailable" and not w.thread.is_alive()
     assert chat.reader_for("twitch") is read_twitch
+
+
+def test_read_youtube_stops_the_whole_process_tree(tmp_path: Path) -> None:
+    """A launcher that runs the real reader as a child (like a venv's python.exe on
+    Windows): stopping must end both."""
+    import psutil
+
+    script = tmp_path / "launcher.py"
+    script.write_text(
+        "import subprocess, sys, time\n"
+        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+        "time.sleep(60)\n"
+    )
+    stop = threading.Event()
+    gen = read_youtube(
+        "https://youtube.com/@x/live",
+        stop,
+        tmp_path / "ses",
+        command=lambda u, f: [sys.executable, str(script)],
+    )
+    assert next(gen) is None
+    me = psutil.Process()
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        launched = [
+            p for p in me.children(recursive=True) if "launcher.py" in " ".join(p.cmdline())
+        ]
+        if launched and launched[0].children():
+            break
+        time.sleep(0.1)
+    tree = [launched[0], *launched[0].children(recursive=True)]
+    assert len(tree) >= 2
+    gen.close()
+    psutil.wait_procs(tree, timeout=5)
+    assert not any(p.is_running() and p.status() != psutil.STATUS_ZOMBIE for p in tree)

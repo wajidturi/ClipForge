@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import random
 import re
 import socket
@@ -29,6 +30,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import urlparse
+
+import psutil
 
 from clipforge.core.logging import get_logger
 
@@ -154,6 +157,29 @@ def _yt_dlp_cmd(page_url: str, folder: Path) -> list[str]:
     return [*cmd, page_url]
 
 
+def _kill_tree(pid: int) -> None:
+    """End a process and its children (on Windows a venv's python.exe is a launcher
+    that runs the real interpreter as a child: killing only the launcher leaves it)."""
+    try:
+        root = psutil.Process(pid)
+        procs = [*root.children(recursive=True), root]
+    except psutil.Error:
+        return
+    for p in procs:
+        with contextlib.suppress(psutil.Error):
+            p.kill()
+    psutil.wait_procs(procs, timeout=5)
+
+
+def _kill_stale_readers(folder: Path) -> None:
+    """Readers of this session left running (the app was closed hard)."""
+    key = str(folder)
+    for p in psutil.process_iter(["pid", "cmdline"]):
+        cmd = p.info.get("cmdline") or []
+        if "yt_dlp" in cmd and any(key in a for a in cmd) and p.pid != os.getpid():
+            _kill_tree(p.pid)
+
+
 def read_youtube(
     page_url: str,
     stop: threading.Event,
@@ -162,6 +188,7 @@ def read_youtube(
     command: Callable[[str, Path], list[str]] = _yt_dlp_cmd,
 ) -> Iterator[ChatMessage | None]:
     folder.mkdir(parents=True, exist_ok=True)
+    _kill_stale_readers(folder)
     for old in folder.glob("chat.*"):
         old.unlink(missing_ok=True)
     errlog = folder / "chat_reader.log"
@@ -174,8 +201,8 @@ def read_youtube(
             stderr=err,
             creationflags=flags,
         )
+    f = None
     try:
-        f = None
         pending = ""
         while not stop.is_set():
             if f is None:
@@ -195,13 +222,12 @@ def read_youtube(
             yield None
             if not chunk:
                 stop.wait(1.0)
+    finally:
         if f:
             f.close()
-    finally:
-        if proc.poll() is None:
-            proc.kill()
-            with contextlib.suppress(subprocess.TimeoutExpired):
-                proc.wait(timeout=5)
+        _kill_tree(proc.pid)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            proc.wait(timeout=5)
 
 
 def reader_for(platform: str) -> ChatReader:
@@ -369,21 +395,12 @@ class ChatWatcher:
         assert self.reader is not None
         while not self._stop.is_set():
             try:
-                for msg in self.reader(self.page_url, self._stop, self.folder):
-                    with self.lock:
-                        if msg is not None:
-                            self.detector.add(msg)
-                            self.status.messages += 1
-                        if self.status.state != "reading":
-                            self.status.state, self.status.error = "reading", None
-                        spike = self.detector.tick(self.clock())
-                    if spike and self.on_spike:
-                        try:
-                            self.on_spike(spike)
-                        except Exception as e:
-                            log.warning("live.spike_save_failed", error=str(e)[:200])
-                    if self._stop.is_set():
-                        break
+                messages = self.reader(self.page_url, self._stop, self.folder)
+                try:
+                    self._read(messages)
+                finally:  # end the reader (and its process) right away, not at GC
+                    if close := getattr(messages, "close", None):
+                        close()
             except Exception as e:
                 with self.lock:
                     self.status.state = "reconnecting"
@@ -392,3 +409,20 @@ class ChatWatcher:
             if self._stop.wait(self.retry_s):
                 break
         self.status.state = "stopped"
+
+    def _read(self, messages: Iterator[ChatMessage | None]) -> None:
+        for msg in messages:
+            with self.lock:
+                if msg is not None:
+                    self.detector.add(msg)
+                    self.status.messages += 1
+                if self.status.state != "reading":
+                    self.status.state, self.status.error = "reading", None
+                spike = self.detector.tick(self.clock())
+            if spike and self.on_spike:
+                try:
+                    self.on_spike(spike)
+                except Exception as e:
+                    log.warning("live.spike_save_failed", error=str(e)[:200])
+            if self._stop.is_set():
+                return

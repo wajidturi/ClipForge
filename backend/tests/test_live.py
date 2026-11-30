@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import time
+import uuid
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
@@ -18,6 +19,9 @@ from fastapi.testclient import TestClient
 from clipforge.api.app import create_app
 from clipforge.core import ffmpeg
 from clipforge.core.config import get_settings
+from clipforge.db.enums import Platform, SourceStatus
+from clipforge.db.models import Run, Source
+from clipforge.db.session import get_sessionmaker
 from clipforge.pipeline.live import recorder as rec_mod
 from clipforge.pipeline.live.chat import ChatMessage, Spike
 from clipforge.pipeline.live.recorder import Buffer, Recorder, StreamInfo, StreamOfflineError
@@ -81,6 +85,25 @@ def test_recorder_records_restarts_and_stops(tmp_path: Path, stream_file: Path) 
     info = ffmpeg.probe(out)
     assert info.video and info.has_audio
     assert abs((info.duration_s or 0) - (got[1] - got[0])) < 1.5
+    # video and audio both start at the clip's start (on a keyframe) and run as long
+    streams = _streams(out)
+    assert all(st["start"] < 0.1 for st in streams), streams
+    assert abs(streams[0]["dur"] - streams[1]["dur"]) < 0.3, streams
+    assert got[0] <= b - 12  # snapped back to a keyframe, never later
+
+
+def _streams(path: Path) -> list[dict[str, float]]:
+    import subprocess
+
+    r = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=start_time,duration", "-of", "json",
+         str(path)],
+        capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    return [
+        {"start": float(st["start_time"]), "dur": float(st["duration"])}
+        for st in json.loads(r.stdout)["streams"]
+    ]
 
 
 @needs_ffmpeg
@@ -162,8 +185,6 @@ def test_live_session_api(client: TestClient) -> None:
     assert src["platform"] == "file" and src["title"].startswith("Live 20")
     assert src["title"].endswith("· GTA 6 LIVE")
     # a chat spike: list it and clip its moment
-    import uuid
-
     sid = uuid.UUID(ses["id"])
     end = datetime.fromisoformat(done["buffer_end"]).timestamp()
     live_svc._save_spike(sid, Spike(end - 11, 240.0, 40.0, 6.0, [("w", 30), ("lmaoo", 9)]))
@@ -176,6 +197,23 @@ def test_live_session_api(client: TestClient) -> None:
         client.get(f"/api/v1/live/{ses['id']}/spikes").json()[0]["source_id"]
         == (sc.json()["source_id"])
     )
+    # Auto Shorts: the next spike is clipped by itself, marked to become a Short
+    p = client.patch(
+        f"/api/v1/live/{ses['id']}", json={"auto_shorts": True, "template": "cinematic"}
+    )
+    assert p.json()["auto_shorts"] and p.json()["template"] == "cinematic"
+    live_svc._save_spike(sid, Spike(end - 3, 300.0, 40.0, 7.5, [("omg", 50)]), get_settings())
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        auto = client.get(f"/api/v1/live/{ses['id']}/spikes").json()[0]
+        if auto["source_id"]:
+            break
+        time.sleep(0.3)
+    assert auto["auto"] and auto["source_status"] and auto["run_id"] is None
+    with get_sessionmaker()() as db:
+        meta = db.get(Source, uuid.UUID(auto["source_id"])).meta  # type: ignore[union-attr]
+    assert meta["auto_short"] == {"template": "cinematic"}
+    assert meta["chat_lines"] == [["omg", 50]]
     folder = get_settings().resolved_data_dir / "live" / ses["id"]
     index = json.loads((folder / "segments.json").read_text())
     assert index
@@ -190,7 +228,40 @@ def test_live_start_errors(client: TestClient) -> None:
     assert client.post("/api/v1/live", json={}).status_code == 422
     bad = client.post("/api/v1/live", json={"url": "not a link"})
     assert bad.status_code == 422
-    import uuid
-
     missing = client.post("/api/v1/live", json={"creator_id": str(uuid.uuid4())})
     assert missing.status_code == 422 and "creator" in missing.json()["detail"]
+
+
+def test_auto_short_run_after_analysis(client: TestClient) -> None:
+    sid = uuid.uuid4()
+    with get_sessionmaker()() as db:
+        db.add(
+            Source(
+                id=sid,
+                platform=Platform.file,
+                external_id=sid.hex,
+                url="file:live.mp4",
+                title="Live clip",
+                status=SourceStatus.ready,
+                duration_s=35.2,
+                meta={"auto_short": {"template": "streamer_first"}},
+            )
+        )
+        db.commit()
+    run_id = live_svc.after_analysis(sid)
+    assert run_id is not None
+    assert live_svc.after_analysis(sid) is None  # once only
+    with get_sessionmaker()() as db:
+        run = db.get(Run, run_id)
+        assert run is not None and run.params["pick_mode"] == "custom"
+        assert run.params["range"] == [0.0, 35.2]
+        assert run.params["render"]["template"] == "streamer_first"
+        src = db.get(Source, sid)
+        assert src is not None and src.meta["auto_short"]["run_id"] == str(run_id)
+    # an ordinary upload makes no run
+    other = uuid.uuid4()
+    with get_sessionmaker()() as db:
+        db.add(Source(id=other, platform=Platform.file, external_id=other.hex, url="file:x.mp4",
+                      status=SourceStatus.ready, duration_s=60))  # fmt: skip
+        db.commit()
+    assert live_svc.after_analysis(other) is None

@@ -950,7 +950,11 @@ export interface paths {
     delete: operations['delete_session_api_v1_live__session_id__delete']
     options?: never
     head?: never
-    patch?: never
+    /**
+     * Patch Session
+     * @description Turn Auto Shorts on/off or change its template (applies to the next spikes).
+     */
+    patch: operations['patch_session_api_v1_live__session_id__patch']
     trace?: never
   }
   '/api/v1/live/{session_id}/stop': {
@@ -1423,6 +1427,22 @@ export interface components {
       top_lines: components['schemas']['ChatLineOut'][]
       /** Source Id */
       source_id: string | null
+      /**
+       * Source Status
+       * @description the clip's analysis status
+       */
+      source_status?: string | null
+      /**
+       * Auto
+       * @description clipped by Auto Shorts
+       * @default false
+       */
+      auto?: boolean
+      /**
+       * Run Id
+       * @description the run making its Short
+       */
+      run_id?: string | null
     }
     /** CheckOut */
     CheckOut: {
@@ -2105,6 +2125,22 @@ export interface components {
        */
       checked_at: string
     }
+    /** LivePatch */
+    LivePatch: {
+      /** Auto Shorts */
+      auto_shorts?: boolean | null
+      /** Template */
+      template?:
+        | (
+            | 'auto'
+            | 'streamer_first'
+            | 'gameplay_first'
+            | 'dual_vision'
+            | 'floating_facecam'
+            | 'cinematic'
+          )
+        | null
+    }
     /** LiveSessionOut */
     LiveSessionOut: {
       /**
@@ -2148,6 +2184,23 @@ export interface components {
        */
       spikes?: number
       /**
+       * Auto Shorts
+       * @default false
+       */
+      auto_shorts?: boolean
+      /**
+       * Template
+       * @default auto
+       * @enum {string}
+       */
+      template?:
+        | 'auto'
+        | 'streamer_first'
+        | 'gameplay_first'
+        | 'dual_vision'
+        | 'floating_facecam'
+        | 'cinematic'
+      /**
        * Created At
        * Format: date-time
        */
@@ -2167,6 +2220,24 @@ export interface components {
        * @description minutes kept on disk (default 15)
        */
       buffer_min?: number | null
+      /**
+       * Auto Shorts
+       * @description make a Short of every chat spike
+       * @default false
+       */
+      auto_shorts?: boolean
+      /**
+       * Template
+       * @default auto
+       * @enum {string}
+       */
+      template?:
+        | 'auto'
+        | 'streamer_first'
+        | 'gameplay_first'
+        | 'dual_vision'
+        | 'floating_facecam'
+        | 'cinematic'
     }
     /**
      * LiveStatus
@@ -5142,6 +5213,41 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_session_api_v1_live__session_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        session_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LivePatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LiveSessionOut']
+        }
       }
       /** @description Validation Error */
       422: {

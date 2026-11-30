@@ -118,6 +118,51 @@ describe('Live page', () => {
     )
   })
 
+  it('shows an Auto Short on its way and turns Auto Shorts on', async () => {
+    const base = {
+      t: '2026-11-29T18:10:00Z',
+      rate: 300,
+      baseline: 60,
+      ratio: 5,
+      top_lines: [],
+      source_id: '01900000-0000-7000-8000-0000000000ac',
+      source_status: 'analyzing',
+      auto: true,
+      run_id: null,
+    }
+    const api = setup([
+      {
+        method: 'GET',
+        path: /\/live\/.+\/spikes$/,
+        handler: () => [
+          { ...base, id: '01900000-0000-7000-8000-0000000000e2' },
+          {
+            ...base,
+            id: '01900000-0000-7000-8000-0000000000e3',
+            source_status: 'ready',
+            run_id: '01900000-0000-7000-8000-0000000000f1',
+          },
+        ],
+      },
+      { method: 'PATCH', path: /\/live\/[^/]+$/, handler: () => REC },
+      { method: 'GET', path: /\/render\/options$/, handler: () => ({ templates: [] }) },
+    ])
+    const row = await screen.findByTestId('live-row')
+    const [making, done] = await within(row).findAllByTestId('spike-row')
+    expect(within(making).getByText('Making the Short…')).toBeInTheDocument()
+    expect(within(done).getByRole('link', { name: 'View Short' })).toHaveAttribute(
+      'href',
+      '/runs/01900000-0000-7000-8000-0000000000f1',
+    )
+    await userEvent.click(within(row).getByRole('checkbox', { name: /auto shorts/i }))
+    await vi.waitFor(() =>
+      expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+        auto_shorts: true,
+        template: 'auto',
+      }),
+    )
+  })
+
   it('starts recording a link', async () => {
     const api = setup([{ method: 'POST', path: /\/live$/, status: 201, handler: () => REC }])
     await userEvent.type(await screen.findByLabelText('Live stream link'), 'twitch.tv/kaicenat')

@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import shutil
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -27,6 +29,7 @@ from clipforge.pipeline.ingest import channels
 from clipforge.pipeline.ingest.resolver import InvalidSourceError, resolve_url
 from clipforge.pipeline.live.chat import ChatReader, ChatWatcher, Spike, SpikeDetector
 from clipforge.pipeline.live.recorder import Buffer, Recorder, RecorderStatus, resolve_stream
+from clipforge.services import runs as runs_svc
 from clipforge.services import sources as sources_svc
 
 log = get_logger(__name__)
@@ -64,6 +67,17 @@ chat_reader: ChatReader | None = None  # None: the platform's own reader
 # a spike clip: this much before the chat got loud (the moment itself) and after
 SPIKE_BEFORE_S = 25.0
 SPIKE_AFTER_S = 10.0
+AUTO_WAIT_S = 90.0  # how long an auto clip waits for the seconds after its spike
+
+
+def auto_of(ses: LiveSession) -> dict[str, Any]:
+    """Auto Shorts: on each spike, clip it and make a Short with this template."""
+    return {"enabled": False, "template": "auto", **((ses.meta or {}).get("auto") or {})}
+
+
+def set_auto(db: Session, ses: LiveSession, *, enabled: bool, template: str) -> None:
+    ses.meta = {**(ses.meta or {}), "auto": {"enabled": enabled, "template": template}}
+    db.commit()
 
 
 def _save_status(session_id: uuid.UUID, st: RecorderStatus) -> None:
@@ -93,22 +107,49 @@ def _save_status(session_id: uuid.UUID, st: RecorderStatus) -> None:
         s.commit()
 
 
-def _save_spike(session_id: uuid.UUID, sp: Spike) -> None:
+def _save_spike(session_id: uuid.UUID, sp: Spike, settings: Settings | None = None) -> None:
     with get_sessionmaker()() as s:
-        if s.get(LiveSession, session_id) is None:
+        ses = s.get(LiveSession, session_id)
+        if ses is None:
             return
-        s.add(
-            ChatSpike(
-                live_session_id=session_id,
-                t_utc=datetime.fromtimestamp(sp.t, UTC),
-                rate=round(sp.rate, 1),
-                ratio=round(sp.ratio, 2),
-                baseline=round(sp.baseline, 1),
-                top_lines=[[line, n] for line, n in sp.top_lines],
-            )
+        row = ChatSpike(
+            live_session_id=session_id,
+            t_utc=datetime.fromtimestamp(sp.t, UTC),
+            rate=round(sp.rate, 1),
+            ratio=round(sp.ratio, 2),
+            baseline=round(sp.baseline, 1),
+            top_lines=[[line, n] for line, n in sp.top_lines],
         )
+        s.add(row)
         s.commit()
+        auto = auto_of(ses)
+        spike_id = row.id
     log.info("live.spike", session=str(session_id), rate=round(sp.rate), ratio=round(sp.ratio, 1))
+    if auto["enabled"] and settings is not None:
+        threading.Thread(
+            target=_auto_clip, args=(settings, session_id, spike_id), daemon=True
+        ).start()
+
+
+def _auto_clip(settings: Settings, session_id: uuid.UUID, spike_id: uuid.UUID) -> None:
+    """Wait until the seconds after the spike are on disk, then clip it for a Short."""
+    deadline = time.time() + AUTO_WAIT_S
+    while True:
+        with get_sessionmaker()() as s:
+            ses = s.get(LiveSession, session_id)
+            sp = s.get(ChatSpike, spike_id)
+            if ses is None or sp is None or sp.source_id is not None:
+                return
+            span = buffer_of(settings, ses).span
+            t = sp.t_utc.timestamp()
+            ready = span is not None and span[1] >= t + SPIKE_AFTER_S
+            if ready or ses.status not in ACTIVE or time.time() > deadline:
+                try:
+                    clip_spike(s, settings, ses, sp, auto=True, force=True)
+                except (LiveInputError, ValueError) as e:
+                    log.warning("live.auto_clip_failed", spike=str(spike_id), error=str(e)[:200])
+                return
+        time.sleep(2)
 
 
 def _launch(settings: Settings, ses: LiveSession) -> None:
@@ -122,7 +163,7 @@ def _launch(settings: Settings, ses: LiveSession) -> None:
             ses.url,
             folder,
             SpikeDetector(ratio=ses.ratio, min_rate=ses.min_rate),
-            on_spike=lambda sp: _save_spike(sid, sp),
+            on_spike=lambda sp: _save_spike(sid, sp, settings),
             reader=chat_reader,
         )
 
@@ -292,18 +333,55 @@ def spikes(db: Session, ses: LiveSession, limit: int = 50) -> list[ChatSpike]:
     return list(db.scalars(q))
 
 
-def clip_spike(db: Session, settings: Settings, ses: LiveSession, sp: ChatSpike) -> Source:
-    """The moment the chat reacted to: SPIKE_BEFORE_S before the spike, SPIKE_AFTER_S after."""
+def clip_spike(
+    db: Session,
+    settings: Settings,
+    ses: LiveSession,
+    sp: ChatSpike,
+    *,
+    auto: bool = False,
+    force: bool = False,
+) -> Source:
+    """The moment the chat reacted to: SPIKE_BEFORE_S before the spike, SPIKE_AFTER_S after.
+    `auto`: make a Short of it once analysed (template from the session's Auto Shorts);
+    `force`: clip what is there even if the seconds after are not recorded yet."""
     t = sp.t_utc.timestamp()
     span = buffer_of(settings, ses).span
     if span is None or t < span[0]:
         raise LiveInputError("that moment is no longer in the buffer")
-    if t + SPIKE_AFTER_S > span[1] and ses.status in ACTIVE:
+    if t + SPIKE_AFTER_S > span[1] and ses.status in ACTIVE and not force:
         raise LiveInputError("the seconds after the spike are not recorded yet; try again soon")
     src = clip(db, settings, ses, before_s=SPIKE_BEFORE_S, after_s=SPIKE_AFTER_S, at=t)
     sp.source_id = src.id
+    extra: dict[str, object] = {"chat_spike_id": str(sp.id), "chat_lines": sp.top_lines}
+    if auto:
+        extra["auto_short"] = {"template": auto_of(ses)["template"]}
+    src.meta = {**(src.meta or {}), **extra}
     db.commit()
     return src
+
+
+def after_analysis(source_id: uuid.UUID) -> uuid.UUID | None:
+    """Called when a source is analysed: an Auto Shorts clip gets its run (the whole
+    clip as one Short, rendered with the session's template). Returns the run id."""
+    with get_sessionmaker()() as s:
+        src = s.get(Source, source_id)
+        auto = (src.meta or {}).get("auto_short") if src else None
+        if src is None or not auto or auto.get("run_id") or not src.duration_s:
+            return None
+        run, _job = runs_svc.create_run(
+            s,
+            [src.id],
+            n=1,
+            pick_mode="custom",
+            render={"template": auto.get("template") or "auto", "aspects": [], "canvas": None},
+            start="0",
+            end=f"{src.duration_s:.3f}",
+        )
+        src.meta = {**(src.meta or {}), "auto_short": {**auto, "run_id": str(run.id)}}
+        s.commit()
+        log.info("live.auto_short", source=str(source_id), run=str(run.id))
+        return run.id
 
 
 def status_of(settings: Settings, ses: LiveSession) -> dict[str, object]:

@@ -15,11 +15,12 @@ from clipforge.api.schemas import (
     LiveChatOut,
     LiveClipOut,
     LiveClipRequest,
+    LivePatch,
     LiveSessionOut,
     LiveStart,
 )
 from clipforge.core.config import Settings
-from clipforge.db.models import ChatSpike, Creator, LiveSession
+from clipforge.db.models import ChatSpike, Creator, LiveSession, Source
 from clipforge.services import live as svc
 
 router = APIRouter(prefix="/live", tags=["live"])
@@ -29,6 +30,7 @@ def _out(db: DB, settings: Settings, ses: LiveSession) -> LiveSessionOut:
     creator = db.get(Creator, ses.creator_id) if ses.creator_id else None
     st = svc.status_of(settings, ses)
     chat = st["chat"]
+    auto = svc.auto_of(ses)
     n_spikes = db.scalar(
         select(func.count()).select_from(ChatSpike).where(ChatSpike.live_session_id == ses.id)
     )
@@ -51,6 +53,8 @@ def _out(db: DB, settings: Settings, ses: LiveSession) -> LiveSessionOut:
         buffer_bytes=int(st["buffer_bytes"]),  # type: ignore[call-overload]
         chat=LiveChatOut.model_validate(chat) if chat else None,
         spikes=n_spikes or 0,
+        auto_shorts=bool(auto["enabled"]),
+        template=auto["template"],
         created_at=ses.created_at,
     )
 
@@ -80,6 +84,24 @@ def start_session(body: LiveStart, db: DB, settings: Config) -> LiveSessionOut:
         )
     except svc.LiveInputError as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
+    if body.auto_shorts or body.template != "auto":
+        svc.set_auto(db, ses, enabled=body.auto_shorts, template=body.template)
+    return _out(db, settings, ses)
+
+
+@router.patch("/{session_id}", response_model=LiveSessionOut)
+def patch_session(
+    session_id: uuid.UUID, body: LivePatch, db: DB, settings: Config
+) -> LiveSessionOut:
+    """Turn Auto Shorts on/off or change its template (applies to the next spikes)."""
+    ses = _get(db, session_id)
+    cur = svc.auto_of(ses)
+    svc.set_auto(
+        db,
+        ses,
+        enabled=cur["enabled"] if body.auto_shorts is None else body.auto_shorts,
+        template=body.template or str(cur["template"]),
+    )
     return _out(db, settings, ses)
 
 
@@ -111,8 +133,14 @@ async def clip_now(
     return LiveClipOut(source_id=src.id, title=src.title)
 
 
-def _spike_out(sp: ChatSpike) -> ChatSpikeOut:
+def _spike_out(db: DB, sp: ChatSpike) -> ChatSpikeOut:
+    src = db.get(Source, sp.source_id) if sp.source_id else None
+    auto = (src.meta or {}).get("auto_short") if src else None
+    run_id = (auto or {}).get("run_id")
     return ChatSpikeOut(
+        source_status=src.status.value if src else None,
+        auto=bool(auto),
+        run_id=uuid.UUID(run_id) if run_id else None,
         id=sp.id,
         t=sp.t_utc,
         rate=sp.rate,
@@ -126,7 +154,7 @@ def _spike_out(sp: ChatSpike) -> ChatSpikeOut:
 @router.get("/{session_id}/spikes", response_model=list[ChatSpikeOut])
 def list_spikes(session_id: uuid.UUID, db: DB) -> list[ChatSpikeOut]:
     """Moments where the chat suddenly got loud, newest first."""
-    return [_spike_out(sp) for sp in svc.spikes(db, _get(db, session_id))]
+    return [_spike_out(db, sp) for sp in svc.spikes(db, _get(db, session_id))]
 
 
 @router.post("/{session_id}/spikes/{spike_id}/clip", response_model=LiveClipOut, status_code=201)

@@ -370,6 +370,12 @@ class _Run:
                 },
             }
             s.commit()
+        try:  # a live chat spike clip makes its Short once analysed
+            from clipforge.services import live
+
+            live.after_analysis(self.id)
+        except Exception as e:
+            log.warning("live.auto_short_failed", source=str(self.id), error=str(e)[:300])
 
 
 def analyze(ctx: JobContext, source_id: uuid.UUID, options: dict[str, Any]) -> dict[str, Any]:
