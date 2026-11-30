@@ -90,11 +90,19 @@ def check_live(c: Creator) -> LiveState:
 
 
 def check_all_live(db: Session) -> int:
-    """Background pass over the enabled creators; returns how many are live."""
+    """Background pass over the enabled creators; returns how many are live. Creators
+    set to "record when live" start recording here (services/live.py auto_start)."""
+    from clipforge.services import live, settings_store
+
+    settings = settings_store.effective(db)
     n = 0
-    for c in db.scalars(select(Creator).where(Creator.enabled.is_(True))):
-        if check_live(c).info.live:
-            n += 1
+    for c in db.scalars(select(Creator).where(Creator.enabled.is_(True))).all():
+        is_live = check_live(c).info.live
+        n += is_live
+        try:
+            live.auto_start(db, settings, c, is_live)
+        except Exception as e:
+            log.warning("live.auto_start_failed", creator=c.handle, error=str(e)[:200])
     return n
 
 

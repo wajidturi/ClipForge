@@ -66,7 +66,8 @@ def test_detector_ignores_small_chats_and_warmup() -> None:
     _feed(d2, t0, t0 + 300, 0)  # silent chat
     assert _feed(d2, t0 + 300, t0 + 330, 0.15) == []  # 9 a minute < min_rate
     hist = d2.history(t0 + 330)
-    assert hist and all(r >= 0 for _, r in hist) and hist[-1][1] > 0
+    assert hist and all(r >= 0 for _, r, _ in hist) and hist[-1][1] > 0
+    assert hist[0][2] is None and hist[-1][2] == 15  # warming up, then the minimum rules
 
 
 def test_norm_line_and_channel() -> None:

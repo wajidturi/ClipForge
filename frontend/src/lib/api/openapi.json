@@ -3918,6 +3918,22 @@
             ],
             "description": "last live check (None = not yet)"
           },
+          "auto_record": {
+            "type": "boolean",
+            "title": "Auto Record",
+            "description": "start recording when they go live",
+            "default": false
+          },
+          "auto_shorts": {
+            "type": "boolean",
+            "title": "Auto Shorts",
+            "default": false
+          },
+          "auto_template": {
+            "type": "string",
+            "title": "Auto Template",
+            "default": "auto"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -3985,6 +4001,49 @@
               }
             ],
             "title": "Policy Note"
+          },
+          "auto_record": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Record",
+            "description": "record when they go live"
+          },
+          "auto_shorts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Shorts",
+            "description": "Auto Shorts in that recording"
+          },
+          "auto_template": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "streamer_first",
+                  "gameplay_first",
+                  "dual_vision",
+                  "floating_facecam",
+                  "cinematic"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Template"
           }
         },
         "type": "object",
@@ -5099,6 +5158,34 @@
             "type": "array",
             "title": "History",
             "description": "messages per minute every 10 s, oldest first"
+          },
+          "threshold": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Threshold",
+            "description": "per history point: the rate a spike needed then (None while warming up)"
+          },
+          "history_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History End",
+            "description": "end of the last point"
           }
         },
         "type": "object",
@@ -5402,6 +5489,12 @@
             ],
             "title": "Template",
             "default": "auto"
+          },
+          "auto_started": {
+            "type": "boolean",
+            "title": "Auto Started",
+            "description": "started because the creator went live",
+            "default": false
           },
           "created_at": {
             "type": "string",

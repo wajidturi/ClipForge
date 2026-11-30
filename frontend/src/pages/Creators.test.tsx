@@ -119,4 +119,20 @@ describe('Creators page', () => {
       expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ clip_policy: 'ask' }),
     )
   })
+
+  it('records a creator by itself when they go live', async () => {
+    const api = setup([
+      {
+        method: 'PATCH',
+        path: /\/creators\/.+/,
+        handler: () => ({ ...KAI, auto_record: true }),
+      },
+    ])
+    const rows = await screen.findAllByTestId('creator-row')
+    const kai = rows.find((r) => within(r).queryByText('kaicenat', { selector: 'h3' }))!
+    await userEvent.click(within(kai).getByLabelText(/record when they go live/i))
+    await vi.waitFor(() =>
+      expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ auto_record: true }),
+    )
+  })
 })

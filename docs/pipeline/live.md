@@ -13,7 +13,7 @@ Status: **in progress**. Steps are built and demoed one at a time.
 | 7e Live chat | Twitch chat (anonymous IRC), YouTube live chat (yt-dlp's live-chat reader); messages per minute; spike = rate ≥ ratio × rolling baseline and ≥ minimum, with a cooldown; chat rate, a small graph and the spikes ("Clip this moment") on the Live page | done |
 | 7f Spike → Short | On a spike (or a "Clip that!" button): cut [t − 25 s, t + 10 s] from the buffer → a source → transcript → Short → render with the chosen template; chat's top lines kept with the clip; "Auto Shorts" switch and template per session; the spike shows "Making the Short…" then "View Short" | done |
 | 7g GPU turns | Whisper, Ollama and the HD facecam take turns on the GPU (a lock all workers share); before each turn the others' models are freed; Ollama also frees itself a while after its last answer | done |
-| 7h Live page + hunt | Live page (sessions, buffer, chat rate graph, spikes, clips); optional auto-start when a watched creator goes live | |
+| 7h Live page + hunt | Live page with a big chat graph per session (messages per minute, the spike line, the spikes; hover for values); "Record when they go live" per creator, with Auto Shorts and a template | done |
 | 7i Soak test | One hour on a real stream: memory, GPU, disk and CPU stay flat | |
 
 ## Design
@@ -72,3 +72,18 @@ them take turns:
   stopping the job stops the wait. `CF_GPU_TURNS=false` turns this off.
 - Not covered: NVENC encoding (a separate engine on the card, small memory) and the live
   recorder (no GPU).
+
+## Chat graph and auto-record (7h)
+
+- **Chat graph.** Each session reading chat shows messages per minute for the last 15
+  minutes (one point per 10 s), the **spike line** (the rate chat had to reach for a spike
+  at that moment: ratio × usual rate, never below the minimum; missing while it is still
+  learning the usual rate) and a dot for every spike. Hover shows the time and values.
+  The API sends `chat.history`, `chat.threshold` (same length) and `chat.history_end`.
+- **Record when they go live.** A creator can be set (Creators page) to start recording
+  by itself: the 3-minute live check (`CF_CREATOR_LIVE_CHECK_S`, creators with *Watch*
+  on) starts a session when they are live and none is running, with the creator's Auto
+  Shorts choice and template (`creators.live_auto`). It starts once per stream: a session
+  you stop stays stopped until the creator has been seen offline. Creators marked
+  "denied" never record. If the recording slots are full it tries again at the next check.
+  Sessions started this way say "Started automatically".

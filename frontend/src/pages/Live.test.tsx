@@ -32,6 +32,8 @@ const REC: LiveSession = {
     rate: 312,
     baseline: 60,
     history: [40, 60, 312],
+    threshold: [null, 45, 45],
+    history_end: '2026-11-29T18:10:10Z',
   },
   spikes: 1,
   created_at: '2026-11-29T18:00:00Z',
@@ -112,6 +114,11 @@ describe('Live page', () => {
     const spike = await within(row).findByTestId('spike-row')
     expect(within(spike).getByText('5.2× · 312/min')).toBeInTheDocument()
     expect(within(spike).getByText('lmaoo')).toBeInTheDocument()
+    // the big graph: rate, spike line and the spike inside its time range
+    const graph = within(row).getByTestId('chat-graph')
+    expect(within(graph).getByRole('img')).toHaveAccessibleName(
+      'Chat now 312 messages per minute, peak 312, 1 spikes in the last minutes',
+    )
     await userEvent.click(within(spike).getByRole('button', { name: /clip this moment/i }))
     await vi.waitFor(() =>
       expect(api.calls.some((c) => c.method === 'POST' && /spikes/.test(c.path))).toBe(true),

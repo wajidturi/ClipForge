@@ -265,3 +265,64 @@ def test_auto_short_run_after_analysis(client: TestClient) -> None:
                       status=SourceStatus.ready, duration_s=60))  # fmt: skip
         db.commit()
     assert live_svc.after_analysis(other) is None
+
+
+# ---------------------------------------------------------------- auto-start (7h)
+@needs_ffmpeg
+def test_creator_going_live_starts_recording(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clipforge.db.enums import ClipPolicy
+    from clipforge.db.models import Creator
+    from clipforge.pipeline.ingest import channels
+    from clipforge.services import creators
+
+    is_live = [False]
+    monkeypatch.setattr(channels, "live_status", lambda ch: channels.LiveInfo(is_live[0]))
+    live_svc._auto_started.clear()
+    with get_sessionmaker()() as s:
+        kai = Creator(platform=Platform.twitch, handle="kai", clip_policy=ClipPolicy.allowed)
+        s.add(kai)
+        s.commit()
+        cid = str(kai.id)
+
+    p = client.patch(
+        f"/api/v1/creators/{cid}",
+        json={"auto_record": True, "auto_shorts": True, "auto_template": "cinematic"},
+    )
+    assert p.status_code == 200, p.text
+    assert p.json()["auto_record"] and p.json()["auto_template"] == "cinematic"
+    assert (
+        client.patch(f"/api/v1/creators/{cid}", json={"auto_shorts": False}).json()["auto_template"]
+        == "cinematic"
+    )  # the other choices stay
+
+    def check() -> list[dict[str, Any]]:
+        with get_sessionmaker()() as s:
+            creators.check_all_live(s)
+        return [x for x in client.get("/api/v1/live").json() if x["creator_id"] == cid]
+
+    assert check() == []  # offline: nothing
+    is_live[0] = True
+    [ses] = check()
+    assert ses["auto_started"] and not ses["auto_shorts"] and ses["template"] == "cinematic"
+    assert ses["url"] == "https://www.twitch.tv/kai"
+    assert len(check()) == 1  # still live: not a second session
+    client.post(f"/api/v1/live/{ses['id']}/stop")
+    assert len(check()) == 1  # stopped by hand: stays stopped for this stream
+    is_live[0] = False
+    check()
+    is_live[0] = True
+    assert len(check()) == 2  # a new stream: recording again
+
+    # not for creators who said no, or without the switch
+    with get_sessionmaker()() as s:
+        c = s.get(Creator, uuid.UUID(cid))
+        assert c is not None
+        c.clip_policy = ClipPolicy.denied
+        s.commit()
+    live_svc._auto_started.clear()
+    for x in client.get("/api/v1/live").json():
+        client.post(f"/api/v1/live/{x['id']}/stop")
+    live_svc._auto_started.clear()
+    assert len(check()) == 2

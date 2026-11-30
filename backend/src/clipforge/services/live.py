@@ -80,6 +80,49 @@ def set_auto(db: Session, ses: LiveSession, *, enabled: bool, template: str) -> 
     db.commit()
 
 
+# creators started automatically during their current stream: once per stream, so a
+# session the user stops stays stopped (forgotten when the creator is seen offline)
+_auto_started: set[uuid.UUID] = set()
+
+
+def live_auto_of(c: Creator) -> dict[str, Any]:
+    """When the creator goes live: record (and maybe make Auto Shorts)."""
+    return {"record": False, "auto_shorts": False, "template": "auto", **(c.live_auto or {})}
+
+
+def auto_start(db: Session, settings: Settings, c: Creator, is_live: bool) -> LiveSession | None:
+    """Called after each live check: start recording a creator who just went live, if
+    they asked for it. Not again for the same stream once started (or found running)."""
+    if not is_live:
+        _auto_started.discard(c.id)
+        return None
+    cfg = live_auto_of(c)
+    if not cfg["record"] or not c.enabled or c.id in _auto_started:
+        return None
+    if c.clip_policy == ClipPolicy.denied:
+        return None
+    running = db.scalars(
+        select(LiveSession).where(LiveSession.creator_id == c.id, LiveSession.status.in_(ACTIVE))
+    ).first()
+    if running is not None:
+        _auto_started.add(c.id)
+        return None
+    try:
+        ses = start(db, settings, creator_id=c.id)
+    except LiveInputError as e:  # e.g. another stream uses the only slot: try next check
+        log.info("live.auto_start_skipped", creator=c.handle, reason=str(e))
+        return None
+    _auto_started.add(c.id)
+    ses.meta = {
+        **(ses.meta or {}),
+        "auto_started": True,
+        "auto": {"enabled": bool(cfg["auto_shorts"]), "template": str(cfg["template"])},
+    }
+    db.commit()
+    log.info("live.auto_started", creator=c.handle, session=str(ses.id))
+    return ses
+
+
 def _save_status(session_id: uuid.UUID, st: RecorderStatus) -> None:
     status = {
         "starting": LiveStatus.waiting,
@@ -248,6 +291,8 @@ def start(
 def stop(db: Session, ses: LiveSession) -> None:
     with _lock:
         run = _running.pop(ses.id, None)
+    if ses.creator_id:  # stopped by hand: no automatic restart for this stream
+        _auto_started.add(ses.creator_id)
     ses.status = LiveStatus.stopped
     ses.ended_at = ses.ended_at or utcnow()
     db.commit()
@@ -399,7 +444,9 @@ def status_of(settings: Settings, ses: LiveSession) -> dict[str, object]:
             "messages": st.messages,
             "rate": round(st.rate, 1),
             "baseline": round(st.baseline, 1) if st.baseline is not None else None,
-            "history": [round(r, 1) for _, r in hist],
+            "history": [round(r, 1) for _, r, _ in hist],
+            "threshold": [round(x, 1) if x is not None else None for _, _, x in hist],
+            "history_end": datetime.fromtimestamp(hist[-1][0] + 10, UTC) if hist else None,
         }
     return {
         "chat": chat,

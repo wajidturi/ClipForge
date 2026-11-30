@@ -55,6 +55,7 @@ def _out(db: DB, settings: Settings, ses: LiveSession) -> LiveSessionOut:
         spikes=n_spikes or 0,
         auto_shorts=bool(auto["enabled"]),
         template=auto["template"],
+        auto_started=bool((ses.meta or {}).get("auto_started")),
         created_at=ses.created_at,
     )
 

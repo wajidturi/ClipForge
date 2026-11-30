@@ -12,7 +12,8 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { Badge, Button, Card, CardHeader } from '@/components/ui'
-import type { ClipPolicy, Creator } from '@/lib/api/client'
+import { AutoShorts } from '@/features/live/AutoShorts'
+import type { ClipPolicy, Creator, TemplateChoice } from '@/lib/api/client'
 import {
   useAddCreator,
   useCheckLive,
@@ -184,6 +185,8 @@ function CreatorRow({ c }: { c: Creator }) {
               )}
             </div>
           )}
+
+          {c.clip_policy !== 'denied' && c.platform !== 'kick' && <AutoRecord c={c} />}
 
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {(['streams', 'videos'] as const).map((k) => (
@@ -360,6 +363,45 @@ function Videos({ c, kind }: { c: Creator; kind: 'streams' | 'videos' }) {
         ))}
       </ul>
       {add.error && <p className="mt-2 text-xs text-danger">{add.error.message}</p>}
+    </div>
+  )
+}
+
+/** Record by itself when this creator goes live (checked every few minutes while
+ * "Watch" is on), optionally with Auto Shorts. */
+function AutoRecord({ c }: { c: Creator }) {
+  const { t } = useTranslation()
+  const update = useUpdateCreator()
+  const set = (patch: {
+    auto_record?: boolean
+    auto_shorts?: boolean
+    auto_template?: TemplateChoice
+  }) => update.mutate({ id: c.id, patch })
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+      <label className="flex items-center gap-1.5 font-medium">
+        <input
+          type="checkbox"
+          checked={!!c.auto_record}
+          disabled={update.isPending}
+          onChange={(e) => set({ auto_record: e.target.checked })}
+          className="size-4 accent-accent"
+        />
+        <Radio size={12} className="text-danger" aria-hidden />
+        {t('creators.autoRecord')}
+      </label>
+      {c.auto_record && (
+        <AutoShorts
+          enabled={!!c.auto_shorts}
+          template={(c.auto_template ?? 'auto') as TemplateChoice}
+          busy={update.isPending}
+          onChange={(on, tpl) => set({ auto_shorts: on, auto_template: tpl })}
+        />
+      )}
+      {c.auto_record && <span className="text-muted">{t('creators.autoRecordHelp')}</span>}
+      {c.auto_record && !c.enabled && (
+        <span className="text-warn">{t('creators.autoRecordNeedsWatch')}</span>
+      )}
     </div>
   )
 }

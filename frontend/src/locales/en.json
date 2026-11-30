@@ -968,6 +968,9 @@
       "twitch": "Twitch",
       "kick": "Kick"
     },
+    "autoRecord": "Record when they go live",
+    "autoRecordHelp": "Checked every few minutes. Recording starts by itself once per stream; if you stop it, it stays stopped until their next stream.",
+    "autoRecordNeedsWatch": "Turn on Watch so their live status is checked.",
     "record": "Record live"
   },
   "live": {
@@ -1012,6 +1015,14 @@
       "stopped": "stopped",
       "graph": "Chat messages per minute"
     },
+    "graph": {
+      "rate": "Messages per minute",
+      "line": "Spike line",
+      "spike": "Spike",
+      "tipLine": "spike at {{n}}/min",
+      "summary": "Chat now {{now}} messages per minute, peak {{peak}}, {{n}} spikes in the last minutes"
+    },
+    "autoStarted": "Started automatically",
     "spikes": "Chat spikes ({{n}})",
     "spikesHelp": "Moments the chat suddenly got much louder than usual. Each clip covers 25 s before and 10 s after.",
     "spikeRate": "{{ratio}}× · {{rate}}/min",

@@ -20,6 +20,7 @@ from clipforge.api.schemas import (
 )
 from clipforge.db.models import Creator
 from clipforge.services import creators as svc
+from clipforge.services import live as live_svc
 
 router = APIRouter(prefix="/creators", tags=["creators"])
 
@@ -38,6 +39,7 @@ def _out(c: Creator) -> CreatorOut:
         if st
         else None
     )
+    auto = live_svc.live_auto_of(c)
     return CreatorOut(
         id=c.id,
         platform=c.platform,
@@ -49,6 +51,9 @@ def _out(c: Creator) -> CreatorOut:
         clip_policy=c.clip_policy,
         policy_note=c.policy_note,
         live=live,
+        auto_record=bool(auto["record"]),
+        auto_shorts=bool(auto["auto_shorts"]),
+        auto_template=str(auto["template"]),
         created_at=c.created_at,
     )
 
@@ -79,8 +84,19 @@ async def add_creator(body: CreatorCreate, db: DB) -> CreatorOut:
 @router.patch("/{creator_id}", response_model=CreatorOut)
 def update_creator(creator_id: uuid.UUID, body: CreatorPatch, db: DB) -> CreatorOut:
     c = _get(db, creator_id)
-    for k, v in body.model_dump(exclude_unset=True).items():
+    data = body.model_dump(exclude_unset=True)
+    auto = {
+        k: data.pop(f"auto_{k}") for k in ("record", "shorts", "template") if f"auto_{k}" in data
+    }
+    for k, v in data.items():
         setattr(c, k, v)
+    if auto:
+        if "shorts" in auto:
+            auto["auto_shorts"] = auto.pop("shorts")
+        c.live_auto = {
+            **live_svc.live_auto_of(c),
+            **{k: v for k, v in auto.items() if v is not None},
+        }
     db.commit()
     return _out(c)
 

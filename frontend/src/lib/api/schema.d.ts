@@ -1518,6 +1518,22 @@ export interface components {
       /** @description last live check (None = not yet) */
       live?: components['schemas']['LiveOut'] | null
       /**
+       * Auto Record
+       * @description start recording when they go live
+       * @default false
+       */
+      auto_record?: boolean
+      /**
+       * Auto Shorts
+       * @default false
+       */
+      auto_shorts?: boolean
+      /**
+       * Auto Template
+       * @default auto
+       */
+      auto_template?: string
+      /**
        * Created At
        * Format: date-time
        */
@@ -1532,6 +1548,27 @@ export interface components {
       clip_policy?: components['schemas']['ClipPolicy'] | null
       /** Policy Note */
       policy_note?: string | null
+      /**
+       * Auto Record
+       * @description record when they go live
+       */
+      auto_record?: boolean | null
+      /**
+       * Auto Shorts
+       * @description Auto Shorts in that recording
+       */
+      auto_shorts?: boolean | null
+      /** Auto Template */
+      auto_template?:
+        | (
+            | 'auto'
+            | 'streamer_first'
+            | 'gameplay_first'
+            | 'dual_vision'
+            | 'floating_facecam'
+            | 'cinematic'
+          )
+        | null
     }
     /**
      * CutOut
@@ -2083,6 +2120,16 @@ export interface components {
        * @description messages per minute every 10 s, oldest first
        */
       history: number[]
+      /**
+       * Threshold
+       * @description per history point: the rate a spike needed then (None while warming up)
+       */
+      threshold?: (number | null)[]
+      /**
+       * History End
+       * @description end of the last point
+       */
+      history_end?: string | null
     }
     /** LiveClipOut */
     LiveClipOut: {
@@ -2200,6 +2247,12 @@ export interface components {
         | 'dual_vision'
         | 'floating_facecam'
         | 'cinematic'
+      /**
+       * Auto Started
+       * @description started because the creator went live
+       * @default false
+       */
+      auto_started?: boolean
       /**
        * Created At
        * Format: date-time

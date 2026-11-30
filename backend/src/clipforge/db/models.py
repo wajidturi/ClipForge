@@ -122,6 +122,8 @@ class Creator(IdMixin, TimestampMixin, Base):
     )
     policy_note: Mapped[str | None] = mapped_column(Text)
     avatar_url: Mapped[str | None] = mapped_column(String(1000))
+    # when this creator goes live: {"record": bool, "auto_shorts": bool, "template": str}
+    live_auto: Mapped[dict[str, Any]] = mapped_column(default=dict)
 
 
 class DiscoveryRule(IdMixin, TimestampMixin, Base):

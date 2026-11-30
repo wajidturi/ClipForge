@@ -692,6 +692,9 @@ class CreatorPatch(BaseModel):
     enabled: bool | None = None
     clip_policy: ClipPolicy | None = None
     policy_note: str | None = Field(default=None, max_length=2000)
+    auto_record: bool | None = Field(default=None, description="record when they go live")
+    auto_shorts: bool | None = Field(default=None, description="Auto Shorts in that recording")
+    auto_template: TemplateChoice | None = None
 
 
 class LiveOut(BaseModel):
@@ -714,6 +717,9 @@ class CreatorOut(BaseModel):
     clip_policy: ClipPolicy
     policy_note: str | None
     live: LiveOut | None = Field(default=None, description="last live check (None = not yet)")
+    auto_record: bool = Field(default=False, description="start recording when they go live")
+    auto_shorts: bool = False
+    auto_template: str = "auto"
     created_at: datetime
 
 
@@ -755,6 +761,11 @@ class LiveChatOut(BaseModel):
     rate: float = Field(description="messages per minute over the last 30 s")
     baseline: float | None = Field(description="usual messages per minute (None while warming up)")
     history: list[float] = Field(description="messages per minute every 10 s, oldest first")
+    threshold: list[float | None] = Field(
+        default_factory=list,
+        description="per history point: the rate a spike needed then (None while warming up)",
+    )
+    history_end: datetime | None = Field(default=None, description="end of the last point")
 
 
 class ChatLineOut(BaseModel):
@@ -796,6 +807,7 @@ class LiveSessionOut(BaseModel):
     spikes: int = 0
     auto_shorts: bool = False
     template: TemplateChoice = "auto"
+    auto_started: bool = Field(default=False, description="started because the creator went live")
     created_at: datetime
 
 

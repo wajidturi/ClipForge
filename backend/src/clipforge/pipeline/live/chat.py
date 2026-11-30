@@ -315,8 +315,16 @@ class SpikeDetector:
         top = Counter(norm_line(t) for _, t in self.recent if t.strip())
         return Spike(now, rate, base, rate / floor, top.most_common(5))
 
-    def history(self, now: float, step_s: int = 10) -> list[tuple[float, float]]:
-        """(time, messages per minute) every `step_s` over the kept history."""
+    def threshold(self, now: float) -> float | None:
+        """The rate chat must reach for a spike at `now` (None while warming up)."""
+        base = self.baseline(now)
+        if base is None:
+            return None
+        return max(self.min_rate, self.ratio * max(base, self.min_rate / self.ratio))
+
+    def history(self, now: float, step_s: int = 10) -> list[tuple[float, float, float | None]]:
+        """(time, messages per minute, spike threshold) every `step_s` over the kept
+        history; the time is the start of each step."""
         per = step_s // BUCKET_S
         end = int(now // BUCKET_S) - (int(now // BUCKET_S) % per)
         start = end - int(self.history_s // BUCKET_S)
@@ -324,10 +332,11 @@ class SpikeDetector:
             start = max(
                 start, int(self.started // BUCKET_S) - (int(self.started // BUCKET_S) % per)
             )
-        out: list[tuple[float, float]] = []
+        out: list[tuple[float, float, float | None]] = []
         for b in range(start, end, per):
             n = sum(self.buckets.get(b + i, 0) for i in range(per))
-            out.append((float(b * BUCKET_S), n * 60 / step_s))
+            t = float(b * BUCKET_S)
+            out.append((t, n * 60 / step_s, self.threshold(t + step_s)))
         return out
 
 
@@ -383,7 +392,7 @@ class ChatWatcher:
         if self.status.state != "unavailable":
             self.status.state = "stopped"
 
-    def snapshot(self) -> tuple[ChatStatus, list[tuple[float, float]]]:
+    def snapshot(self) -> tuple[ChatStatus, list[tuple[float, float, float | None]]]:
         now = self.clock()
         with self.lock:
             st = ChatStatus(**vars(self.status))

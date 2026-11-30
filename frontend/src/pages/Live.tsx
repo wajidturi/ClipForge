@@ -3,6 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Badge, Button, Card, CardHeader, type Tone } from '@/components/ui'
+import { AutoShorts } from '@/features/live/AutoShorts'
+import { ChatGraph } from '@/features/live/ChatGraph'
 import type { ChatSpike, LiveChat, LiveSession, TemplateChoice } from '@/lib/api/client'
 import { useCreators } from '@/lib/creators'
 import {
@@ -15,7 +17,6 @@ import {
   useStartLive,
   useStopLive,
 } from '@/lib/live'
-import { useRenderOptions } from '@/lib/runs'
 import { formatBytes, formatClock } from '@/lib/utils'
 import { PageHeader } from './Dashboard'
 
@@ -153,6 +154,7 @@ function SessionRow({ s }: { s: LiveSession }) {
     <li data-testid="live-row" className="px-5 py-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={st.tone}>{t(`live.state.${st.key}`)}</Badge>
+        {s.auto_started && <Badge tone="neutral">{t('live.autoStarted')}</Badge>}
         <h3 className="min-w-0 flex-1 truncate text-sm font-medium" title={s.title ?? s.url}>
           {s.creator_name ? `${s.creator_name} · ` : ''}
           {s.title ?? s.url}
@@ -169,6 +171,7 @@ function SessionRow({ s }: { s: LiveSession }) {
       </p>
       {s.error && <p className="mt-1 text-xs text-danger">{s.error}</p>}
       {s.chat && <ChatLine chat={s.chat} />}
+      {s.chat?.state === 'reading' && <LiveGraph s={s} chat={s.chat} />}
       {active && (
         <div className="mt-1.5">
           <AutoShorts
@@ -246,6 +249,18 @@ function SessionRow({ s }: { s: LiveSession }) {
   )
 }
 
+function LiveGraph({ s, chat }: { s: LiveSession; chat: LiveChat }) {
+  const spikes = useLiveSpikes(s.id, s.spikes ?? 0)
+  return (
+    <ChatGraph
+      history={chat.history}
+      threshold={chat.threshold ?? []}
+      end={chat.history_end}
+      spikes={(spikes.data ?? []).map((sp) => sp.t)}
+    />
+  )
+}
+
 function ChatLine({ chat }: { chat: LiveChat }) {
   const { t } = useTranslation()
   const reading = chat.state === 'reading'
@@ -264,32 +279,12 @@ function ChatLine({ chat }: { chat: LiveChat }) {
               : t('live.chat.usual', { n: Math.round(chat.baseline) })}
           </span>
           <span>· {t('live.chat.messages', { n: chat.messages })}</span>
-          <Sparkline points={chat.history} label={t('live.chat.graph')} />
         </>
       ) : (
         <span>{t(`live.chat.${chat.state}`, { defaultValue: chat.state })}</span>
       )}
       {chat.error && !reading && <span className="text-danger">{chat.error}</span>}
     </div>
-  )
-}
-
-function Sparkline({ points, label }: { points: number[]; label: string }) {
-  if (points.length < 2) return null
-  const w = 160
-  const h = 22
-  const max = Math.max(...points, 1)
-  const step = w / (points.length - 1)
-  const d = points
-    .map(
-      (p, i) =>
-        `${i ? 'L' : 'M'}${(i * step).toFixed(1)},${(h - (p / max) * (h - 2) - 1).toFixed(1)}`,
-    )
-    .join(' ')
-  return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
-      <path d={d} fill="none" stroke="currentColor" strokeWidth={1.25} className="text-accent" />
-    </svg>
   )
 }
 
@@ -341,53 +336,6 @@ function Spikes({ sessionId, count }: { sessionId: string; count: number }) {
         ))}
       </ul>
       {clip.error && <p className="mt-2 text-xs text-danger">{clip.error.message}</p>}
-    </div>
-  )
-}
-
-function AutoShorts({
-  enabled,
-  template,
-  busy,
-  onChange,
-}: {
-  enabled: boolean
-  template: TemplateChoice
-  busy?: boolean
-  onChange: (enabled: boolean, template: TemplateChoice) => void
-}) {
-  const { t } = useTranslation()
-  const opts = useRenderOptions()
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-xs">
-      <label className="flex items-center gap-1.5 font-medium" title={t('live.auto.help')}>
-        <input
-          type="checkbox"
-          checked={enabled}
-          disabled={busy}
-          onChange={(e) => onChange(e.target.checked, template)}
-          className="size-4 accent-accent"
-        />
-        <Zap size={12} className="text-warn" aria-hidden />
-        {t('live.auto.label')}
-      </label>
-      {enabled && (
-        <select
-          aria-label={t('live.auto.template')}
-          value={template}
-          disabled={busy}
-          onChange={(e) => onChange(true, e.target.value as TemplateChoice)}
-          className="h-8 rounded-md border border-border bg-surface-2 px-1.5 text-xs"
-        >
-          <option value="auto">{t('live.auto.automatic')}</option>
-          {(opts.data?.templates ?? []).map((tp) => (
-            <option key={tp.id} value={tp.id}>
-              {tp.name}
-            </option>
-          ))}
-        </select>
-      )}
-      {enabled && <span className="text-muted">{t('live.auto.help')}</span>}
     </div>
   )
 }
