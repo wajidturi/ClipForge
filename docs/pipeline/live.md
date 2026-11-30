@@ -14,7 +14,7 @@ Status: **in progress**. Steps are built and demoed one at a time.
 | 7f Spike → Short | On a spike (or a "Clip that!" button): cut [t − 25 s, t + 10 s] from the buffer → a source → transcript → Short → render with the chosen template; chat's top lines kept with the clip; "Auto Shorts" switch and template per session; the spike shows "Making the Short…" then "View Short" | done |
 | 7g GPU turns | Whisper, Ollama and the HD facecam take turns on the GPU (a lock all workers share); before each turn the others' models are freed; Ollama also frees itself a while after its last answer | done |
 | 7h Live page + hunt | Live page with a big chat graph per session (messages per minute, the spike line, the spikes; hover for values); "Record when they go live" per creator, with Auto Shorts and a template | done |
-| 7i Soak test | One hour on a real stream: memory, GPU, disk and CPU stay flat | |
+| 7i Soak test | One hour on a real stream: memory, GPU, disk and CPU stay flat | done |
 
 ## Design
 
@@ -25,7 +25,17 @@ Status: **in progress**. Steps are built and demoed one at a time.
 - **Recording.** yt-dlp resolves the live HLS URL (≤ 1080p); ffmpeg copies it
   (`-c copy`, no re-encode, low CPU) into 10 s pieces with a CSV list of their times. Pieces
   older than the buffer (default 15 min) are deleted. The stream URL is refreshed when
-  ffmpeg stops (YouTube URLs expire after some hours).
+  ffmpeg stops (YouTube URLs expire after some hours) and when ffmpeg stays alive but
+  writes nothing for 60 s (120 s for the first piece). A piece's time comes from when the
+  first piece was finished plus stream time, set again whenever a new piece would land more
+  than 20 s in the past, so a late start or a skipped ad does not shift clips.
+- **Twitch ads.** Twitch puts ads into the live playlist (30–60 s when a viewer connects,
+  sometimes more later), titled after the advertiser while the stream's pieces are titled
+  `live`. ffmpeg reads a small local proxy (`twitch_ads.py`) that serves the playlist with
+  only the `live` pieces, so ads never reach the buffer or a clip. An ad break is not taken
+  for a stall (the playlist still moves). ffmpeg starts only once the stream itself is
+  listed (it gives up on an empty playlist, and a new connection brings a new ad), so a
+  Twitch recording can take a minute or two to start.
 - **Settings.** `CF_LIVE_BUFFER_S` (900), `CF_LIVE_MAX_SESSIONS` (1),
   `CF_LIVE_MIN_FREE_GB` (10), `CF_LIVE_RESUME` (true). Buffers live in `data/live/<id>/`
   (`seg_NNNNNN.ts` + `segments.json` with each piece's wall-clock start and end).
@@ -87,3 +97,44 @@ them take turns:
   you stop stays stopped until the creator has been seen offline. Creators marked
   "denied" never record. If the recording slots are full it tries again at the next check.
   Sessions started this way say "Started automatically".
+
+## Soak test (7i)
+
+`backend/scripts/soak_live.py` records a real stream through the running app for an hour
+and samples every 30 s: memory, handles, threads and CPU of the API, the workers and
+their programs (the recorder's ffmpeg, render ffmpegs, yt-dlp), GPU memory, the buffer
+folder (files, size, how far its newest piece is behind the clock), chat and spikes, and
+free disk. It writes `data/soak/<time>/samples.csv` and `summary.json` and fails on
+growth (a slope over the limit that also ends well above the start), more than one
+recorder ffmpeg, a buffer more than 60 s behind, or programs left after Stop.
+
+```
+uv run python scripts/soak_live.py --url https://www.twitch.tv/<channel> --minutes 60 --auto-shorts
+```
+
+**Runs** (YouTube lofi, then Twitch gaming and esports with busy chat and Auto Shorts on):
+
+| | API | Workers | GPU | Recorder |
+|---|---|---|---|---|
+| lofi, 60 min | 165 → 155 MB | flat | back to idle | stalled once (fixed below) |
+| yourragegaming, 60 min | 161 → 162 MB | flat | back to idle | 94 pieces held steady |
+| pgl, 60 min | 179 → 179 MB, −1 MB/h | 1.07 → 1.14 GB (models loaded) | 1.3 GB idle, 5.4 GB while rendering | 1 ffmpeg; 6 Shorts, all rendered |
+| pgl, 60 min (fixes below) | 164 → 168 MB | 0.95 → 1.00 GB | back to idle | first piece in 60 s; 7 Shorts |
+
+No leaks: memory, handles and threads stay flat with Shorts rendering during the hour,
+and nothing is left running after Stop. The last run's final 20 minutes lost pieces
+because the internet dropped to ~10 KB/s (measured), not because of the app: the
+watchdog restarted ffmpeg each time as designed.
+
+**Found and fixed:**
+- ffmpeg could stay alive writing nothing: a watchdog restarts it after 60 s (120 s for
+  the first piece).
+- `-reconnect_streamed` made ffmpeg re-read Twitch playlists forever (no pieces at all).
+- Twitch ads were recorded and broke clips across them: the ad-free playlist proxy.
+- An ad break was taken for a stall, and each reconnect brought a new ad: the watchdog
+  checks whether the playlist still moves.
+- ffmpeg gave up on the empty playlist during the connect ad, and each retry brought a
+  new ad (15 minutes lost): ffmpeg starts once the stream itself is listed.
+- Clip times were off by the connect ad, and by every skipped ad after it (3 min seen):
+  piece times follow the clock.
+- The httpx log printed every Twitch playlist reload with its token: filtered out.

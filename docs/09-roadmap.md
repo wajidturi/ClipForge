@@ -66,9 +66,10 @@ Each phase ends with a **demo + review gate**: you see it working before the nex
 ### Phase 6d — Job controls ✅ (2026-11-24)
 **Result:** Stop that really ends a job (its programs at once; a stuck job's worker is restarted after 5 s), Stop all, Jobs page (running now + history with Clear history), permanent delete of Shorts (one or selected; files, covers, cached cuts, previews and records) with confirmation, toasts for every result, and a repair sweep so nothing stays stuck "rendering". Verified live: FFmpeg ended within 1.2 s, transcription stopped in 4.3 s, forced stop restarted the worker, a deleted Short's folder and rows were gone.
 
-### Phase 7 — Creators, discovery & live
+### Phase 7 — Creators, discovery & live ✅ (2026-11-30)
 **Tasks:** creators CRUD + clip policies; discovery rules (RSS/search/category); past-streams lists; live recorder ring buffer; live chat readers; spike → candidate → render; live hunt; live page.
 **Exit:** 1-hour soak test on a real live stream without leaks.
+**Result:** creators and clip policies, discovery, past streams, live recording with a ring buffer, chat readers and spikes, Auto Shorts from spikes, live page with a chat graph, auto-record when a creator goes live, GPU turns; four one-hour soak runs with no leaks (docs/pipeline/live.md §Soak test).
 
 ### Phase 8 — Formats & effects
 **Tasks:** formats (callback, compilation, escalation, then-vs-now, reveal, chat overlay, wait-for-it); all ~30 caption styles; meme moods + synthesised SFX; music beds + ducking; voice-over (browser recording); offline translation + RTL/CJK; branding (watermark, progress bar, end card); brand page.

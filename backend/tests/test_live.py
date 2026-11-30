@@ -6,6 +6,7 @@ so these run without network."""
 from __future__ import annotations
 
 import json
+import sys
 import time
 import uuid
 from collections.abc import Iterator
@@ -45,6 +46,69 @@ def test_buffer_times_prune_and_index(tmp_path: Path) -> None:
     assert sorted(p.name for p in tmp_path.glob("seg_*.ts")) == ["seg_000002.ts", "seg_000003.ts"]
     again = Buffer(tmp_path, keep_s=25)  # the index survives a restart
     assert again.span == (1020.0, 1040.0)
+
+
+def test_first_piece_sets_the_clock(tmp_path: Path) -> None:
+    """Stream time 0 can come long after ffmpeg started (Twitch's connect ad is left
+    out): the first finished piece is placed at "now", not at start + stream time."""
+    buf = Buffer(tmp_path, keep_s=3600)
+    (tmp_path / "seg_000000.ts").write_bytes(b"x")
+    (tmp_path / "list.csv").write_text("seg_000000.ts,0.0,10.0\n")
+    clock: dict[str, float] = {}
+    started = time.time() - 45  # ffmpeg ran 45 s; the first 35 s were an ad
+    assert buf.add_from_csv(tmp_path / "list.csv", started, set(), clock) == 1
+    t0, t1 = buf.span  # type: ignore[misc]
+    assert abs(t1 - time.time()) < 2 and abs(t0 - (t1 - 10)) < 1e-6
+    assert buf.segments[0].run == started  # still grouped by run
+
+
+def test_the_clock_moves_on_after_an_ad_break(tmp_path: Path) -> None:
+    """A mid-stream ad is left out, so stream time falls behind by its length: the
+    next piece must still be placed at "now" (found in the 7i soak: 3 min off)."""
+    buf = Buffer(tmp_path, keep_s=3600)
+    csv_path = tmp_path / "list.csv"
+    for i in range(2):
+        (tmp_path / f"seg_00000{i}.ts").write_bytes(b"x")
+    clock: dict[str, float] = {"offset": time.time() - 10 - 180}  # set before a 3 min ad
+    known: set[str] = set()
+    csv_path.write_text("seg_000000.ts,0.0,10.0\n")
+    assert buf.add_from_csv(csv_path, 0.0, known, clock) == 1
+    assert abs(buf.segments[0].t1 - time.time()) < 2
+    # pieces a few seconds late keep the clock as it is
+    before = clock["offset"]
+    csv_path.write_text("seg_000000.ts,0.0,10.0\nseg_000001.ts,10.0,20.0\n")
+    clock["offset"] -= 5
+    assert buf.add_from_csv(csv_path, 0.0, known, clock) == 1
+    assert clock["offset"] == before - 5
+
+
+@needs_ffmpeg
+def test_an_ad_break_is_not_a_stall(
+    tmp_path: Path, stream_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No piece arrives during a Twitch ad break, yet the playlist keeps moving: the
+    watchdog must wait instead of reconnecting (which only brings another ad)."""
+    import subprocess
+    import threading
+
+    r = Recorder("https://twitch.tv/x", Buffer(tmp_path / "buf", keep_s=3600),
+                 min_free_bytes=0, poll_s=0.2, stall_s=1)  # fmt: skip
+    real_popen = subprocess.Popen
+
+    def silent_ffmpeg(args: list[str], **kw: Any) -> Any:
+        # an ffmpeg that writes nothing: reads stdin until "q", like a stream in an ad
+        return real_popen([sys.executable, "-c", "import sys; sys.stdin.read(1)"], **kw)
+
+    monkeypatch.setattr(subprocess, "Popen", silent_ffmpeg)
+    info = StreamInfo([str(stream_file)], None)
+    threading.Timer(4, r._stop.set).start()
+    t0 = time.monotonic()
+    r._record_urls(info, info.urls, upstream=time.monotonic)  # the playlist keeps moving
+    assert time.monotonic() - t0 > 3.5, "reconnected during an ad break"
+    r._stop.clear()
+    t0 = time.monotonic()
+    r._record_urls(info, info.urls, upstream=lambda: t0 - 100)  # nothing new for long
+    assert time.monotonic() - t0 < 3.5, "a real stall must still end it"
 
 
 @pytest.fixture
@@ -90,6 +154,56 @@ def test_recorder_records_restarts_and_stops(tmp_path: Path, stream_file: Path) 
     assert all(st["start"] < 0.1 for st in streams), streams
     assert abs(streams[0]["dur"] - streams[1]["dur"]) < 0.3, streams
     assert got[0] <= b - 12  # snapped back to a keyframe, never later
+
+
+@needs_ffmpeg
+def test_recorder_restarts_a_stalled_ffmpeg(tmp_path: Path, stream_file: Path) -> None:
+    """A live HLS playlist that stops growing keeps ffmpeg alive but silent: the
+    recorder must notice and reconnect instead of waiting forever (found in the soak)."""
+    import functools
+    import http.server
+    import subprocess
+    import threading
+
+    site = tmp_path / "site"
+    site.mkdir()
+    subprocess.run(
+        [ffmpeg._exe("ffmpeg"), "-v", "error", "-i", str(stream_file), "-t", "4", "-c", "copy",
+         "-f", "mpegts", str(site / "a.ts")],
+        check=True,
+    )  # fmt: skip
+    # no #EXT-X-ENDLIST: a live playlist, so ffmpeg keeps polling it for new pieces
+    (site / "live.m3u8").write_text(
+        "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:4\n#EXT-X-MEDIA-SEQUENCE:0\n"
+        "#EXTINF:4.0,\na.ts\n",
+        encoding="utf-8",
+    )
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(site))
+    handler.log_message = lambda *a: None  # type: ignore[attr-defined]
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/live.m3u8"
+    calls: list[str] = []
+
+    def resolve(u: str) -> StreamInfo:
+        calls.append(u)
+        if len(calls) > 1:
+            raise StreamOfflineError("ended")
+        return StreamInfo([url], "Stalls", {}, 360)
+
+    r = Recorder(
+        "https://twitch.tv/x", Buffer(tmp_path / "buf", keep_s=3600), resolve=resolve,
+        min_free_bytes=0, poll_s=0.2, stall_s=3,
+    )  # fmt: skip
+    t0 = time.monotonic()
+    try:
+        r.start()
+        r.thread.join(timeout=60)
+    finally:
+        server.shutdown()
+    assert not r.running, "the recorder waited on a stalled ffmpeg"
+    assert len(calls) == 2 and r.status.restarts == 1 and r.status.state == "stopped"
+    assert time.monotonic() - t0 < 45
 
 
 def _streams(path: Path) -> list[dict[str, float]]:

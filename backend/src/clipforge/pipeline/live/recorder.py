@@ -26,10 +26,15 @@ import yt_dlp
 
 from clipforge.core import ffmpeg
 from clipforge.core.logging import get_logger
+from clipforge.pipeline.live.twitch_ads import AdFreePlaylist, is_twitch
 
 log = get_logger(__name__)
 
 SEGMENT_S = 10
+# ffmpeg can stay alive yet stop writing (an HLS playlist that no longer grows): with no
+# new piece for this long it is restarted on a freshly resolved stream address
+STALL_S = 6 * SEGMENT_S
+CLOCK_SLACK_S = 2 * SEGMENT_S  # a newest piece this late moves the clock forward
 MAX_HEIGHT = 1080
 INDEX = "segments.json"
 
@@ -123,27 +128,43 @@ class Buffer:
         nums = [int(s.file.split("_")[1].split(".")[0]) for s in self.segments]
         return max(nums, default=-1) + 1
 
-    def add_from_csv(self, csv_path: Path, run_wall0: float, known: set[str]) -> int:
+    def add_from_csv(
+        self,
+        csv_path: Path,
+        run_wall0: float,
+        known: set[str],
+        clock: dict[str, float] | None = None,
+    ) -> int:
         """Pick up pieces ffmpeg finished (its CSV: file, start, end in stream time)."""
         if not csv_path.exists():
             return 0
-        added = 0
         with csv_path.open(newline="", encoding="utf-8") as f:
             rows = list(csv.reader(f))
+        new: list[tuple[str, str, float, float]] = []
+        for row in rows:
+            if len(row) < 3 or row[0] in known:
+                continue
+            name = Path(row[0]).name
+            if (self.dir / name).exists():
+                new.append((row[0], name, float(row[1]), float(row[2])))
+        if not new:
+            return 0
+        base = run_wall0
+        if clock is not None:
+            # stream time counts only what ffmpeg got: it starts after Twitch's connect ad
+            # and skips the ads left out later, so it falls behind the clock. With `clock`
+            # pieces are placed by when they were finished (now), set again whenever the
+            # newest piece would land well in the past
+            now, last = time.time(), max(b for *_, b in new)
+            if "offset" not in clock or now - (clock["offset"] + last) > CLOCK_SLACK_S:
+                clock["offset"] = now - last
+            base = clock["offset"]
         with self.lock:
-            for row in rows:
-                if len(row) < 3 or row[0] in known:
-                    continue
-                name = Path(row[0]).name
-                if not (self.dir / name).exists():
-                    continue
-                known.add(row[0])
-                a, b = float(row[1]), float(row[2])
-                self.segments.append(Segment(name, run_wall0 + a, run_wall0 + b, run_wall0))
-                added += 1
-        if added:
-            self.save()
-        return added
+            for key, name, a, b in new:
+                known.add(key)
+                self.segments.append(Segment(name, base + a, base + b, run_wall0))
+        self.save()
+        return len(new)
 
     def prune(self, now: float | None = None) -> int:
         """Delete pieces older than the buffer."""
@@ -279,8 +300,10 @@ class Recorder:
         min_free_bytes: int = 10 * 1024**3,
         on_change: Callable[[RecorderStatus], None] | None = None,
         poll_s: float = 2.0,
+        stall_s: float = STALL_S,
     ) -> None:
         self.page_url = page_url
+        self.stall_s = stall_s
         self.buffer = buffer
         self.resolve = resolve
         self.min_free_bytes = min_free_bytes
@@ -357,19 +380,36 @@ class Recorder:
             self._set(state="stopped")
 
     def _record(self, info: StreamInfo) -> None:
+        with contextlib.ExitStack() as stack:
+            urls = info.urls
+            if is_twitch(self.page_url) and len(urls) == 1 and "://" in urls[0]:
+                proxy = stack.enter_context(AdFreePlaylist(urls[0], info.headers))
+                urls = [proxy.url]
+                if not proxy.wait_for_stream(self._stop):
+                    return  # still an ad, or no playlist: tried again like a drop
+                self._record_urls(info, urls, upstream=lambda: proxy.filter.last_new)
+            else:
+                self._record_urls(info, urls)
+
+    def _record_urls(
+        self, info: StreamInfo, urls: list[str], upstream: Callable[[], float] | None = None
+    ) -> None:
+        """`upstream`: when the source last listed a new piece (ads included), so an ad
+        break, which brings no piece to record, is not taken for a stall."""
         d = self.buffer.dir
         first = self.buffer.next_number()
         csv_path = d / f"list_{first:06d}.csv"
         hdr: list[str] = []
         if info.headers:
             hdr = ["-headers", "".join(f"{k}: {v}\r\n" for k, v in info.headers.items())]
+        # no -reconnect_streamed: Twitch sends its playlists without a length, and with
+        # it ffmpeg takes each playlist's normal end for a drop and re-reads it forever
         net = [
-            *hdr, "-rw_timeout", "20000000",
-            "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "10",
+            *hdr, "-rw_timeout", "20000000", "-reconnect", "1", "-reconnect_delay_max", "10",
         ]  # fmt: skip
         # network options only for network addresses (tests read local files)
-        inputs = [a for u in info.urls for a in (*(net if "://" in u else []), "-i", u)]
-        audio_in = len(info.urls) - 1  # the last input has the audio
+        inputs = [a for u in urls for a in (*(net if "://" in u else []), "-i", u)]
+        audio_in = len(urls) - 1  # the last input has the audio
         args = [
             ffmpeg._exe("ffmpeg"), "-hide_banner", "-loglevel", "error", "-nostats",
             *inputs,
@@ -394,16 +434,26 @@ class Recorder:
         )
         drain.start()
         known: set[str] = set()
+        clock: dict[str, float] = {}
+        progress = time.monotonic()
+        # the first piece may wait for an ad Twitch plays on connect (often 30-60 s)
+        limit = 2 * self.stall_s
         while self._proc.poll() is None and not self._stop.is_set():
             time.sleep(self.poll_s)
-            self.buffer.add_from_csv(csv_path, wall0, known)
+            now = time.monotonic()
+            if self.buffer.add_from_csv(csv_path, wall0, known, clock):
+                progress = now
+                limit = self.stall_s
+            elif now - progress > limit and (upstream is None or now - upstream() > limit):
+                log.warning("live.ffmpeg_stalled", seconds=round(time.monotonic() - progress))
+                break  # ended below; the loop reconnects
             self.buffer.prune()
             if shutil.disk_usage(d).free < self.min_free_bytes:
                 self._set(state="failed", error="the disk is almost full: recording stopped")
                 self._stop.set()
         self._end_ffmpeg()
         drain.join(timeout=5)
-        self.buffer.add_from_csv(csv_path, wall0, known)
+        self.buffer.add_from_csv(csv_path, wall0, known, clock)
         csv_path.unlink(missing_ok=True)
         if err and err[0].strip() and not self._stop.is_set():
             log.info("live.ffmpeg_ended", detail=err[0].decode(errors="replace")[-300:])
