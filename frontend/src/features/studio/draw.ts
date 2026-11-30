@@ -22,6 +22,14 @@ type Ctx2D = CanvasRenderingContext2D
 const loaded = new Map<string, Promise<void>>()
 export const family = (id: string) => `cf-${id}`
 
+/** libass reads an ASS size as the whole line height, a browser as the em: captions
+ * draw at size * em_scale px (fonts.em_scale, sent with the fonts list). */
+const emScales = new Map<string, number>()
+export function setEmScales(fonts: { id: string; em_scale?: number }[]) {
+  for (const f of fonts) emScales.set(f.id, f.em_scale ?? 1)
+}
+export const captionPx = (id: string, size: number) => size * (emScales.get(id) ?? 1)
+
 export function loadFont(id: string): Promise<void> {
   if (typeof FontFace === 'undefined') return Promise.resolve() // very old browsers, tests
   let p = loaded.get(id)

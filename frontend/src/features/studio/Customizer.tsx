@@ -44,7 +44,7 @@ import { useHistory, useStudio, useSwitchTemplate } from '@/lib/studio'
 import { cn, formatClock } from '@/lib/utils'
 import { Compositor } from './compositor'
 import { Segmented } from './controls'
-import { designSize, loadFonts, type View } from './draw'
+import { designSize, loadFonts, setEmScales, type View } from './draw'
 import { limitsOf } from './canvas'
 import { removeLayer, setLayer, type Edit } from './edit'
 import {
@@ -230,6 +230,7 @@ function Editor({
     draw()
   }, [scene, cut, data.values, data.caption_overrides, keywords, draw, fontsReady, imgTick])
 
+  setEmScales(fonts) // caption px per font, before the draw effect below runs
   // fonts used by the scene (same files as the renderer)
   const fontKey = [scene.captions.font, ...scene.layers.map((l) => l.font)].sort().join(',')
   useEffect(() => {

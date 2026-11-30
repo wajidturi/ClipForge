@@ -159,7 +159,23 @@ class Captions(_M):
     words: int = Field(3, ge=1, le=6)
     mode: Literal["highlight", "single", "karaoke", "plain"] = "highlight"
     y: float = Field(0.7, ge=0.08, le=0.95)  # centre of the caption line
-    animation: Literal["none", "pop"] = "pop"
+    animation: Literal["none", "pop", "bounce", "fade", "slide"] = "pop"
+    # None = the preset's value (scenes saved before 8a have none of these)
+    shadow: float | None = Field(None, ge=0, le=16)
+    shadow_color: Color | None = None
+    glow: float | None = Field(None, ge=0, le=12)
+    spacing: float | None = Field(None, ge=0, le=20)
+    grow: float | None = Field(None, ge=1, le=1.6)
+
+    @model_validator(mode="after")
+    def _fill_from_preset(self) -> Captions:
+        """Scenes saved before 8a lack these: take the preset's, so the renderer and
+        the studio canvas always get the same full set."""
+        st = STYLES.get(self.preset, STYLES["classic"])
+        for f in ("shadow", "shadow_color", "glow", "spacing", "grow"):
+            if getattr(self, f) is None:
+                object.__setattr__(self, f, getattr(st, f))
+        return self
 
 
 class Effects(_M):
@@ -365,6 +381,13 @@ def caption_preset(preset: str, **over: Any) -> Captions:
         upper=st.upper,
         words=st.group,
         mode=st.mode,
+        y=st.y,
+        animation=st.animation,
+        shadow=st.shadow,
+        shadow_color=st.shadow_color,
+        glow=st.glow,
+        spacing=st.spacing,
+        grow=st.grow,
     )
     return base.model_copy(update=over)
 

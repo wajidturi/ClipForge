@@ -35,7 +35,7 @@ from clipforge.api.schemas import (
 )
 from clipforge.db.enums import AssetKind, AssetOwner, ShortStatus
 from clipforge.db.models import Candidate, Job, MediaAsset, Run, Short, ShortPart, ShortVersion
-from clipforge.pipeline.render import captions, compose, fonts, raster
+from clipforge.pipeline.render import caption_preview, captions, compose, fonts, raster
 from clipforge.pipeline.render import scene as sc
 from clipforge.services import preview as preview_svc
 from clipforge.services import runs as runs_svc
@@ -240,6 +240,18 @@ async def cam_background_png(
     )
 
 
+@router.get("/render/captions/{style}.png", response_class=Response)
+async def caption_style_png(style: str) -> Response:
+    """One frame of a caption style, burned by libass like a real render."""
+    if style not in captions.STYLES:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown caption style")
+    return Response(
+        await run_in_threadpool(caption_preview.preview_png, style),
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
 @router.get("/render/options", response_model=RenderOptions)
 async def render_options() -> RenderOptions:
     """Templates, caption presets, fonts and sizes for the template picker and studio."""
@@ -257,7 +269,10 @@ async def render_options() -> RenderOptions:
             )
             for t in sc.TEMPLATES.values()
         ],
-        fonts=[FontOut(id=f.id, label=f.label, category=f.category) for f in fonts.available()],
+        fonts=[
+            FontOut(id=f.id, label=f.label, category=f.category, em_scale=fonts.em_scale(f.id))
+            for f in fonts.available()
+        ],
         caption_presets={k: sc.Captions(**v) for k, v in sc.caption_presets().items()},
         aspects=[
             OptionOut(id="4:5", label="4:5 (Instagram feed)"),

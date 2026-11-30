@@ -11,6 +11,7 @@ import {
   coverCrop,
   even,
   viewCrop,
+  captionPx,
   family,
   frameCanvas,
   panels,
@@ -113,6 +114,24 @@ export function groupWords(words: Word[], size: number, maxGap = 0.6): Group[] {
 
 const norm = (w: string) => w.replace(/[^\p{L}\p{N}']/gu, '').toUpperCase()
 
+/** How a new group comes in: scale, opacity and a rise (px), as captions.entrance(). */
+export function entrance(
+  animation: string,
+  dt: number,
+): { scale: number; alpha: number; rise: number } {
+  const s = (a: number, b: number, from: number, to: number) =>
+    from + (to - from) * clip((dt - a) / (b - a))
+  if (animation === 'pop') return { scale: s(0, 0.11, 1.14, 1), alpha: 1, rise: 0 }
+  if (animation === 'bounce')
+    return { scale: dt < 0.12 ? s(0, 0.12, 0.7, 1.12) : s(0.12, 0.22, 1.12, 1), alpha: 1, rise: 0 }
+  if (animation === 'fade') return { scale: 1, alpha: clip(dt / 0.15), rise: 0 }
+  if (animation === 'slide')
+    return { scale: 1, alpha: clip(dt / 0.12), rise: SLIDE_PX * (1 - clip(dt / 0.15)) }
+  return { scale: 1, alpha: 1, rise: 0 }
+}
+const SLIDE_PX = 50 // captions.SLIDE_PX
+const SHADOW_ALPHA = 1 - 0x60 / 255 // libass BackColour &H60…
+
 function drawCaptions(
   ctx: CanvasRenderingContext2D,
   c: Captions,
@@ -125,30 +144,38 @@ function drawCaptions(
   const g = groups.find((x) => t >= x.start && t < x.end)
   if (!g) return
   const word = (w: Word) => (c.upper ? w.text.trim().toUpperCase() : w.text.trim())
-  let parts: { text: string; color: string }[]
-  let pop = c.animation === 'pop' ? 1.14 - 0.14 * clip((t - g.start) / 0.11) : 1
+  const shadow = c.shadow ?? 0
+  const glow = c.glow ?? 0
+  const grow = c.grow ?? 1
+  let enter = entrance(c.animation, t - g.start)
   const colourOf = (w: Word) => (kw.has(norm(w.text)) ? c.keyword : c.color)
+  let parts: { text: string; color: string; scale: number }[]
   if (c.mode === 'single') {
     const i = g.words.findIndex((w, k) => t >= w.start && t < (g.words[k + 1]?.start ?? g.end))
     const w = g.words[Math.max(0, i)]!
-    parts = [{ text: word(w), color: colourOf(w) }]
-    pop = 1.18 - 0.18 * clip((t - w.start) / 0.09)
+    parts = [{ text: word(w), color: colourOf(w), scale: 1 }]
+    enter = { scale: 1.18 - 0.18 * clip((t - w.start) / 0.09), alpha: 1, rise: 0 }
   } else {
     parts = g.words.map((w, i) => {
       const next = g.words[i + 1]?.start ?? g.end
       const from = i === 0 ? g.start : w.start
       let color = colourOf(w)
-      if (c.mode === 'highlight' && t >= from && t < next) color = c.highlight
+      let scale = 1
+      if (c.mode === 'highlight' && t >= from && t < next) {
+        color = c.highlight
+        scale = grow
+      }
       if (c.mode === 'karaoke' && t >= w.start)
         color = kw.has(norm(w.text)) ? c.keyword : c.highlight
-      return { text: word(w), color }
+      return { text: word(w), color, scale }
     })
   }
   ctx.save()
-  ctx.font = `${c.size}px "${family(c.font)}"`
+  ctx.font = `${captionPx(c.font, c.size)}px "${family(c.font)}"`
+  ctx.letterSpacing = `${c.spacing ?? 0}px`
   ctx.textBaseline = 'middle'
   const space = ctx.measureText(' ').width
-  const widths = parts.map((p) => ctx.measureText(p.text).width)
+  const widths = parts.map((p) => ctx.measureText(p.text).width * p.scale)
   // wrap like libass (80 px side margins): two balanced lines when too wide
   const total = widths.reduce((a, b) => a + b, 0) + space * (parts.length - 1)
   const lines: number[][] = []
@@ -164,35 +191,70 @@ function drawCaptions(
     }
     lines.push([...parts.keys()].slice(0, cut), [...parts.keys()].slice(cut))
   } else lines.push([...parts.keys()])
-  const lh = c.size * 1.15
-  const cy = c.y * H
-  ctx.translate(W / 2, cy)
-  ctx.scale(pop, pop)
-  lines.forEach((idx, li) => {
-    const lw = idx.reduce((a, i) => a + widths[i]!, 0) + space * (idx.length - 1)
-    const y = (li - (lines.length - 1)) * lh
-    if (c.box) {
-      ctx.fillStyle = c.box
+  const lh = c.size // libass: an ASS size is the whole line height
+  ctx.globalAlpha = enter.alpha
+  ctx.translate(W / 2, c.y * H + enter.rise)
+  ctx.scale(enter.scale, enter.scale)
+
+  // one word at (x, y), scaled about its own left-middle like \fscx/\fscy
+  const each = (fn: (p: (typeof parts)[number], x: number, y: number) => void) =>
+    lines.forEach((idx, li) => {
+      const lw = idx.reduce((a, i) => a + widths[i]!, 0) + space * (idx.length - 1)
+      const y = (li - (lines.length - 1)) * lh
+      let x = -lw / 2
+      for (const i of idx) {
+        const p = parts[i]!
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.scale(p.scale, p.scale)
+        fn(p, 0, 0)
+        ctx.restore()
+        x += widths[i]! + space
+      }
+    })
+  const outlined = !c.box && c.outline > 0
+  const stroke = (color: string) => (p: (typeof parts)[number], x: number, y: number) => {
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = c.outline * 2
+    ctx.strokeStyle = color
+    ctx.strokeText(p.text, x, y)
+  }
+
+  if (c.box) {
+    ctx.fillStyle = c.box
+    lines.forEach((idx, li) => {
+      const lw = idx.reduce((a, i) => a + widths[i]!, 0) + space * (idx.length - 1)
+      const y = (li - (lines.length - 1)) * lh
       ctx.fillRect(
         -lw / 2 - c.outline,
-        y - c.size * 0.6 - c.outline,
+        y - c.size / 2 - c.outline,
         lw + 2 * c.outline,
-        c.size * 1.2 + 2 * c.outline,
+        c.size + 2 * c.outline,
       )
-    }
-    let x = -lw / 2
-    for (const i of idx) {
-      const p = parts[i]!
-      if (!c.box && c.outline > 0) {
-        ctx.lineJoin = 'round'
-        ctx.lineWidth = c.outline * 2
-        ctx.strokeStyle = c.outline_color
-        ctx.strokeText(p.text, x, y)
-      }
-      ctx.fillStyle = p.color
+    })
+  } else if (shadow > 0) {
+    // libass draws the shadow of the letters and their outline, in BackColour
+    ctx.save()
+    ctx.globalAlpha = enter.alpha * SHADOW_ALPHA
+    ctx.translate(shadow, shadow)
+    if (glow > 0) ctx.filter = `blur(${glow}px)`
+    const col = c.shadow_color ?? '#000000'
+    each((p, x, y) => {
+      if (outlined) stroke(col)(p, x, y)
+      ctx.fillStyle = col
       ctx.fillText(p.text, x, y)
-      x += widths[i]! + space
-    }
+    })
+    ctx.restore()
+  }
+  if (outlined) {
+    ctx.save()
+    if (glow > 0) ctx.filter = `blur(${glow}px)` // \blur softens the outline, not the fill
+    each(stroke(c.outline_color))
+    ctx.restore()
+  }
+  each((p, x, y) => {
+    ctx.fillStyle = p.color
+    ctx.fillText(p.text, x, y)
   })
   ctx.restore()
 }

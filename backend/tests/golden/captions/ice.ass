@@ -1,0 +1,20 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,segoe_black,82,&H00FFF8EA,&H00FFF8EA,&H005C3B00,&H601F1200,0,0,0,0,100,100,0,0,1,7,3,2,80,80,530,1
+Style: Hook,arial_black,76,&H00111111,&H00111111,&H00FFFFFF,&H00FFFFFF,-1,0,0,0,100,100,0,0,3,18,0,8,90,90,190,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:00.40,Cap,,0,0,0,,{\c&H00FFD46C}NO{\c&H00FFF8EA} WAY HE
+Dialogue: 0,0:00:00.40,0:00:00.80,Cap,,0,0,0,,NO {\c&H00FFD46C}WAY{\c&H00FFF8EA} HE
+Dialogue: 0,0:00:00.80,0:00:01.30,Cap,,0,0,0,,NO WAY {\c&H00FFD46C}HE{\c&H00FFF8EA}
+Dialogue: 0,0:00:01.30,0:00:01.90,Cap,,0,0,0,,{\c&H00FFD46C}CLUTCHED{\c&H00FFF8EA} THAT!
+Dialogue: 0,0:00:01.90,0:00:03.00,Cap,,0,0,0,,{\c&H0084DC3D}CLUTCHED{\c&H00FFF8EA} {\c&H00FFD46C}THAT!{\c&H00FFF8EA}
+Dialogue: 0,0:00:03.40,0:00:04.50,Cap,,0,0,0,,{\c&H00FFD46C}INSANE{\c&H00FFF8EA}

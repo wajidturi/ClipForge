@@ -1294,6 +1294,40 @@
         }
       }
     },
+    "/api/v1/render/captions/{style}.png": {
+      "get": {
+        "tags": ["runs"],
+        "summary": "Caption Style Png",
+        "description": "One frame of a caption style, burned by libass like a real render.",
+        "operationId": "caption_style_png_api_v1_render_captions__style__png_get",
+        "parameters": [
+          {
+            "name": "style",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Style"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/render/options": {
       "get": {
         "tags": ["runs"],
@@ -3578,9 +3612,73 @@
           },
           "animation": {
             "type": "string",
-            "enum": ["none", "pop"],
+            "enum": ["none", "pop", "bounce", "fade", "slide"],
             "title": "Animation",
             "default": "pop"
+          },
+          "shadow": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 16.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shadow"
+          },
+          "shadow_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shadow Color"
+          },
+          "glow": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 12.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Glow"
+          },
+          "spacing": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spacing"
+          },
+          "grow": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.6,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grow"
           }
         },
         "type": "object",
@@ -4472,6 +4570,11 @@
           "category": {
             "type": "string",
             "title": "Category"
+          },
+          "em_scale": {
+            "type": "number",
+            "title": "Em Scale",
+            "default": 1.0
           }
         },
         "type": "object",

@@ -9,7 +9,8 @@ import { useHistory } from '@/lib/studio'
 import { Studio } from '@/pages/Studio'
 import { mockApi } from '@/test/fetchMock'
 import sceneJson from '@/test/scene.cinematic.json'
-import { groupWords, layerAnim } from './compositor'
+import { entrance, groupWords, layerAnim } from './compositor'
+import { captionPx, setEmScales } from './draw'
 import { newLayer } from './library'
 import { trackTargets, xAt, zoomAt } from './track'
 
@@ -273,5 +274,32 @@ describe('Customisation studio', () => {
     const added = body.scene.layers.find((l: Layer) => l.text === 'GG')
     expect(added).toMatchObject({ role: 'user', anim_in: 'zoom', loop: 'pulse' })
     expect(within(document.body).queryByText('Undo')).toBeNull() // icon buttons, labelled only
+  })
+})
+
+describe('caption entrance', () => {
+  // the same curves as captions.entrance() in the renderer
+  it('pops and bounces back to full size', () => {
+    expect(entrance('pop', 0).scale).toBeCloseTo(1.14)
+    expect(entrance('pop', 0.2).scale).toBe(1)
+    expect(entrance('bounce', 0).scale).toBeCloseTo(0.7)
+    expect(entrance('bounce', 0.12).scale).toBeCloseTo(1.12)
+    expect(entrance('bounce', 0.3).scale).toBe(1)
+  })
+
+  it('fades and slides up into place', () => {
+    expect(entrance('fade', 0).alpha).toBe(0)
+    expect(entrance('fade', 0.15).alpha).toBe(1)
+    expect(entrance('slide', 0).rise).toBe(50)
+    expect(entrance('slide', 0.15)).toEqual({ scale: 1, alpha: 1, rise: 0 })
+    expect(entrance('none', 0)).toEqual({ scale: 1, alpha: 1, rise: 0 })
+  })
+})
+
+describe('captionPx', () => {
+  it('turns an ASS size (line height) into browser px (em)', () => {
+    setEmScales([{ id: 'arial_black', em_scale: 0.709 }])
+    expect(captionPx('arial_black', 100)).toBeCloseTo(70.9)
+    expect(captionPx('unknown', 100)).toBe(100)
   })
 })

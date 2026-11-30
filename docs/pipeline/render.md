@@ -18,7 +18,7 @@ flowchart LR
 |---|---|
 | `pipeline/render/edl.py` | Keep speech; shrink silences > 0.55 s to 0.2 s; drop standalone "um/uh"; map source → output time |
 | `pipeline/render/reframe.py` | MediaPipe face boxes (4 fps), 32×18 motion grid, scene cuts; facecam = small, steady, off-centre face; layout choice; crop path with dead zone, speed limit, jumps at cuts; motion ignores the facecam region |
-| `pipeline/render/captions.py` | ASS generator, 5 styles as data (classic, word, box, karaoke, minimal), keyword colour, hook banner (3 s), caption coverage for QC |
+| `pipeline/render/captions.py` | ASS generator, 31 styles as data (see [captions.md](captions.md)), keyword colour, hook banner (3 s), caption coverage for QC |
 | `pipeline/render/effects.py` | Zoom punch-ins on peaks (per-frame scale), iterative loudness targeting |
 | `pipeline/render/compose.py` | Edit pass + final graph per layout, written to a file (`-/filter_complex`), encoder detection by a real test encode |
 | `pipeline/render/cover.py` | Peak frame + hook text |
@@ -51,5 +51,5 @@ flowchart LR
 
 - Overlay/clutter crop (D4): stream chat/alerts at the frame edge can end up in the game crop.
 - Letterbox removal, dark-cam brightening, black-flash/freeze cover (D10), video-call grid detection: planned; QC flags such problems meanwhile.
-- More caption styles (30 total), fonts shipped with the app (currently system fonts), music/meme/voice (Phase 8).
+- Fonts shipped with the app (currently system fonts), music/meme/voice (Phase 8). Caption styles: done in 8a (captions.md).
 - Contact sheet of a whole run (D22).

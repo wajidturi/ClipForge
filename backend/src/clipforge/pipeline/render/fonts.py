@@ -62,6 +62,25 @@ def available() -> list[Font]:
     return [f for f in FONTS.values() if font_path(f.id) is not None]
 
 
+@lru_cache
+def em_scale(font_id: str) -> float:
+    """libass reads an ASS font size as the font's whole line height (winAscent +
+    winDescent); a browser reads a px size as the em. A caption of size S therefore
+    draws at S * em_scale px in the studio canvas (Arial Black 0.71, Georgia 0.88)."""
+    path = font_path(font_id)
+    if path is None:
+        return 1.0
+    try:
+        from fontTools.ttLib import TTFont  # type: ignore[import-untyped]
+
+        with TTFont(path, fontNumber=0, lazy=True) as t:
+            os2 = t["OS/2"]
+            height = os2.usWinAscent + os2.usWinDescent
+            return round(t["head"].unitsPerEm / height, 4) if height else 1.0
+    except Exception:  # a font fontTools cannot read: no correction
+        return 1.0
+
+
 def ass_family(font_id: str) -> tuple[str, bool]:
     """(family, bold) for an ASS style line."""
     f = FONTS.get(font_id) or FONTS[DEFAULT_FONT]

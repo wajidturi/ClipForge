@@ -458,6 +458,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/render/captions/{style}.png': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Caption Style Png
+     * @description One frame of a caption style, burned by libass like a real render.
+     */
+    get: operations['caption_style_png_api_v1_render_captions__style__png_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/render/options': {
     parameters: {
       query?: never
@@ -1373,7 +1393,17 @@ export interface components {
        * @default pop
        * @enum {string}
        */
-      animation?: 'none' | 'pop'
+      animation?: 'none' | 'pop' | 'bounce' | 'fade' | 'slide'
+      /** Shadow */
+      shadow?: number | null
+      /** Shadow Color */
+      shadow_color?: string | null
+      /** Glow */
+      glow?: number | null
+      /** Spacing */
+      spacing?: number | null
+      /** Grow */
+      grow?: number | null
     }
     /** ChannelVideoOut */
     ChannelVideoOut: {
@@ -1773,6 +1803,11 @@ export interface components {
       label: string
       /** Category */
       category: string
+      /**
+       * Em Scale
+       * @default 1
+       */
+      em_scale?: number
     }
     /** Frame */
     Frame: {
@@ -4293,6 +4328,35 @@ export interface operations {
       header?: never
       path: {
         bg_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  caption_style_png_api_v1_render_captions__style__png_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        style: string
       }
       cookie?: never
     }

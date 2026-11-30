@@ -433,6 +433,7 @@ class FontOut(BaseModel):
     id: str
     label: str
     category: str
+    em_scale: float = 1.0  # caption px in the browser = ASS size * em_scale
 
 
 class RenderOptions(BaseModel):

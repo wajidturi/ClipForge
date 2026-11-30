@@ -705,20 +705,30 @@ export function CaptionsPanel({ e }: { e: Edit }) {
           />
         }
       >
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid max-h-80 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
           {Object.entries(e.presets).map(([id, p]) => (
             <button
               key={id}
               type="button"
+              aria-pressed={c.preset === id}
               onClick={() => setCaptions(e, { ...p, y: c.y, visible: c.visible })}
               className={cn(
-                'rounded-md border px-2 py-1.5 text-[11px] font-semibold capitalize',
+                'overflow-hidden rounded-md border text-left text-[11px] font-semibold',
                 c.preset === id
                   ? 'border-accent bg-accent/10 text-accent'
                   : 'border-border hover:bg-surface-2',
               )}
             >
-              {t(`cz.cap.preset.${id}`, { defaultValue: id })}
+              {/* burned by libass on the server: the picture is what the render draws */}
+              <img
+                src={`/api/v1/render/captions/${id}.png`}
+                alt=""
+                loading="lazy"
+                className="block aspect-[76/25] w-full bg-[#1e2130] object-cover"
+              />
+              <span className="block truncate px-2 py-1">
+                {t(`cz.cap.preset.${id}`, { defaultValue: id })}
+              </span>
             </button>
           ))}
         </div>
@@ -782,11 +792,39 @@ export function CaptionsPanel({ e }: { e: Edit }) {
             onChange={(v) => setCaptions(e, { upper: v })}
           />
         </Row>
-        <Row label={t('cz.cap.pop')}>
-          <Toggle
-            label={t('cz.cap.pop')}
-            checked={c.animation === 'pop'}
-            onChange={(v) => setCaptions(e, { animation: v ? 'pop' : 'none' })}
+        <Row label={t('cz.cap.animation')}>
+          <Select
+            label={t('cz.cap.animation')}
+            value={c.animation}
+            options={(['none', 'pop', 'bounce', 'fade', 'slide'] as const).map((id) => ({
+              id,
+              label: t(`cz.cap.animations.${id}`),
+            }))}
+            onChange={(v) => setCaptions(e, { animation: v })}
+          />
+        </Row>
+        {c.mode === 'highlight' && (
+          <Row label={t('cz.cap.grow')}>
+            <Slider
+              label={t('cz.cap.grow')}
+              value={c.grow ?? 1}
+              min={1}
+              max={1.6}
+              step={0.05}
+              format={pct}
+              onChange={(v) => setCaptions(e, { grow: v }, true)}
+              onCommit={e.commit}
+            />
+          </Row>
+        )}
+        <Row label={t('cz.cap.spacing')}>
+          <Slider
+            label={t('cz.cap.spacing')}
+            value={c.spacing ?? 0}
+            min={0}
+            max={20}
+            onChange={(v) => setCaptions(e, { spacing: v }, true)}
+            onCommit={e.commit}
           />
         </Row>
       </Section>
@@ -824,6 +862,31 @@ export function CaptionsPanel({ e }: { e: Edit }) {
             min={0}
             max={20}
             onChange={(v) => setCaptions(e, { outline: v }, true)}
+            onCommit={e.commit}
+          />
+        </Row>
+        <Row label={t('cz.cap.shadow')}>
+          <ColorField
+            label={t('cz.cap.shadow')}
+            value={c.shadow_color ?? '#000000'}
+            onChange={(v) => setCaptions(e, { shadow_color: v })}
+          />
+          <Slider
+            label={t('cz.cap.shadowSize')}
+            value={c.shadow ?? 0}
+            min={0}
+            max={16}
+            onChange={(v) => setCaptions(e, { shadow: v }, true)}
+            onCommit={e.commit}
+          />
+        </Row>
+        <Row label={t('cz.cap.glow')}>
+          <Slider
+            label={t('cz.cap.glow')}
+            value={c.glow ?? 0}
+            min={0}
+            max={12}
+            onChange={(v) => setCaptions(e, { glow: v }, true)}
             onCommit={e.commit}
           />
         </Row>

@@ -208,14 +208,11 @@ def test_render_run_queues_all_picks_and_rejects_double_render(client: TestClien
 
 def test_render_options(client: TestClient) -> None:
     o = client.get("/api/v1/render/options").json()
-    assert {s["id"] for s in o["styles"]} == {
-        "gaming",
-        "classic",
-        "word",
-        "box",
-        "karaoke",
-        "minimal",
-    }
+    from clipforge.pipeline.render.captions import STYLES
+
+    assert [s["id"] for s in o["styles"]] == list(STYLES)  # all 31 (8a)
+    assert {"gaming", "classic", "word", "box", "karaoke", "minimal"} <= set(STYLES)
+    assert all(0.6 < f["em_scale"] <= 1.0 for f in o["fonts"])
     assert [x["id"] for x in o["templates"]] == [
         "streamer_first",
         "gameplay_first",
