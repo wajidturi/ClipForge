@@ -33,6 +33,8 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Pa
     monkeypatch.setenv("CF_FRONTEND_DIST", str(tmp_path / "no-frontend"))
     # Fast, offline defaults; tests that need the picture analysis turn it on.
     monkeypatch.setenv("CF_VISION_ENABLED", "false")
+    # GPU turns would ask a real local Ollama to unload; test_gpu.py turns them on.
+    monkeypatch.setenv("CF_GPU_TURNS", "false")
     _clear_caches()
     yield data
     get_engine().dispose()

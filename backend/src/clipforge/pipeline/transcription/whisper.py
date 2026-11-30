@@ -2,12 +2,15 @@
 
 - GPU (CUDA, float16) when available, model `small`; otherwise CPU int8, model `base`.
 - If CUDA libraries fail at load or first use, we fall back to CPU once and say so.
-- Models download on first use into <data>/models/whisper and stay warm per process.
+- Models download on first use into <data>/models/whisper and stay warm per process,
+  until the AI or the HD cam take the GPU (core/gpu.py frees them, then they reload).
 - Silero VAD skips silence, which both speeds things up and avoids hallucinated text.
 """
 
 from __future__ import annotations
 
+import contextlib
+import gc
 import os
 import threading
 from collections.abc import Callable
@@ -15,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from clipforge.core import gpu
 from clipforge.core.logging import get_logger
 from clipforge.pipeline.transcription.cuda import cuda_device_count, setup_cuda_libraries
 from clipforge.pipeline.transcription.sentences import Word
@@ -69,6 +73,18 @@ def _load(model: str, device: str, compute_type: str, download_root: Path) -> An
         return _models[key]
 
 
+def unload(device: str | None = None) -> int:
+    """Drop the loaded models (those on `device`, or all) to free their memory."""
+    with _lock:
+        keys = [k for k in _models if device is None or k[1] == device]
+        for k in keys:
+            del _models[k]
+    if keys:
+        gc.collect()  # CTranslate2 frees GPU memory when the model object goes away
+        log.info("whisper.unload", models=[k[0] for k in keys])
+    return len(keys)
+
+
 class Transcriber:
     def __init__(
         self,
@@ -95,8 +111,17 @@ class Transcriber:
         is_cancelled: Callable[[], bool] | None = None,
     ) -> TranscribeResult:
         notes: list[str] = []
+
+        def waiting(who: str) -> None:
+            if is_cancelled and is_cancelled():
+                raise TranscriptionCancelledError
+            if progress:
+                progress(0, f"waiting for the GPU ({who} is using it)")
+
         try:
-            return self._run(self.device, audio, language, progress, is_cancelled, notes)
+            on_gpu = gpu.turn(gpu.WHISPER, on_wait=waiting) if self.device == "cuda" else None
+            with on_gpu or contextlib.nullcontext():
+                return self._run(self.device, audio, language, progress, is_cancelled, notes)
         except TranscriptionCancelledError:
             raise
         except Exception as e:

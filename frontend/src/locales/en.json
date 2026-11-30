@@ -509,6 +509,10 @@
         "label": "AI time limit (seconds)",
         "help": "Give up and fall back to signal scores after this long."
       },
+      "ollama_keep_alive_s": {
+        "label": "Keep the AI loaded (seconds)",
+        "help": "Ollama frees the GPU this long after its last answer, and at once when transcription or the HD cam need it. 0 = after every answer (slower)."
+      },
       "candidates_k": {
         "label": "Candidates shown to the AI",
         "help": "More = better choice but slower. Deep mode doubles it."

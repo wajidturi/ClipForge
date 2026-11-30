@@ -38,6 +38,7 @@ EDITABLE: dict[str, str] = {
     "ollama_url": "ai",
     "ollama_model": "ai",
     "ai_timeout_s": "ai",
+    "ollama_keep_alive_s": "ai",
     "candidates_k": "ai",
     "whisper_model": "analysis",
     "whisper_device": "analysis",

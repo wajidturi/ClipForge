@@ -84,6 +84,11 @@ class Settings(BaseSettings):
     ai_provider: Literal["ollama", "none"] = "ollama"
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3.5:4b"
+    # Ollama frees the GPU this long after its last answer (and at once when Whisper
+    # or the HD cam need it); 0 = after every answer (slower: it reloads each time)
+    ollama_keep_alive_s: int = Field(default=120, ge=0, le=3600)
+    # Whisper, the AI and the HD cam take turns on the GPU (core/gpu.py)
+    gpu_turns: bool = True
     ai_timeout_s: float = Field(default=300, gt=0)
     candidates_k: int = Field(default=30, ge=5, le=120)
 

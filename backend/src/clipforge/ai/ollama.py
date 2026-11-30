@@ -16,6 +16,7 @@ import httpx
 from pydantic import ValidationError
 
 from clipforge.ai.base import AIError, T, Usage
+from clipforge.core import gpu
 
 
 class OllamaProvider:
@@ -29,12 +30,14 @@ class OllamaProvider:
         transport: httpx.BaseTransport | None = None,
         temperature: float = 0.2,
         num_ctx: int = 16384,
+        keep_alive_s: int = 120,
     ) -> None:
         self.model = model
         self.url = url.rstrip("/")
         self.transport = transport
         self.temperature = temperature
         self.num_ctx = num_ctx
+        self.keep_alive_s = keep_alive_s
 
     def _client(self, timeout: float) -> httpx.Client:
         return httpx.Client(transport=self.transport, timeout=timeout)
@@ -72,11 +75,13 @@ class OllamaProvider:
             "stream": False,
             "think": False,
             "format": schema,
+            "keep_alive": self.keep_alive_s,
             "options": {"temperature": self.temperature, "num_ctx": self.num_ctx},
         }
         t0 = time.monotonic()
         try:
-            with self._client(timeout) as c:
+            # the model loads into GPU memory: wait for Whisper / the HD cam to finish
+            with gpu.turn(gpu.LLM), self._client(timeout) as c:
                 r = c.post(f"{self.url}/api/chat", json=body)
         except httpx.TimeoutException:
             raise AIError(f"Ollama did not answer within {timeout:.0f}s") from None

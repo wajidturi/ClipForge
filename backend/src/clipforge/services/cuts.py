@@ -25,7 +25,7 @@ from typing import Any
 
 from sqlalchemy import delete
 
-from clipforge.core import ffmpeg
+from clipforge.core import ffmpeg, gpu
 from clipforge.core.config import get_settings
 from clipforge.core.hashing import sha256_file
 from clipforge.core.logging import get_logger
@@ -284,40 +284,51 @@ def ensure_camhd(job: JobContext, cut: Cut) -> None:
     regions = camhd.hd_regions(cams, d["src_w"], d["src_h"]) if kind == "overlay" else []
     entries: list[dict[str, Any] | None] = [None] * len(regions)
     if any(regions):
-        try:
-            model = camhd.ensure_model(get_settings().resolved_data_dir / "models")
-            up = camhd.Upscaler(model)
-        except Exception as e:
-            log.warning("cut.camhd_unavailable", error=str(e)[:200])
-            up = None
-        todo = [(i, r) for i, r in enumerate(regions) if r is not None]
-        for n, (i, r) in enumerate(todo if up is not None else []):
-            assert up is not None
-            label = "making the streamer HD" + (f" ({n + 1}/{len(todo)})" if len(todo) > 1 else "")
-            job.progress(40, label)
-            out = cut.dir / f"camhd{i}.mp4"
+
+        def waiting(who: str) -> None:
+            if job.cancelled:
+                raise ffmpeg.FFmpegCancelledError("cancelled")
+            job.progress(40, f"waiting for the GPU ({who} is using it)")
+
+        # the upscaler runs on the GPU: one turn for all of this cut's cams
+        with gpu.turn(gpu.CAMHD, on_wait=waiting):
             try:
-                camhd.build_hd(
-                    cut.edited,
-                    r,
-                    out,
-                    duration=d["duration"],
-                    upscaler=up,
-                    is_cancelled=lambda: job.cancelled,
-                    on_progress=functools.partial(_hd_progress, job, label),
+                model = camhd.ensure_model(get_settings().resolved_data_dir / "models")
+                up = camhd.Upscaler(model)
+            except Exception as e:
+                log.warning("cut.camhd_unavailable", error=str(e)[:200])
+                up = None
+            todo = [(i, r) for i, r in enumerate(regions) if r is not None]
+            for n, (i, r) in enumerate(todo if up is not None else []):
+                assert up is not None
+                label = "making the streamer HD" + (
+                    f" ({n + 1}/{len(todo)})" if len(todo) > 1 else ""
                 )
-            except ffmpeg.FFmpegCancelledError:
-                raise
-            except Exception as e:  # a sharper cam is a nice-to-have, never a failed render
-                log.warning("cut.camhd_failed", error=str(e)[:300])
-                out.unlink(missing_ok=True)
-                continue
-            entries[i] = {
-                "file": out.name,
-                "region": [r.x, r.y, r.w, r.h],
-                "size": [r.out_w, r.out_h],
-            }
-            log.info("cut.camhd", region=[r.w, r.h], size=[r.out_w, r.out_h], gpu=up.on_gpu)
+                job.progress(40, label)
+                out = cut.dir / f"camhd{i}.mp4"
+                try:
+                    camhd.build_hd(
+                        cut.edited,
+                        r,
+                        out,
+                        duration=d["duration"],
+                        upscaler=up,
+                        is_cancelled=lambda: job.cancelled,
+                        on_progress=functools.partial(_hd_progress, job, label),
+                    )
+                except ffmpeg.FFmpegCancelledError:
+                    raise
+                except Exception as e:  # a sharper cam is a nice-to-have, never a failed render
+                    log.warning("cut.camhd_failed", error=str(e)[:300])
+                    out.unlink(missing_ok=True)
+                    continue
+                entries[i] = {
+                    "file": out.name,
+                    "region": [r.x, r.y, r.w, r.h],
+                    "size": [r.out_w, r.out_h],
+                }
+                log.info("cut.camhd", region=[r.w, r.h], size=[r.out_w, r.out_h], gpu=up.on_gpu)
+            up = None  # free the upscaler's GPU memory before giving the turn back
     d["camhd"] = entries
     (cut.dir / "cut.json").write_text(json.dumps(d), encoding="utf-8")
 

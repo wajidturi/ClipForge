@@ -12,7 +12,7 @@ Status: **in progress**. Steps are built and demoed one at a time.
 | 7d Live recorder | Start recording a live stream (link or creator): last N minutes kept on disk as 10 s pieces (ring buffer), never the whole stream; Live page with start/stop, buffer size and "Clip it" (last 15–120 s → a new source) | done |
 | 7e Live chat | Twitch chat (anonymous IRC), YouTube live chat (yt-dlp's live-chat reader); messages per minute; spike = rate ≥ ratio × rolling baseline and ≥ minimum, with a cooldown; chat rate, a small graph and the spikes ("Clip this moment") on the Live page | done |
 | 7f Spike → Short | On a spike (or a "Clip that!" button): cut [t − 25 s, t + 10 s] from the buffer → a source → transcript → Short → render with the chosen template; chat's top lines kept with the clip; "Auto Shorts" switch and template per session; the spike shows "Making the Short…" then "View Short" | done |
-| 7g GPU turns | Whisper, Ollama and the HD facecam take turns on the GPU; Ollama frees its memory after each answer | |
+| 7g GPU turns | Whisper, Ollama and the HD facecam take turns on the GPU (a lock all workers share); before each turn the others' models are freed; Ollama also frees itself a while after its last answer | done |
 | 7h Live page + hunt | Live page (sessions, buffer, chat rate graph, spikes, clips); optional auto-start when a watched creator goes live | |
 | 7i Soak test | One hour on a real stream: memory, GPU, disk and CPU stay flat | |
 
@@ -50,3 +50,25 @@ Status: **in progress**. Steps are built and demoed one at a time.
   usual analysis and a `whole` run with the session's template make the Short.
 - **Limits on this laptop (RTX 4050, 6 GB).** One live session at a time by default;
   renders one at a time; a disk guard stops recording below 10 GB free.
+
+## GPU turns (7g)
+
+A laptop GPU (6 GB here) cannot hold Whisper, the local AI and the HD cam upscaler at
+once; together they spill into shared memory and everything crawls. `core/gpu.py` makes
+them take turns:
+
+- **The turn** is an OS file lock, `data/gpu.lock`, so it works across the worker
+  processes; the OS drops it when a process dies, so a crash never leaves the GPU locked.
+  `data/gpu.json` says who has it. Whisper takes it only when it runs on CUDA; the AI for
+  each request to Ollama; the HD cam for all of one cut's cams.
+- **Freeing the others.** When a turn starts, Ollama is asked to unload its models
+  (`keep_alive: 0`) unless the AI is the one starting, and this process's Whisper model is
+  dropped unless Whisper is. Whisper reloads in a few seconds when it is needed again.
+- **Ollama keep-alive.** Every request sends `keep_alive` = `ollama_keep_alive_s`
+  (Settings → AI, default 120 s): several answers in a row reuse the loaded model, and it
+  frees the GPU two minutes after the last one, or at once when another turn starts.
+  0 = free after every answer (slower).
+- **Waiting.** A job that waits shows "waiting for the GPU (transcription is using it)";
+  stopping the job stops the wait. `CF_GPU_TURNS=false` turns this off.
+- Not covered: NVENC encoding (a separate engine on the card, small memory) and the live
+  recorder (no GPU).
