@@ -22,7 +22,13 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - uses: FedericoCarboni/setup-ffmpeg@v3  # ingest tests generate and probe real media
+      # ingest tests generate and probe real media. On Linux, Ubuntu's own ffmpeg: the
+      # static 7.0.2 build setup-ffmpeg installs there segfaults reading MPEG-TS pieces
+      # (live clips) on CI machines, though not on others.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg && ffmpeg -version | head -1
+      - if: runner.os != 'Linux'
+        uses: FedericoCarboni/setup-ffmpeg@v3
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
