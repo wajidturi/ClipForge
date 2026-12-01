@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from clipforge import __version__
 from clipforge.api import (
+    routes_audio,
     routes_creators,
     routes_formats,
     routes_jobs,
@@ -148,6 +149,7 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
     api.include_router(routes_creators.router)
     api.include_router(routes_live.router)
     api.include_router(routes_formats.router)
+    api.include_router(routes_audio.router)
 
     @api.websocket("/ws")
     async def ws(socket: WebSocket) -> None:

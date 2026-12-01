@@ -223,30 +223,34 @@ def final_pass(
     measured: dict[str, str] | None,
     on_progress: Callable[[float], None] | None = None,
     is_cancelled: Callable[[], bool] | None = None,
+    audio_from: Path | None = None,
 ) -> None:
+    """`audio_from`: take the finished audio (music, meme sounds) from this file
+    instead of building the plain speech chain (extra aspect ratios of a Short)."""
     workdir = out.parent
     if ass is not None and ass.parent != workdir:
         raise ValueError("captions file must sit next to the output")
-    graph = video_graph(plan, ass.name if ass else None) + f";\n[0:a]{audio_chain(measured)}[a]"
+    graph = video_graph(plan, ass.name if ass else None)
+    if audio_from is None:
+        graph += f";\n[0:a]{audio_chain(measured)}[a]"
     gfile = workdir / f"{out.stem}.graph.txt"
     gfile.write_text(graph, encoding="utf-8")
+    audio = (
+        ["-map", "1:a", "-c:a", "copy"]
+        if audio_from is not None
+        else ["-map", "[a]", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
+    )
     ffmpeg.run_ffmpeg(
         [
             "-i",
             str(edited),
+            *(["-i", str(audio_from)] if audio_from is not None else []),
             "-/filter_complex",
             gfile.name,
             "-map",
             "[v]",
-            "-map",
-            "[a]",
+            *audio,
             *video_encoder(),
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-ar",
-            "48000",
             "-movflags",
             "+faststart",
             out.name,

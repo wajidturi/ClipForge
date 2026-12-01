@@ -431,6 +431,17 @@ def _vignette(W: int = W, H: int = H) -> Image.Image:  # noqa: N803
     return Image.fromarray(arr, "RGBA")
 
 
+def meme_vignette(W: int = W, H: int = H) -> Image.Image:  # noqa: N803
+    """A heavy dark vignette (meme "vignette" visual: fail, awkward, cringe)."""
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    dx, dy = (xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2)
+    d = np.sqrt(dx * dx + dy * dy) / math.sqrt(2)
+    a = np.clip((d - 0.25) / 0.6, 0, 1) ** 1.3 * 235
+    arr = np.zeros((H, W, 4), dtype=np.uint8)
+    arr[..., 3] = a.astype(np.uint8)
+    return Image.fromarray(arr, "RGBA")
+
+
 def cam_mask(side: int, shape: str) -> Image.Image:
     m = Image.new("L", (side, side), 0)
     d = ImageDraw.Draw(m)

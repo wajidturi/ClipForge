@@ -1,0 +1,86 @@
+{
+ "sfx/boom": {
+  "seconds": 1.4,
+  "peak_db": -3.0,
+  "rms_db": -10,
+  "centroid_hz": 5500
+ },
+ "sfx/airhorn": {
+  "seconds": 1.5,
+  "peak_db": -3.0,
+  "rms_db": -6,
+  "centroid_hz": 4500
+ },
+ "sfx/sad_trombone": {
+  "seconds": 2.34,
+  "peak_db": -3.0,
+  "rms_db": -9,
+  "centroid_hz": 2600
+ },
+ "sfx/record_scratch": {
+  "seconds": 0.6,
+  "peak_db": -3.0,
+  "rms_db": -11,
+  "centroid_hz": 8200
+ },
+ "sfx/whoosh": {
+  "seconds": 0.9,
+  "peak_db": -3.0,
+  "rms_db": -17,
+  "centroid_hz": 8600
+ },
+ "sfx/ding": {
+  "seconds": 1.6,
+  "peak_db": -3.0,
+  "rms_db": -15,
+  "centroid_hz": 1900
+ },
+ "sfx/crickets": {
+  "seconds": 2.0,
+  "peak_db": -8.0,
+  "rms_db": -18,
+  "centroid_hz": 4700
+ },
+ "sfx/drumroll": {
+  "seconds": 2.2,
+  "peak_db": -3.0,
+  "rms_db": -14,
+  "centroid_hz": 11600
+ },
+ "sfx/fanfare": {
+  "seconds": 1.26,
+  "peak_db": -3.0,
+  "rms_db": -10,
+  "centroid_hz": 4000
+ },
+ "sfx/boing": {
+  "seconds": 0.8,
+  "peak_db": -3.0,
+  "rms_db": -13,
+  "centroid_hz": 400
+ },
+ "bed/hype": {
+  "seconds": 6.86,
+  "peak_db": -3.0,
+  "rms_db": -16,
+  "centroid_hz": 7200
+ },
+ "bed/chill": {
+  "seconds": 12.0,
+  "peak_db": -3.0,
+  "rms_db": -16,
+  "centroid_hz": 4300
+ },
+ "bed/tense": {
+  "seconds": 10.0,
+  "peak_db": -3.0,
+  "rms_db": -17,
+  "centroid_hz": 12400
+ },
+ "bed/funny": {
+  "seconds": 8.0,
+  "peak_db": -3.0,
+  "rms_db": -13,
+  "centroid_hz": 900
+ }
+}

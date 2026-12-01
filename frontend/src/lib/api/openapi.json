@@ -3123,6 +3123,92 @@
           }
         }
       }
+    },
+    "/api/v1/audio": {
+      "get": {
+        "tags": ["audio"],
+        "summary": "Audio Catalog",
+        "operationId": "audio_catalog_api_v1_audio_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudioCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audio/sfx/{sfx_id}.wav": {
+      "get": {
+        "tags": ["audio"],
+        "summary": "Sfx Wav",
+        "operationId": "sfx_wav_api_v1_audio_sfx__sfx_id__wav_get",
+        "parameters": [
+          {
+            "name": "sfx_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sfx Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audio/music/{bed_id}.wav": {
+      "get": {
+        "tags": ["audio"],
+        "summary": "Bed Wav",
+        "description": "One loop of a music bed (the studio loops it under the preview).",
+        "operationId": "bed_wav_api_v1_audio_music__bed_id__wav_get",
+        "parameters": [
+          {
+            "name": "bed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bed Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3431,6 +3517,84 @@
         "type": "object",
         "required": ["id", "kind", "bytes", "duration_s", "width", "height", "codec", "created_at"],
         "title": "AssetOut"
+      },
+      "Audio": {
+        "properties": {
+          "memes": {
+            "items": {
+              "$ref": "#/components/schemas/Meme"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Memes"
+          },
+          "music": {
+            "$ref": "#/components/schemas/Music"
+          }
+        },
+        "type": "object",
+        "title": "Audio"
+      },
+      "AudioCatalog": {
+        "properties": {
+          "moods": {
+            "items": {
+              "$ref": "#/components/schemas/MoodOut"
+            },
+            "type": "array",
+            "title": "Moods"
+          },
+          "sfx": {
+            "items": {
+              "$ref": "#/components/schemas/SfxOut"
+            },
+            "type": "array",
+            "title": "Sfx"
+          },
+          "beds": {
+            "items": {
+              "$ref": "#/components/schemas/BedOut"
+            },
+            "type": "array",
+            "title": "Beds"
+          },
+          "visuals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Visuals"
+          },
+          "reaction_moods": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Reaction Moods"
+          }
+        },
+        "type": "object",
+        "required": ["moods", "sfx", "beds", "visuals", "reaction_moods"],
+        "title": "AudioCatalog"
+      },
+      "BedOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": ["id", "name", "seconds"],
+        "title": "BedOut"
       },
       "Body_upload_image_api_v1_images_post": {
         "properties": {
@@ -6150,6 +6314,69 @@
         "required": ["type", "start_s", "end_s", "score", "label"],
         "title": "Marker"
       },
+      "Meme": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "t": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "T"
+          },
+          "mood": {
+            "type": "string",
+            "enum": [
+              "shock",
+              "hype",
+              "win",
+              "fail",
+              "embarrassing",
+              "awkward",
+              "cringe",
+              "funny",
+              "suspense"
+            ],
+            "title": "Mood",
+            "default": "shock"
+          },
+          "sfx": {
+            "type": "string",
+            "enum": [
+              "boom",
+              "airhorn",
+              "sad_trombone",
+              "record_scratch",
+              "whoosh",
+              "ding",
+              "crickets",
+              "drumroll",
+              "fanfare",
+              "boing"
+            ],
+            "title": "Sfx",
+            "default": "boom"
+          },
+          "visual": {
+            "type": "string",
+            "enum": ["none", "zoom", "shake", "flash", "vignette"],
+            "title": "Visual",
+            "default": "zoom"
+          },
+          "volume": {
+            "type": "number",
+            "maximum": 6.0,
+            "minimum": -18.0,
+            "title": "Volume",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": ["t"],
+        "title": "Meme",
+        "description": "A meme moment: a sound (pipeline/render/audiofx.py) and a short visual hit."
+      },
       "MomentSuggestion": {
         "properties": {
           "short_id": {
@@ -6173,6 +6400,57 @@
         "type": "object",
         "required": ["short_id", "title", "start", "end"],
         "title": "MomentSuggestion"
+      },
+      "MoodOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "emoji": {
+            "type": "string",
+            "title": "Emoji"
+          },
+          "sfx": {
+            "type": "string",
+            "title": "Sfx"
+          },
+          "visual": {
+            "type": "string",
+            "title": "Visual"
+          }
+        },
+        "type": "object",
+        "required": ["id", "name", "emoji", "sfx", "visual"],
+        "title": "MoodOut"
+      },
+      "Music": {
+        "properties": {
+          "bed": {
+            "type": "string",
+            "enum": ["none", "hype", "chill", "tense", "funny"],
+            "title": "Bed",
+            "default": "none"
+          },
+          "volume": {
+            "type": "number",
+            "maximum": 0.0,
+            "minimum": -30.0,
+            "title": "Volume",
+            "default": -16.0
+          },
+          "duck": {
+            "type": "boolean",
+            "title": "Duck",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "Music"
       },
       "OptionOut": {
         "properties": {
@@ -7143,6 +7421,9 @@
           "brand": {
             "$ref": "#/components/schemas/Brand"
           },
+          "audio": {
+            "$ref": "#/components/schemas/Audio"
+          },
           "format_key": {
             "type": "string",
             "title": "Format Key",
@@ -7299,6 +7580,29 @@
         },
         "type": "object",
         "title": "SettingsPatch"
+      },
+      "SfxOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "hit": {
+            "type": "number",
+            "title": "Hit"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": ["id", "name", "hit", "seconds"],
+        "title": "SfxOut"
       },
       "ShortDetail": {
         "properties": {

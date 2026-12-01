@@ -6,6 +6,7 @@
 import {
   Clapperboard,
   Layers,
+  Music2,
   LayoutTemplate,
   Loader2,
   Pause,
@@ -40,6 +41,9 @@ import {
 } from '@/lib/api/client'
 import { useJob } from '@/lib/jobs'
 import { useRenderOptions } from '@/lib/runs'
+import { useAudioCatalog } from '@/lib/audio'
+import { AudioPreview } from './audio'
+import { AudioPanel } from './AudioPanel'
 import { useRenderOne } from '@/lib/shorts'
 import { useHistory, useStudio, useSwitchTemplate } from '@/lib/studio'
 import { cn, formatClock } from '@/lib/utils'
@@ -66,6 +70,7 @@ const TABS = [
   { id: 'captions', icon: Subtitles },
   { id: 'effects', icon: Sparkles },
   { id: 'brand', icon: Stamp },
+  { id: 'audio', icon: Music2 },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
@@ -185,6 +190,13 @@ function Editor({
   const comp = useRef<Compositor | null>(null)
   const imagesRef = useRef(new Map<string, HTMLImageElement>())
   const [imgTick, setImgTick] = useState(0)
+  const catalog = useAudioCatalog()
+  const [player] = useState(() => new AudioPreview())
+  const sceneRef = useRef(scene)
+  useEffect(() => {
+    sceneRef.current = scene
+  }, [scene])
+  const mutedRef = useRef(false)
   const switchTpl = useSwitchTemplate(short.id)
   const render = useRenderOne(short.id)
   const dirty = JSON.stringify(scene) !== JSON.stringify(saved)
@@ -262,6 +274,24 @@ function Editor({
     }
   }, [scene.layers, scene.brand])
 
+  // sounds: know each sound's hit, fetch what the scene uses, stop when leaving
+  useEffect(() => {
+    if (catalog.data) player.setHits(Object.fromEntries(catalog.data.sfx.map((s) => [s.id, s.hit])))
+  }, [catalog.data, player])
+  const audioKey = JSON.stringify(scene.audio)
+  useEffect(() => {
+    player.prepare(sceneRef.current)
+    // a change while playing (new meme, other bed): restart the sounds from here
+    const v = videoRef.current
+    if (v && !v.paused) player.start(v.currentTime, sceneRef.current, mutedRef.current)
+  }, [audioKey, player])
+  useEffect(() => {
+    mutedRef.current = muted
+    const v = videoRef.current
+    if (v && !v.paused) player.start(v.currentTime, sceneRef.current, muted)
+  }, [muted, player])
+  useEffect(() => () => player.stop(), [player])
+
   // playback loop
   useEffect(() => {
     if (!playing) return
@@ -269,6 +299,8 @@ function Editor({
     let last = 0
     const tick = (now: number) => {
       draw()
+      const v = videoRef.current
+      if (v) player.tick(v.currentTime, sceneRef.current, mutedRef.current)
       if (now - last > 120) {
         last = now
         setTime(videoRef.current?.currentTime ?? 0)
@@ -277,7 +309,7 @@ function Editor({
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [playing, draw])
+  }, [playing, draw, player])
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current
@@ -285,19 +317,24 @@ function Editor({
     if (v.paused)
       void v
         .play()
-        .then(() => setPlaying(true))
+        .then(() => {
+          player.start(v.currentTime, sceneRef.current, mutedRef.current)
+          setPlaying(true)
+        })
         .catch(() => undefined)
     else {
       v.pause()
+      player.stop()
       setPlaying(false)
     }
-  }, [])
+  }, [player])
 
   const seek = (s: number) => {
     const v = videoRef.current
     if (!v) return
     v.currentTime = Math.max(0, Math.min(duration - 0.01, s))
     setTime(v.currentTime)
+    if (!v.paused) player.start(v.currentTime, sceneRef.current, mutedRef.current)
   }
 
   // ---------------------------------------------------------------- editing
@@ -316,6 +353,10 @@ function Editor({
     canvasLimits,
     cutOut: !!cut.matte_asset_id && (cut.cam_kind === 'overlay' || cut.cam_kind === 'camera'),
     zoomFrame: (key, zoom, transient) => zoomFrame(key, zoom, undefined, undefined, transient),
+    peaks: cut.zoom_peaks,
+    reaction: cut.reaction,
+    seek: (s) => seek(s),
+    player,
   }
   const layer = scene.layers.find((l) => l.id === selected) ?? null
 
@@ -683,6 +724,7 @@ function Editor({
           {tab === 'captions' && <CaptionsPanel e={edit} />}
           {tab === 'effects' && <EffectsPanel e={edit} />}
           {tab === 'brand' && <BrandPanel e={edit} />}
+          {tab === 'audio' && catalog.data && <AudioPanel e={edit} catalog={catalog.data} />}
         </Card>
 
         {/* centre: preview */}
@@ -716,7 +758,10 @@ function Editor({
               muted={muted}
               onLoadedData={draw}
               onSeeked={draw}
-              onEnded={() => setPlaying(false)}
+              onEnded={() => {
+                player.stop()
+                setPlaying(false)
+              }}
               className="hidden"
             />
             {cut.matte_asset_id && (

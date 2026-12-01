@@ -1,5 +1,6 @@
 /** Undo-able scene edits shared by the studio panels and the canvas. */
 import type { Captions, Effects, FontInfo, Layer, Regions, Scene } from '@/lib/api/client'
+import type { AudioPreview } from './audio'
 
 export type Edit = {
   scene: Scene
@@ -20,6 +21,11 @@ export type Edit = {
   cutOut: boolean
   /** crop & zoom: zoom the picture inside a video frame ('game', 'cam0' ...) */
   zoomFrame?: (key: string, zoom: number, transient?: boolean) => void
+  /** the cut's big moments and the streamer's reaction phrase (Audio tab) */
+  peaks?: number[]
+  reaction?: string | null
+  seek?: (t: number) => void
+  player?: AudioPreview
 }
 
 export function setRegions(e: Edit, patch: Partial<Regions>, transient = false) {

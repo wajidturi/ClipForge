@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from clipforge.core import ffmpeg
-from clipforge.pipeline.render import brand, captions, compose, raster
+from clipforge.pipeline.render import audiofx, brand, captions, compose, raster
 from clipforge.pipeline.render.camhd import HDRegion, hd_crop
 from clipforge.pipeline.render.edl import CaptionWord
 from clipforge.pipeline.render.effects import audio_chain, zoom_expression
@@ -44,6 +44,11 @@ from clipforge.pipeline.render.scene import (
 )
 
 FPS = compose.FPS
+MEME_ZOOM = 0.15  # push-in of a meme's "zoom" visual
+MEME_VIGNETTE_S = 1.4
+MEME_SHAKE_S = 0.5
+MEME_FLASH_S = 0.2
+SFX_DB = -6.0  # meme sounds under full scale (their peaks are at -3 dBFS)
 IN_DUR = {"pop": 0.37, "zoom": 0.3, "fade": 0.3, "none": 0.0}
 ALPHA_IN = {"pop": 0.12, "zoom": 0.2, "fade": 0.3, "none": 0.0}
 SLIDE = {
@@ -244,6 +249,10 @@ def build_graph(
 
     def add_image(path: Path) -> str:
         return add_input(["-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", str(path)])
+
+    def add_audio(path: Path) -> str:
+        inputs.append(["-i", str(path)])
+        return f"[{len(inputs)}:a]"
 
     p = panels(scene)
     W, H = design_size(scene)  # noqa: N806  (drawn at this size, scaled to the canvas at the end)
@@ -448,6 +457,25 @@ def build_graph(
     for i, ly in enumerate(scene.layers):
         overlay_layer(ly, f"{i:02d}")
 
+    # ---- meme visuals that change the picture (before branding: the watermark
+    # and the progress bar stay put)
+    memes = [m for m in scene.audio.memes if 0 <= m.t < d]
+    mz = [m.t for m in memes if m.visual == "zoom"]
+    if mz:
+        z = zoom_expression(mz, amount=MEME_ZOOM, rise=0.12, hold=0.7, fall=0.3)
+        g.append(
+            f"{base}scale=w='2*trunc({W / 2}*({z}))':h='2*trunc({H / 2}*({z}))':eval=frame,"
+            f"crop={W}:{H}[mz]"
+        )
+        base = "[mz]"
+    mv = [m.t for m in memes if m.visual == "vignette"]
+    if mv:
+        vpath = workdir / "meme_vignette.png"
+        raster.meme_vignette(W, H).save(vpath)
+        g.append(f"{add_image(vpath)}format=rgba[mvg]")
+        g.append(f"{base}[mvg]overlay=0:0:enable='{_windows(mv, MEME_VIGNETTE_S)}':shortest=1[mvo]")
+        base = "[mvo]"
+
     # ---- branding (brand.py): watermark -> end card -> progress bar
     bd = scene.brand
     wm = brand.watermark_layer(bd.watermark)
@@ -486,14 +514,20 @@ def build_graph(
         base = "[bpb]"
 
     post = []
-    if fx.shake and moments:
-        k = _decay(moments, 0.35)
+    shakes = [_decay(moments, 0.35)] if fx.shake and moments else []
+    if ms := [m.t for m in memes if m.visual == "shake"]:
+        shakes.append(_decay(ms, MEME_SHAKE_S))
+    if shakes:
+        k = "+".join(shakes)
         post.append(
-            f"crop=w={W - 48}:h={H - 48}:x='24+18*sin(75*t)*({k})':y='24+14*sin(61*t+1)*({k})',"
-            f"scale={W}:{H}"
+            f"crop=w={W - 48}:h={H - 48}:x='24+18*sin(75*t)*min(1,{k})':"
+            f"y='24+14*sin(61*t+1)*min(1,{k})',scale={W}:{H}"
         )
-    if fx.flash and moments:
-        post.append(f"eq=brightness='0.3*({_decay(moments, 0.15)})':eval=frame")
+    flashes = [_decay(moments, 0.15)] if fx.flash and moments else []
+    if mf := [m.t for m in memes if m.visual == "flash"]:
+        flashes.append(_decay(mf, MEME_FLASH_S))
+    if flashes:
+        post.append(f"eq=brightness='0.3*min(2,{'+'.join(flashes)})':eval=frame")
     if fx.glitch and moments:
         post.append(f"rgbashift=rh=14:bh=-14:enable='{_windows(moments, 0.12)}'")
     out_w, out_h = scene.canvas.w, scene.canvas.h
@@ -501,8 +535,51 @@ def build_graph(
         post.append(f"scale={out_w}:{out_h}:flags=lanczos,setsar=1")
     post.append("format=yuv420p")
     g.append(f"{base}{','.join(post)}[v]")
-    g.append(f"[0:a]{audio_chain(plan.measured)}[a]")
+    g += audio_graph(scene, plan, d, workdir, add_audio)
     return Built(";\n".join(g), inputs)
+
+
+def audio_graph(
+    scene: Scene, plan: CutPlan, d: float, workdir: Path, add_audio: Callable[[Path], str]
+) -> list[str]:
+    """Speech (cleaned, -14 LUFS) -> music bed ducked under the speech -> meme
+    sounds at their times -> one -1 dBFS limiter. Without music or memes this is
+    the plain speech chain, exactly as before."""
+    speech = f"[0:a]{audio_chain(plan.measured)}"
+    memes = [m for m in scene.audio.memes if 0 <= m.t < d]
+    mu = scene.audio.music
+    if not memes and mu.bed == "none":
+        return [f"{speech}[a]"]
+    fmt = "aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo"
+    g = [f"{speech},{fmt}[sp]"]
+    mix = ["[sp]"]
+    if mu.bed != "none":
+        path = audiofx.write_wav(audiofx.bed(mu.bed, d), workdir / f"music_{mu.bed}.wav")
+        g.append(f"{add_audio(path)}{fmt},volume={mu.volume:g}dB[mus]")
+        if mu.duck:
+            g.append("[sp]asplit=2[sp1][spk]")
+            g.append(
+                "[mus][spk]sidechaincompress=threshold=0.015:ratio=8:attack=20:release=400[musd]"
+            )
+            mix = ["[sp1]", "[musd]"]
+        else:
+            mix.append("[mus]")
+    for i, m in enumerate(memes):
+        path = workdir / f"sfx_{m.sfx}.wav"
+        if not path.exists():
+            audiofx.write_wav(audiofx.sfx(m.sfx), path)
+        hit = audiofx.SFX[m.sfx].hit
+        trim = f"atrim=start={hit - m.t:.3f},asetpts=PTS-STARTPTS," if m.t < hit else ""
+        ms = max(0, round((m.t - hit) * 1000))
+        g.append(
+            f"{add_audio(path)}{fmt},{trim}adelay={ms}:all=1,volume={SFX_DB + m.volume:g}dB[sx{i}]"
+        )
+        mix.append(f"[sx{i}]")
+    g.append(
+        f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0:dropout_transition=0,"
+        "alimiter=limit=0.891:level=false,aresample=48000[a]"
+    )
+    return g
 
 
 def render_scene(

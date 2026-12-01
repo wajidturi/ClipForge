@@ -294,6 +294,37 @@ class Brand(_M):
     end_card: EndCard = Field(default_factory=EndCard)
 
 
+MoodId = Literal[
+    "shock", "hype", "win", "fail", "embarrassing", "awkward", "cringe", "funny", "suspense"
+]
+SfxId = Literal[
+    "boom", "airhorn", "sad_trombone", "record_scratch", "whoosh", "ding", "crickets",
+    "drumroll", "fanfare", "boing",
+]  # fmt: skip
+
+
+class Meme(_M):
+    """A meme moment: a sound (pipeline/render/audiofx.py) and a short visual hit."""
+
+    id: str = Field(default_factory=lambda: uuid.uuid4().hex[:10])
+    t: float = Field(ge=0)  # seconds of the Short where the sound hits
+    mood: MoodId = "shock"
+    sfx: SfxId = "boom"
+    visual: Literal["none", "zoom", "shake", "flash", "vignette"] = "zoom"
+    volume: float = Field(0.0, ge=-18, le=6)  # dB
+
+
+class Music(_M):
+    bed: Literal["none", "hype", "chill", "tense", "funny"] = "none"
+    volume: float = Field(-16.0, ge=-30, le=0)  # dB under the speech
+    duck: bool = True  # dip while someone talks
+
+
+class Audio(_M):
+    memes: list[Meme] = Field(default_factory=list, max_length=12)
+    music: Music = Field(default_factory=Music)
+
+
 CanvasPreset = Literal["9:16", "4:5", "1:1", "16:9", "4:3", "custom"]
 CANVAS_PRESETS: dict[str, tuple[int, int, str]] = {  # id -> (width, height, label)
     "9:16": (1080, 1920, "Shorts · Reels · TikTok"),
@@ -332,6 +363,7 @@ class Scene(_M):
     layers: list[Layer] = Field(default_factory=list, max_length=40)
     canvas: Canvas = Field(default_factory=Canvas)
     brand: Brand = Field(default_factory=Brand)
+    audio: Audio = Field(default_factory=Audio)
     # formats.format_key of the format cards in `layers` ("" = a plain moment)
     format_key: str = ""
 
@@ -824,6 +856,7 @@ def switch_template(scene: Scene, template: str, ctx: Ctx) -> Scene:
     new = default_scene(template, ctx)
     new.canvas = scene.canvas.model_copy()
     new.brand = scene.brand.model_copy(deep=True)
+    new.audio = scene.audio.model_copy(deep=True)
     keep = [
         ly for ly in scene.layers if ly.role in USER_ROLES or (ly.role or "").startswith("fmt_")
     ]

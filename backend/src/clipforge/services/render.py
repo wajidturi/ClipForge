@@ -425,6 +425,7 @@ def render_version(
             ass=eass,
             measured=plan.measured,
             is_cancelled=lambda: job.cancelled,
+            audio_from=final,  # same mix (music, meme sounds) as the main video
         )
 
     job.progress(94, "quality check")

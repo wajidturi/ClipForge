@@ -632,7 +632,8 @@
       "add": "Add",
       "captions": "Captions",
       "effects": "Effects",
-      "brand": "Brand"
+      "brand": "Brand",
+      "audio": "Audio"
     },
     "generate": {
       "title": "Generate your Short",
@@ -1172,6 +1173,59 @@
       "later": "(time skip, e.g. 40 MINUTES LATER)",
       "attempt": "ATTEMPT {{n}}",
       "started": "HOW IT STARTED"
+    }
+  },
+  "audio": {
+    "memes": "Meme moments",
+    "memesHelp": "Pick a mood to add its sound and visual hit at the playhead ({{t}}s).",
+    "addAt": "Add at {{t}}s",
+    "atPeak": "Add {{mood}} at the big moment ({{t}}s)",
+    "jump": "Jump to just before it",
+    "listen": "Listen",
+    "time": "Time",
+    "sound": "Sound",
+    "visual": "Visual",
+    "volume": "Volume",
+    "music": "Music bed",
+    "duck": "Quieter when talking",
+    "duckHelp": "In the rendered video the music dips while someone talks.",
+    "empty": "No meme sounds or music yet. Both are made by ClipForge itself, so there are no copyright worries.",
+    "mood": {
+      "shock": "Shock",
+      "hype": "Hype",
+      "win": "Win",
+      "fail": "Fail",
+      "embarrassing": "Embarrassing",
+      "awkward": "Awkward",
+      "cringe": "Cringe",
+      "funny": "Funny",
+      "suspense": "Suspense"
+    },
+    "sfx": {
+      "boom": "Boom",
+      "airhorn": "Air horn",
+      "sad_trombone": "Sad trombone",
+      "record_scratch": "Record scratch",
+      "whoosh": "Whoosh",
+      "ding": "Ding",
+      "crickets": "Crickets",
+      "drumroll": "Drum roll",
+      "fanfare": "Fanfare",
+      "boing": "Boing"
+    },
+    "visuals": {
+      "none": "None",
+      "zoom": "Push in",
+      "shake": "Shake",
+      "flash": "Flash",
+      "vignette": "Dark edges"
+    },
+    "bed": {
+      "none": "None",
+      "hype": "Hype",
+      "chill": "Chill",
+      "tense": "Tense",
+      "funny": "Funny"
     }
   }
 }

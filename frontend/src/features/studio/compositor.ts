@@ -26,6 +26,14 @@ import {
   speedLines,
   type Rect,
 } from './draw'
+import {
+  MEME_FLASH_S,
+  MEME_SHAKE_S,
+  MEME_VIGNETTE_S,
+  decayAt,
+  memeZoomAt,
+  visualTimes,
+} from './audio'
 import { drawBrand } from './brand'
 import { trackTargets, xAt, zoomAt, type Key } from './track'
 
@@ -304,6 +312,7 @@ export class Compositor {
   private groups: Group[] = []
   private kw = new Set<string>()
   bounds: Bounds[] = []
+  private zoomBuf: HTMLCanvasElement | null = null
   private canvas: HTMLCanvasElement
   private video: HTMLVideoElement
   private images: Map<string, HTMLImageElement>
@@ -611,8 +620,12 @@ export class Compositor {
 
     ctx.setTransform(this.resolution, 0, 0, this.resolution, 0, 0)
     ctx.clearRect(0, 0, W, H)
-    if (fx.shake && moments.length) {
-      const k = decay(0.35)
+    const memes = scene.audio?.memes ?? []
+    const shakeK =
+      (fx.shake && moments.length ? decay(0.35) : 0) +
+      decayAt(visualTimes(memes, 'shake', d), t, MEME_SHAKE_S)
+    if (shakeK > 0) {
+      const k = Math.min(1, shakeK)
       const ox = 24 + 18 * Math.sin(75 * t) * k
       const oy = 24 + 14 * Math.sin(61 * t + 1) * k
       ctx.scale(W / (W - 48), H / (H - 48))
@@ -767,10 +780,41 @@ export class Compositor {
       })
     }
     this.bounds = bounds
+    // meme visuals that change the picture, before the branding (backend order)
+    const z = memeZoomAt(visualTimes(memes, 'zoom', d), t)
+    if (z > 1.0001) {
+      const c = this.canvas
+      this.zoomBuf ??= document.createElement('canvas')
+      const tmp = this.zoomBuf
+      tmp.width = c.width
+      tmp.height = c.height
+      tmp.getContext('2d')!.drawImage(c, 0, 0)
+      ctx.save()
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.drawImage(
+        tmp,
+        (-(z - 1) * c.width) / 2,
+        (-(z - 1) * c.height) / 2,
+        c.width * z,
+        c.height * z,
+      )
+      ctx.restore()
+    }
+    if (visualTimes(memes, 'vignette', d).some((x) => t >= x && t <= x + MEME_VIGNETTE_S)) {
+      const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2)
+      g.addColorStop(0.25, 'rgba(0,0,0,0)')
+      g.addColorStop(0.85, 'rgba(0,0,0,0.75)')
+      g.addColorStop(1, 'rgba(0,0,0,0.92)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, W, H)
+    }
     if (scene.brand) drawBrand(ctx, scene.brand, t, d, W, H, (ly) => this.layerImage(ly))
 
-    if (fx.flash && moments.length) {
-      const k = decay(0.15)
+    const flashK =
+      (fx.flash && moments.length ? decay(0.15) : 0) +
+      decayAt(visualTimes(memes, 'flash', d), t, MEME_FLASH_S)
+    {
+      const k = Math.min(2, flashK)
       if (k > 0) {
         ctx.save()
         ctx.globalAlpha = Math.min(0.6, 0.3 * k)

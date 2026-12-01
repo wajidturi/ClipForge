@@ -1154,6 +1154,60 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/audio': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Audio Catalog */
+    get: operations['audio_catalog_api_v1_audio_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/audio/sfx/{sfx_id}.wav': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Sfx Wav */
+    get: operations['sfx_wav_api_v1_audio_sfx__sfx_id__wav_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/audio/music/{bed_id}.wav': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Bed Wav
+     * @description One loop of a music bed (the studio loops it under the preview).
+     */
+    get: operations['bed_wav_api_v1_audio_music__bed_id__wav_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1268,6 +1322,36 @@ export interface components {
        * Format: date-time
        */
       created_at: string
+    }
+    /** Audio */
+    Audio: {
+      /** Memes */
+      memes?: components['schemas']['Meme'][]
+      music?: components['schemas']['Music']
+    }
+    /** AudioCatalog */
+    AudioCatalog: {
+      /** Moods */
+      moods: components['schemas']['MoodOut'][]
+      /** Sfx */
+      sfx: components['schemas']['SfxOut'][]
+      /** Beds */
+      beds: components['schemas']['BedOut'][]
+      /** Visuals */
+      visuals: string[]
+      /** Reaction Moods */
+      reaction_moods: {
+        [key: string]: string
+      }
+    }
+    /** BedOut */
+    BedOut: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+      /** Seconds */
+      seconds: number
     }
     /** Body_upload_image_api_v1_images_post */
     Body_upload_image_api_v1_images_post: {
@@ -2548,6 +2632,58 @@ export interface components {
       /** Label */
       label: string | null
     }
+    /**
+     * Meme
+     * @description A meme moment: a sound (pipeline/render/audiofx.py) and a short visual hit.
+     */
+    Meme: {
+      /** Id */
+      id?: string
+      /** T */
+      t: number
+      /**
+       * Mood
+       * @default shock
+       * @enum {string}
+       */
+      mood?:
+        | 'shock'
+        | 'hype'
+        | 'win'
+        | 'fail'
+        | 'embarrassing'
+        | 'awkward'
+        | 'cringe'
+        | 'funny'
+        | 'suspense'
+      /**
+       * Sfx
+       * @default boom
+       * @enum {string}
+       */
+      sfx?:
+        | 'boom'
+        | 'airhorn'
+        | 'sad_trombone'
+        | 'record_scratch'
+        | 'whoosh'
+        | 'ding'
+        | 'crickets'
+        | 'drumroll'
+        | 'fanfare'
+        | 'boing'
+      /**
+       * Visual
+       * @default zoom
+       * @enum {string}
+       */
+      visual?: 'none' | 'zoom' | 'shake' | 'flash' | 'vignette'
+      /**
+       * Volume
+       * @default 0
+       */
+      volume?: number
+    }
     /** MomentSuggestion */
     MomentSuggestion: {
       /**
@@ -2561,6 +2697,38 @@ export interface components {
       start: number
       /** End */
       end: number
+    }
+    /** MoodOut */
+    MoodOut: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+      /** Emoji */
+      emoji: string
+      /** Sfx */
+      sfx: string
+      /** Visual */
+      visual: string
+    }
+    /** Music */
+    Music: {
+      /**
+       * Bed
+       * @default none
+       * @enum {string}
+       */
+      bed?: 'none' | 'hype' | 'chill' | 'tense' | 'funny'
+      /**
+       * Volume
+       * @default -16
+       */
+      volume?: number
+      /**
+       * Duck
+       * @default true
+       */
+      duck?: boolean
     }
     /** OptionOut */
     OptionOut: {
@@ -3004,6 +3172,7 @@ export interface components {
       layers?: components['schemas']['Layer'][]
       canvas?: components['schemas']['Canvas']
       brand?: components['schemas']['Brand']
+      audio?: components['schemas']['Audio']
       /**
        * Format Key
        * @default
@@ -3072,6 +3241,17 @@ export interface components {
        * @description keys to return to default
        */
       reset?: string[]
+    }
+    /** SfxOut */
+    SfxOut: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+      /** Hit */
+      hit: number
+      /** Seconds */
+      seconds: number
     }
     /** ShortDetail */
     ShortDetail: {
@@ -5984,6 +6164,84 @@ export interface operations {
         content: {
           'application/json': components['schemas']['FormatSuggestions']
         }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  audio_catalog_api_v1_audio_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AudioCatalog']
+        }
+      }
+    }
+  }
+  sfx_wav_api_v1_audio_sfx__sfx_id__wav_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        sfx_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  bed_wav_api_v1_audio_music__bed_id__wav_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        bed_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Validation Error */
       422: {
