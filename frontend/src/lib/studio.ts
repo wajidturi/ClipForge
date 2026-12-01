@@ -4,6 +4,7 @@ import {
   ApiError,
   api,
   unwrap,
+  type Brand,
   type ImageInfo,
   type Scene,
   type TemplateChoice,
@@ -13,6 +14,24 @@ import { shortKeys } from './shorts'
 export const studioKeys = {
   studio: (id: string) => [...shortKeys.all, 'studio', id] as const,
   images: () => ['images'] as const,
+  brand: () => ['brand'] as const,
+}
+
+/** The brand kit: watermark, progress bar and end card new Shorts start with. */
+export function useBrandKit() {
+  return useQuery({
+    queryKey: studioKeys.brand(),
+    queryFn: async () => unwrap(await api.GET('/api/v1/brand')) as Brand,
+  })
+}
+
+export function useSaveBrandKit() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (kit: Brand) =>
+      unwrap(await api.PUT('/api/v1/brand', { body: kit })) as Brand,
+    onSuccess: (kit) => qc.setQueryData(studioKeys.brand(), kit),
+  })
 }
 
 export function useStudio(id: string) {

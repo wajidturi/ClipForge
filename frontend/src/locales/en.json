@@ -629,7 +629,8 @@
       "elements": "Elements",
       "add": "Add",
       "captions": "Captions",
-      "effects": "Effects"
+      "effects": "Effects",
+      "brand": "Brand"
     },
     "generate": {
       "title": "Generate your Short",
@@ -924,7 +925,8 @@
   },
   "common": {
     "cancel": "Cancel",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "loading": "Loading"
   },
   "jobs": {
     "title": "Jobs",
@@ -1073,6 +1075,64 @@
       "making": "Making the Short…",
       "failed": "Clip analysis failed",
       "viewShort": "View Short"
+    }
+  },
+  "brand": {
+    "subtitle": "Your watermark, progress bar and end card. New Shorts start with this kit; each Short can still change its own in the studio.",
+    "kit": "Brand kit",
+    "kitHelp": "This Short's branding. The brand kit is what new Shorts start with.",
+    "useKit": "Use brand kit",
+    "saveKit": "Save as brand kit",
+    "matchesKit": "Same as your brand kit.",
+    "save": "Save kit",
+    "discard": "Discard",
+    "saved": "Saved. New Shorts will use this kit.",
+    "sample": "Your video",
+    "preview": "Brand preview",
+    "previewHelp": "An 8-second sample. Shorts already made keep their own branding.",
+    "showEndCard": "Show the end card",
+    "play": "Play",
+    "pause": "Pause",
+    "time": "Time",
+    "color": "Colour",
+    "opacity": "Opacity",
+    "wm": {
+      "title": "Watermark",
+      "kind": {
+        "none": "None",
+        "text": "Text",
+        "image": "Logo"
+      },
+      "text": "Watermark text",
+      "logo": "Logo",
+      "upload": "Upload a logo",
+      "noLogos": "No logos yet. Upload a PNG with a transparent background.",
+      "position": "Position",
+      "pos": {
+        "top_left": "Top left",
+        "top": "Top",
+        "top_right": "Top right",
+        "bottom_left": "Bottom left",
+        "bottom": "Bottom",
+        "bottom_right": "Bottom right",
+        "bounce": "Bounce around"
+      },
+      "bounceHelp": "The watermark drifts slowly around the frame, which makes it hard to crop out."
+    },
+    "pb": {
+      "title": "Progress bar",
+      "height": "Height",
+      "track": "Dim track",
+      "help": "A thin bar that fills up as the Short plays, so viewers see how much is left."
+    },
+    "ec": {
+      "title": "End card",
+      "text": "Main line, e.g. Follow for more!",
+      "subtext": "Second line (optional)",
+      "seconds": "Length",
+      "accent": "Pill colour",
+      "dim": "Darken video",
+      "help": "The last seconds dim and a call to action pops in."
     }
   }
 }

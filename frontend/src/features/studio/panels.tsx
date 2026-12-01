@@ -17,7 +17,13 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui'
 import { mediaUrl, type Layer, type Regions } from '@/lib/api/client'
-import { useDeleteImage, useImages, useUploadImage } from '@/lib/studio'
+import {
+  useBrandKit,
+  useDeleteImage,
+  useImages,
+  useSaveBrandKit,
+  useUploadImage,
+} from '@/lib/studio'
 import { cn, formatClock } from '@/lib/utils'
 import { ColorField, Row, Section, Segmented, Select, Slider, Toggle } from './controls'
 import {
@@ -35,6 +41,7 @@ import {
 import { canvasOf } from './canvas'
 import { designSize } from './draw'
 import { CanvasPicker } from './CanvasPicker'
+import { BrandControls } from './BrandControls'
 import { EMOJIS, PLACEHOLDERS, STICKERS, newLayer } from './library'
 
 const pct = (v: number) => `${Math.round(v * 100)}%`
@@ -997,6 +1004,48 @@ export function EffectsPanel({ e }: { e: Edit }) {
           onChange={(v) => setEffects(e, { color: v })}
         />
       </Section>
+    </>
+  )
+}
+
+// ------------------------------------------------------------------ brand
+export function BrandPanel({ e }: { e: Edit }) {
+  const { t } = useTranslation()
+  const kit = useBrandKit()
+  const save = useSaveBrandKit()
+  const same = kit.data != null && JSON.stringify(kit.data) === JSON.stringify(e.scene.brand)
+  return (
+    <>
+      <Section title={t('brand.kit')}>
+        <p className="text-[11px] text-muted">{t('brand.kitHelp')}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!kit.data || same}
+            onClick={() => kit.data && e.update((s) => ({ ...s, brand: kit.data }))}
+          >
+            {t('brand.useKit')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={save.isPending || same}
+            onClick={() => save.mutate(e.scene.brand)}
+          >
+            {save.isPending && <Loader2 size={14} className="animate-spin" aria-hidden />}
+            {t('brand.saveKit')}
+          </Button>
+        </div>
+        {same && <p className="text-[11px] text-muted">{t('brand.matchesKit')}</p>}
+        {save.error && <p className="text-xs text-danger">{save.error.message}</p>}
+      </Section>
+      <BrandControls
+        brand={e.scene.brand}
+        fonts={e.fonts}
+        onChange={(fn, tr) => e.update((s) => ({ ...s, brand: fn(s.brand) }), tr)}
+        onCommit={e.commit}
+      />
     </>
   )
 }

@@ -53,7 +53,7 @@ from clipforge.pipeline.render import captions, compose, cover, qc, reframe, sce
 from clipforge.pipeline.render import scene as sc
 from clipforge.pipeline.render.edl import apply_fixes
 from clipforge.pipeline.transcription.sentences import Word
-from clipforge.services import brand_assets, cuts, settings_store
+from clipforge.services import brand_assets, brand_kit, cuts, settings_store
 
 log = get_logger(__name__)
 
@@ -230,7 +230,11 @@ def resolve_scene(
             scene = prev
         else:
             t, _ = sc.resolve_template(requested, ctx.has_cam, ctx.cam_kind)
-            scene = sc.switch_template(prev, t, ctx) if prev else sc.default_scene(t, ctx)
+            if prev is not None:
+                scene = sc.switch_template(prev, t, ctx)
+            else:  # a new Short: start with the brand kit
+                scene = sc.default_scene(t, ctx)
+                scene.brand = brand_kit.load()
         style = opts.get("style")
         if style and style != "template" and style in captions.STYLES:
             scene.captions = sc.caption_preset(style, y=scene.captions.y)

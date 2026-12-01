@@ -2,7 +2,8 @@
 
 Draw order (the browser preview uses the same order):
 panels (game, facecam) -> zoom punch -> colour -> frame graphics -> speed lines ->
-captions -> layers (list order) -> shake -> flash -> glitch.
+captions -> layers (list order) -> watermark -> end card -> progress bar ->
+shake -> flash -> glitch.
 
 Layer animation formulas (u = t - start):
 - pop  : scale 0.3 -> 1.15 in 0.22 s, back to 1.0 by 0.37 s; alpha fades in 0.12 s
@@ -21,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from clipforge.core import ffmpeg
-from clipforge.pipeline.render import captions, compose, raster
+from clipforge.pipeline.render import brand, captions, compose, raster
 from clipforge.pipeline.render.camhd import HDRegion, hd_crop
 from clipforge.pipeline.render.edl import CaptionWord
 from clipforge.pipeline.render.effects import audio_chain, zoom_expression
@@ -379,23 +380,24 @@ def build_graph(
         g.append(f"{base}subtitles=filename={ass.name}[capt]")
         base = "[capt]"
 
-    for i, ly in enumerate(scene.layers):
-        if not ly.visible or ly.start >= d:
-            continue
-        end = min(d, ly.end) if ly.end is not None else d
-        if end - ly.start < 0.05:
-            continue
+    def raster_layer(ly: Layer) -> Any:
         if ly.kind == "image":
             src = image_path(ly.asset_id or "")
-            if src is None:
-                continue
-            img = raster.render_image_layer(ly, src, W)
-        else:
-            text = fill_text(ly.text, values)
-            if not text:
-                continue
-            img = raster.render_text_layer(ly, text, W)
-        lpath = workdir / f"layer_{i:02d}.png"
+            return raster.render_image_layer(ly, src, W) if src is not None else None
+        text = fill_text(ly.text, values)
+        return raster.render_text_layer(ly, text, W) if text else None
+
+    def overlay_layer(ly: Layer, tag: str) -> None:
+        nonlocal base
+        if not ly.visible or ly.start >= d:
+            return
+        end = min(d, ly.end) if ly.end is not None else d
+        if end - ly.start < 0.05:
+            return
+        img = raster_layer(ly)
+        if img is None:
+            return
+        lpath = workdir / f"layer_{tag}.png"
         img.save(lpath)
         inp = add_image(lpath)
         f_chain = ["format=rgba"]
@@ -415,14 +417,54 @@ def build_graph(
             f_chain.append(
                 f"pad=w={pw}:h={ph}:x='(ow-iw)/2':y='(oh-ih)/2':color=0x00000000:eval=frame"
             )
-        g.append(f"{inp}{','.join(f_chain)}[l{i}]")
+        g.append(f"{inp}{','.join(f_chain)}[l{tag}]")
         dx, dy = _offset_exprs(ly)
         cx, cy = round(ly.x * W - pw / 2), round(ly.y * H - ph / 2)
         g.append(
-            f"{base}[l{i}]overlay=x='{cx}+{dx}':y='{cy}+{dy}':eval=frame:"
-            f"enable='between(t,{ly.start:.3f},{end:.3f})':shortest=1[o{i}]"
+            f"{base}[l{tag}]overlay=x='{cx}+{dx}':y='{cy}+{dy}':eval=frame:"
+            f"enable='between(t,{ly.start:.3f},{end:.3f})':shortest=1[o{tag}]"
         )
-        base = f"[o{i}]"
+        base = f"[o{tag}]"
+
+    for i, ly in enumerate(scene.layers):
+        overlay_layer(ly, f"{i:02d}")
+
+    # ---- branding (brand.py): watermark -> end card -> progress bar
+    bd = scene.brand
+    wm = brand.watermark_layer(bd.watermark)
+    wm_img = raster_layer(wm) if wm is not None else None
+    if wm_img is not None:
+        wpath = workdir / "watermark.png"
+        wm_img.save(wpath)
+        wx, wy = brand.watermark_xy(bd.watermark.position, wm_img.width, wm_img.height, W, H)
+        g.append(f"{add_image(wpath)}format=rgba[wm]")
+        g.append(f"{base}[wm]overlay=x='{wx}':y='{wy}':eval=frame:shortest=1[bwm]")
+        base = "[bwm]"
+    ec = bd.end_card
+    if ec.visible:
+        t0 = brand.end_card_start(ec, d)
+        if ec.dim > 0:
+            g.append(
+                f"color=c=black@{ec.dim:g}:s={W}x{H}:r={FPS}:d={d:.3f},format=rgba,"
+                f"fade=t=in:st={t0:.3f}:d={brand.FADE_S}:alpha=1[ecd]"
+            )
+            g.append(f"{base}[ecd]overlay=0:0:enable='gte(t,{t0:.3f})':shortest=1[bec]")
+            base = "[bec]"
+        for j, ly in enumerate(brand.end_card_layers(ec, d)):
+            overlay_layer(ly, f"e{j}")
+    pb = bd.progress
+    if pb.visible:
+        y = 0 if pb.position == "top" else H - pb.height
+        if pb.track:
+            g.append(
+                f"{base}drawbox=x=0:y={y}:w={W}:h={pb.height}:"
+                f"color=black@{brand.TRACK_ALPHA}:t=fill[bpt]"
+            )
+            base = "[bpt]"
+        col = pb.color.lstrip("#")[:6]
+        g.append(f"color=c=0x{col}:s={W}x{pb.height}:r={FPS}:d={d:.3f}[pbar]")
+        g.append(f"{base}[pbar]overlay=x='-w+W*t/{d:.3f}':y={y}:eval=frame:shortest=1[bpb]")
+        base = "[bpb]"
 
     post = []
     if fx.shake and moments:

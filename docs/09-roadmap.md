@@ -74,7 +74,7 @@ Each phase ends with a **demo + review gate**: you see it working before the nex
 ### Phase 8 — Formats & effects
 **Tasks:** formats (callback, compilation, escalation, then-vs-now, reveal, chat overlay, wait-for-it); all ~30 caption styles; meme moods + synthesised SFX; music beds + ducking; voice-over (browser recording); offline translation + RTL/CJK; branding (watermark, progress bar, end card); brand page.
 **Exit:** every format/style/mood has a golden test and a preview image.
-**Progress:** 8a caption styles ✅ (2026-11-30): 31 styles, new shadow/glow/spacing/grow fields and bounce/fade/slide entrances in libass and the studio canvas, a golden ASS file and a preview picture per style (docs/pipeline/captions.md).
+**Progress:** 8a caption styles ✅ (2026-11-30): 31 styles, new shadow/glow/spacing/grow fields and bounce/fade/slide entrances in libass and the studio canvas, a golden ASS file and a preview picture per style (docs/pipeline/captions.md). 8b branding ✅ (2026-11-30): watermark (text or logo, 6 positions or bounce), progress bar and end card in the renderer and the studio canvas; a brand kit new Shorts start with, the Brand page with a live preview and a studio Brand tab (docs/pipeline/brand.md).
 
 ### Phase 9 — Scheduling, publishing, automation, insights
 **Tasks:** schedule planner + calendar + CSV; publisher interface + YouTube upload (OAuth) with preview/confirm; integration secrets encryption + test; autopilot scheduler with preview; insights (stats, diagnosis, learning rules).

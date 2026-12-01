@@ -806,6 +806,30 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/brand': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Brand
+     * @description The watermark, progress bar and end card new Shorts start with.
+     */
+    get: operations['get_brand_api_v1_brand_get']
+    /**
+     * Put Brand
+     * @description Save the brand kit. Shorts already made keep their own branding.
+     */
+    put: operations['put_brand_api_v1_brand_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/fonts/{font_id}': {
     parameters: {
       query?: never
@@ -1186,6 +1210,16 @@ export interface components {
       start?: string | null
       /** End */
       end?: string | null
+    }
+    /**
+     * Brand
+     * @description Branding drawn on top of everything. The Brand page keeps one as the kit
+     *     that new Shorts start with; each Short can change its own copy in the studio.
+     */
+    Brand: {
+      watermark?: components['schemas']['Watermark']
+      progress?: components['schemas']['ProgressBar']
+      end_card?: components['schemas']['EndCard']
     }
     /** BulkReviewOut */
     BulkReviewOut: {
@@ -1795,6 +1829,52 @@ export interface components {
       /** Moments */
       moments?: number[]
     }
+    /**
+     * EndCard
+     * @description The last seconds: the video dims and a call to action pops in.
+     */
+    EndCard: {
+      /**
+       * Visible
+       * @default false
+       */
+      visible?: boolean
+      /**
+       * Text
+       * @default Follow for more!
+       */
+      text?: string
+      /**
+       * Subtext
+       * @default
+       */
+      subtext?: string
+      /**
+       * Seconds
+       * @default 2.5
+       */
+      seconds?: number
+      /**
+       * Font
+       * @default segoe_black
+       */
+      font?: string
+      /**
+       * Color
+       * @default #FFFFFF
+       */
+      color?: string
+      /**
+       * Accent
+       * @default #8B5CF6
+       */
+      accent?: string
+      /**
+       * Dim
+       * @default 0.55
+       */
+      dim?: number
+    }
     /** FontOut */
     FontOut: {
       /** Id */
@@ -2379,6 +2459,38 @@ export interface components {
       example: string
     }
     /**
+     * ProgressBar
+     * @description A thin bar that fills from left to right over the Short.
+     */
+    ProgressBar: {
+      /**
+       * Visible
+       * @default false
+       */
+      visible?: boolean
+      /**
+       * Color
+       * @default #8B5CF6
+       */
+      color?: string
+      /**
+       * Height
+       * @default 10
+       */
+      height?: number
+      /**
+       * Position
+       * @default bottom
+       * @enum {string}
+       */
+      position?: 'bottom' | 'top'
+      /**
+       * Track
+       * @default true
+       */
+      track?: boolean
+    }
+    /**
      * QcVerdict
      * @enum {string}
      */
@@ -2742,6 +2854,7 @@ export interface components {
       /** Layers */
       layers?: components['schemas']['Layer'][]
       canvas?: components['schemas']['Canvas']
+      brand?: components['schemas']['Brand']
     }
     /** SegmentOut */
     SegmentOut: {
@@ -3385,6 +3498,53 @@ export interface components {
        * @default 1
        */
       zoom?: number
+    }
+    /**
+     * Watermark
+     * @description Your channel mark on every frame: a text (``@handle``) or an uploaded logo.
+     *     ``bounce`` drifts it around the frame (harder to crop out).
+     */
+    Watermark: {
+      /**
+       * Kind
+       * @default none
+       * @enum {string}
+       */
+      kind?: 'none' | 'text' | 'image'
+      /**
+       * Text
+       * @default
+       */
+      text?: string
+      /** Asset Id */
+      asset_id?: string | null
+      /**
+       * Font
+       * @default segoe_black
+       */
+      font?: string
+      /**
+       * Color
+       * @default #FFFFFF
+       */
+      color?: string
+      /**
+       * Position
+       * @default top_right
+       * @enum {string}
+       */
+      position?:
+        'top_left' | 'top_right' | 'bottom_left' | 'bottom_right' | 'top' | 'bottom' | 'bounce'
+      /**
+       * Opacity
+       * @default 0.7
+       */
+      opacity?: number
+      /**
+       * Size
+       * @default 1
+       */
+      size?: number
     }
     /** WordOut */
     WordOut: {
@@ -4922,6 +5082,59 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Scene']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_brand_api_v1_brand_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Brand']
+        }
+      }
+    }
+  }
+  put_brand_api_v1_brand_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Brand']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Brand']
         }
       }
       /** @description Validation Error */

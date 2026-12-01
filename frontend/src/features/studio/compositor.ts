@@ -2,7 +2,7 @@
  * Live preview: draws a scene on a canvas from the cut's preview video, in the same
  * order and with the same animation formulas as backend `scene_render.py`:
  * panels -> zoom -> colour -> frame -> speed lines -> captions -> layers ->
- * shake -> flash -> glitch. Layer and frame graphics are rasterised once and cached.
+ * watermark -> end card -> progress bar (brand.ts) -> shake -> flash -> glitch. Layer and frame graphics are rasterised once and cached.
  */
 import type { Captions, Cut, Layer, Scene } from '@/lib/api/client'
 import {
@@ -26,6 +26,7 @@ import {
   speedLines,
   type Rect,
 } from './draw'
+import { drawBrand } from './brand'
 import { trackTargets, xAt, zoomAt, type Key } from './track'
 
 export type Model = {
@@ -734,6 +735,7 @@ export class Compositor {
       })
     }
     this.bounds = bounds
+    if (scene.brand) drawBrand(ctx, scene.brand, t, d, W, H, (ly) => this.layerImage(ly))
 
     if (fx.flash && moments.length) {
       const k = decay(0.15)

@@ -27,7 +27,7 @@ export const NAV: NavItem[] = [
   { to: '/creators', key: 'creators', icon: Users },
   { to: '/live', key: 'live', icon: Radio },
   { to: '/schedule', key: 'schedule', icon: CalendarDays, phase: 9 },
-  { to: '/brand', key: 'brand', icon: Palette, phase: 8 },
+  { to: '/brand', key: 'brand', icon: Palette },
   { to: '/insights', key: 'insights', icon: BarChart3, phase: 9 },
   { to: '/settings', key: 'settings', icon: Settings },
 ]

@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { AppShell } from './app/AppShell'
 import { NAV } from './app/nav'
 import { makeQueryClient } from './lib/queryClient'
+import { Brand } from './pages/Brand'
 import { Create } from './pages/Create'
 import { Creators } from './pages/Creators'
 import { Live } from './pages/Live'
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="settings" element={<Settings />} />
             <Route path="creators" element={<Creators />} />
             <Route path="live" element={<Live />} />
+            <Route path="brand" element={<Brand />} />
             {NAV.filter((n) => n.phase).map((n) => (
               <Route
                 key={n.to}

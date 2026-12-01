@@ -14,6 +14,7 @@ import {
   Redo2,
   RotateCcw,
   Sparkles,
+  Stamp,
   Subtitles,
   Undo2,
   Volume2,
@@ -49,6 +50,7 @@ import { limitsOf } from './canvas'
 import { removeLayer, setLayer, type Edit } from './edit'
 import {
   AddPanel,
+  BrandPanel,
   CaptionsPanel,
   EffectsPanel,
   ElementsPanel,
@@ -63,6 +65,7 @@ const TABS = [
   { id: 'add', icon: Plus },
   { id: 'captions', icon: Subtitles },
   { id: 'effects', icon: Sparkles },
+  { id: 'brand', icon: Stamp },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
@@ -248,14 +251,16 @@ function Editor({
   // logos / images
   useEffect(() => {
     const images = imagesRef.current
-    for (const l of scene.layers) {
-      if (l.kind !== 'image' || !l.asset_id || images.has(l.asset_id)) continue
+    const ids = scene.layers.filter((l) => l.kind === 'image').map((l) => l.asset_id)
+    if (scene.brand?.watermark.kind === 'image') ids.push(scene.brand.watermark.asset_id)
+    for (const id of ids) {
+      if (!id || images.has(id)) continue
       const img = new Image()
       img.onload = () => setImgTick((n) => n + 1)
-      img.src = mediaUrl(l.asset_id)
-      images.set(l.asset_id, img)
+      img.src = mediaUrl(id)
+      images.set(id, img)
     }
-  }, [scene.layers])
+  }, [scene.layers, scene.brand])
 
   // playback loop
   useEffect(() => {
@@ -677,6 +682,7 @@ function Editor({
           {tab === 'add' && <AddPanel e={edit} />}
           {tab === 'captions' && <CaptionsPanel e={edit} />}
           {tab === 'effects' && <EffectsPanel e={edit} />}
+          {tab === 'brand' && <BrandPanel e={edit} />}
         </Card>
 
         {/* centre: preview */}

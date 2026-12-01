@@ -231,6 +231,67 @@ class Layer(_M):
         return v if v in FONTS else DEFAULT_FONT
 
 
+WatermarkPos = Literal[
+    "top_left", "top_right", "bottom_left", "bottom_right", "top", "bottom", "bounce"
+]
+
+
+class Watermark(_M):
+    """Your channel mark on every frame: a text (``@handle``) or an uploaded logo.
+    ``bounce`` drifts it around the frame (harder to crop out)."""
+
+    kind: Literal["none", "text", "image"] = "none"
+    text: str = Field("", max_length=60)
+    asset_id: str | None = None
+    font: str = "segoe_black"
+    color: Color = "#FFFFFF"
+    position: WatermarkPos = "top_right"
+    opacity: float = Field(0.7, ge=0.1, le=1)
+    size: float = Field(1.0, ge=0.4, le=3)  # x 40 px text / x 16 % of the width for a logo
+
+    @field_validator("font")
+    @classmethod
+    def _known_font(cls, v: str) -> str:
+        return v if v in FONTS else "segoe_black"
+
+
+class ProgressBar(_M):
+    """A thin bar that fills from left to right over the Short."""
+
+    visible: bool = False
+    color: Color = "#8B5CF6"
+    height: int = Field(10, ge=4, le=32)
+    position: Literal["bottom", "top"] = "bottom"
+    track: bool = True  # a dim full-width bar behind it
+
+
+class EndCard(_M):
+    """The last seconds: the video dims and a call to action pops in."""
+
+    visible: bool = False
+    text: str = Field("Follow for more!", max_length=80)
+    subtext: str = Field("", max_length=80)
+    seconds: float = Field(2.5, ge=1, le=6)
+    font: str = "segoe_black"
+    color: Color = "#FFFFFF"
+    accent: Color = "#8B5CF6"  # the pill behind the main line
+    dim: float = Field(0.55, ge=0, le=0.95)
+
+    @field_validator("font")
+    @classmethod
+    def _known_font(cls, v: str) -> str:
+        return v if v in FONTS else "segoe_black"
+
+
+class Brand(_M):
+    """Branding drawn on top of everything. The Brand page keeps one as the kit
+    that new Shorts start with; each Short can change its own copy in the studio."""
+
+    watermark: Watermark = Field(default_factory=Watermark)
+    progress: ProgressBar = Field(default_factory=ProgressBar)
+    end_card: EndCard = Field(default_factory=EndCard)
+
+
 CanvasPreset = Literal["9:16", "4:5", "1:1", "16:9", "4:3", "custom"]
 CANVAS_PRESETS: dict[str, tuple[int, int, str]] = {  # id -> (width, height, label)
     "9:16": (1080, 1920, "Shorts · Reels · TikTok"),
@@ -268,6 +329,7 @@ class Scene(_M):
     effects: Effects = Field(default_factory=Effects)
     layers: list[Layer] = Field(default_factory=list, max_length=40)
     canvas: Canvas = Field(default_factory=Canvas)
+    brand: Brand = Field(default_factory=Brand)
 
 
 def design_size(scene: Scene) -> tuple[int, int]:
@@ -757,6 +819,7 @@ def switch_template(scene: Scene, template: str, ctx: Ctx) -> Scene:
     Captions the user changed are kept; untouched ones take the new template's look."""
     new = default_scene(template, ctx)
     new.canvas = scene.canvas.model_copy()
+    new.brand = scene.brand.model_copy(deep=True)
     keep = [ly for ly in scene.layers if ly.role in USER_ROLES]
     new.layers += keep
     if _captions_customised(scene):

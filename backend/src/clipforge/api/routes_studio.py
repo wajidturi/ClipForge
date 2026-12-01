@@ -1,5 +1,5 @@
 """Customization studio: scene + cut data for the live preview, template switching,
-fonts for the browser, and the logo/image library."""
+fonts for the browser, the logo/image library and the brand kit."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from clipforge.api.schemas import CutOut, ImageOut, StudioData, TemplateSwitch
 from clipforge.db.models import MediaAsset, ShortVersion, Source
 from clipforge.pipeline.render import fonts
 from clipforge.pipeline.render import scene as sc
-from clipforge.services import brand_assets, cuts
+from clipforge.services import brand_assets, brand_kit, cuts
 
 router = APIRouter(tags=["studio"])
 
@@ -44,6 +44,7 @@ def studio(short_id: uuid.UUID, db: DB) -> StudioData:
     else:  # never rendered, or rendered before templates existed
         t, _ = sc.resolve_template(st.get("layout_used") or "auto", ctx.has_cam, ctx.cam_kind)
         scene = sc.default_scene(t, ctx)
+        scene.brand = brand_kit.get(db)
     src = db.get(Source, short.source_id)
     values = {
         "hook": short.hook,
@@ -96,8 +97,26 @@ def switch_template(short_id: uuid.UUID, body: TemplateSwitch, db: DB) -> sc.Sce
     ctx = _ctx(cut, float(rng[1]) - float(rng[0]))
     t, _ = sc.resolve_template(body.template, ctx.has_cam if cut else True, ctx.cam_kind)
     if body.scene is None:
-        return sc.default_scene(t, ctx)
+        scene = sc.default_scene(t, ctx)
+        scene.brand = brand_kit.get(db)
+        return scene
     return sc.switch_template(body.scene, t, ctx)
+
+
+# ------------------------------------------------------------------ brand kit
+@router.get("/brand", response_model=sc.Brand)
+def get_brand(db: DB) -> sc.Brand:
+    """The watermark, progress bar and end card new Shorts start with."""
+    return brand_kit.get(db)
+
+
+@router.put("/brand", response_model=sc.Brand)
+def put_brand(body: sc.Brand, db: DB) -> sc.Brand:
+    """Save the brand kit. Shorts already made keep their own branding."""
+    wm = body.watermark
+    if wm.kind == "image" and wm.asset_id and brand_assets.image_path(wm.asset_id) is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "logo image not found")
+    return brand_kit.save(db, body)
 
 
 # ------------------------------------------------------------------ fonts

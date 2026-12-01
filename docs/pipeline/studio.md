@@ -94,6 +94,7 @@ are never editable from the app. `auto_render` queues renders as soon as a run p
 | `GET /shorts/{id}/export.zip` · `GET /runs/{id}/export.zip` | exports |
 | `GET /stats` | dashboard counts |
 | `GET /settings` · `PATCH /settings` | editable settings (`values`, `reset`) |
+| `GET /brand` · `PUT /brand` | brand kit, see [brand.md](brand.md) |
 
 ## Tests
 

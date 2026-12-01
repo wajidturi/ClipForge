@@ -106,6 +106,8 @@ class BrandProfile(IdMixin, TimestampMixin, Base):
     default_layout: Mapped[str | None] = mapped_column(String(40))
     music_default: Mapped[str | None] = mapped_column(String(80))
     fonts: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    # watermark / progress bar / end card new Shorts start with (scene.Brand)
+    kit: Mapped[dict[str, Any]] = mapped_column(default=dict)
 
 
 # --------------------------------------------------------------------- creators & sources
