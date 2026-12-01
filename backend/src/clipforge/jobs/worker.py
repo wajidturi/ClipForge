@@ -97,7 +97,7 @@ class Worker:
         ctx = JobContext(
             job_id, attempt, self.settings.resolved_data_dir, progress, max_attempts=max_attempts
         )
-        run = _Running(job_id, spec, payload, ctx, since=time.time())
+        run = _Running(job_id, spec, payload, ctx, since=time.time(), before=procs.child_pids())
         beat_stop = threading.Event()
         beat = threading.Thread(
             target=self._heartbeat, args=(run, beat_stop), daemon=True, name="heartbeat"
@@ -170,7 +170,7 @@ class Worker:
                     if cancel:
                         cancel_at = time.monotonic()
                         run.ctx.request_cancel()
-                        procs.kill_job_children(run.since)
+                        procs.kill_job_children(run.since, before=run.before)
                 elif time.monotonic() - cancel_at >= self.settings.cancel_grace_s:
                     with run.lock:
                         if run.done:
@@ -183,7 +183,7 @@ class Worker:
 
     def _kill(self, run: _Running) -> None:
         log.warning("job.killed", job_id=str(run.job_id), worker=self.id)
-        procs.kill_job_children(run.since)
+        procs.kill_job_children(run.since, before=run.before)
         self._cancelled(run, "stopped (worker restarted)")
         self.hard_exit(EXIT_JOB_KILLED)
 
@@ -198,6 +198,7 @@ class _Running:
     payload: dict[str, Any]
     ctx: JobContext
     since: float  # time.time() when the job started: its child processes are newer
+    before: set[int] = field(default_factory=set)  # children running before it started
     lock: threading.Lock = field(default_factory=threading.Lock)
     done: bool = False
     killed: bool = False

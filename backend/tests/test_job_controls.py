@@ -338,3 +338,25 @@ def test_api_requeues_jobs_of_a_dead_worker(db: Session) -> None:
     asyncio.run(run())
     db.expire_all()
     assert queue.get(db, job.id).status == JobStatus.queued
+
+
+def test_job_programs_are_found_even_when_the_clock_is_off() -> None:
+    """CI: Linux start times come from the boot time and can be seconds off, so a job's
+    program looked older than the job and was not stopped. The children running before
+    the job started tell them apart instead."""
+    from clipforge.jobs import procs
+
+    old = subprocess.Popen(SLEEPER)
+    before = procs.child_pids()
+    new = subprocess.Popen(SLEEPER)
+    try:
+        ahead = time.time() + 5  # the job's start as a skewed clock sees it
+        assert new.pid not in {p.pid for p in procs.job_children(ahead)}
+        found = {p.pid for p in procs.job_children(ahead, before=before)}
+        assert new.pid in found and old.pid not in found
+        assert procs.kill_job_children(ahead, before=before) >= 1  # a venv python may be 2
+        assert new.wait(5) is not None and old.poll() is None
+    finally:
+        for p in (old, new):
+            p.kill()
+            p.wait(5)
