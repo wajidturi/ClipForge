@@ -56,3 +56,52 @@ def test_models_match_migrations() -> None:
 )
 def test_migrations_postgres() -> None:
     _roundtrip(os.environ["CF_TEST_POSTGRES_URL"])
+
+
+def test_upgrades_keep_child_rows_sqlite() -> None:
+    """SQLite batch migrations rebuild a table and DROP the old one. With foreign keys
+    on, that DROP cascaded into every child table: 0008 (a column on `shorts`) wiped
+    all short parts and versions, 0006 (on `creators`) unlinked sources. Seed rows on
+    the oldest schema, upgrade to head, and check nothing was lost or unlinked."""
+    import sqlite3
+
+    url = get_settings().resolved_database_url
+    migrate.downgrade(url, "base")
+    migrate.upgrade(url, "0005")
+    db = sqlite3.connect(url.removeprefix("sqlite:///"))
+    # created_at / updated_at: any text works for SQLite
+    db.executescript("""
+        insert into creators (id, platform, handle, enabled, clip_policy, created_at, updated_at)
+          values ('c1', 'youtube', '@x', 1, 'unknown', 'T', 'T');
+        insert into sources (id, platform, external_id, url, status, creator_id, meta,
+                             created_at, updated_at)
+          values ('s1', 'youtube', 'v', 'u', 'ready', 'c1', '{}', 'T', 'T');
+        insert into shorts (id, source_id, format, hashtags, keywords, status,
+                            created_at, updated_at)
+          values ('h1', 's1', 'moment', '[]', '[]', 'review', 'T', 'T');
+        insert into short_parts (id, short_id, idx, start_s, end_s) values ('p1', 'h1', 0, 1, 2);
+        insert into short_versions (id, short_id, version_no, origin, settings, edl,
+                                    caption_overrides, status, created_at, updated_at)
+          values ('v1', 'h1', 1, 'render', '{}', '[]', '{}', 'ready', 'T', 'T');
+        insert into qc_reports (id, short_version_id, verdict, checks, reasons,
+                                created_at, updated_at)
+          values ('q1', 'v1', 'pass', '{}', '[]', 'T', 'T');
+    """)
+    db.commit()
+    db.close()
+    migrate.upgrade(url)
+    db = sqlite3.connect(url.removeprefix("sqlite:///"))
+    try:
+        counts = {
+            "creators": "select count(*) from creators",
+            "sources": "select count(*) from sources",
+            "shorts": "select count(*) from shorts",
+            "short_parts": "select count(*) from short_parts",
+            "short_versions": "select count(*) from short_versions",
+            "qc_reports": "select count(*) from qc_reports",
+        }
+        for table, sql in counts.items():
+            assert db.execute(sql).fetchone()[0] == 1, table
+        assert db.execute("select creator_id from sources").fetchone()[0] == "c1"
+    finally:
+        db.close()

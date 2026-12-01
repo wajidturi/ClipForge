@@ -49,9 +49,23 @@ def run_offline() -> None:
 def run_online() -> None:
     engine = make_engine(_url())
     with engine.connect() as connection:
+        sqlite = connection.dialect.name == "sqlite"
+        if sqlite:
+            # Batch mode rebuilds a table (new copy, DROP the old one). With foreign
+            # keys on, that DROP runs ON DELETE CASCADE on every child table, wiping
+            # e.g. all short parts and versions when `shorts` gets a column. The
+            # pragma only works outside a transaction.
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
         _configure(connection=connection)
         with context.begin_transaction():
             context.run_migrations()
+        if sqlite:
+            bad = connection.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.commit()
+            if bad:
+                raise RuntimeError(f"migration left broken references: {bad[:5]}")
     engine.dispose()
 
 
