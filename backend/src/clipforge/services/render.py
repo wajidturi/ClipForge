@@ -62,7 +62,7 @@ from clipforge.pipeline.render import scene as sc
 from clipforge.pipeline.render.edl import Edl, Span, apply_fixes, map_parts, squeeze_edl
 from clipforge.pipeline.signals import chat as chat_sig
 from clipforge.pipeline.transcription.sentences import Word
-from clipforge.services import brand_assets, brand_kit, cuts, settings_store
+from clipforge.services import brand_assets, brand_kit, cuts, settings_store, voice_takes
 from clipforge.services.sources import source_dir
 
 log = get_logger(__name__)
@@ -373,6 +373,7 @@ def render_version(
         keywords=info["short"]["keywords"],
         values=values,
         image_path=brand_assets.image_path,
+        voice_path=voice_takes.voice_path,
         on_progress=ctx.slice(42, 85, "rendering"),
         is_cancelled=lambda: job.cancelled,
     )

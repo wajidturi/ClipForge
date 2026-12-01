@@ -1208,6 +1208,43 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/shorts/{short_id}/voice': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Upload Voice
+     * @description A voice-over take from the studio's microphone (WebM/Ogg/WAV, up to 2 min).
+     */
+    post: operations['upload_voice_api_v1_shorts__short_id__voice_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/audio/voice/{asset_id}.wav': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Voice Wav */
+    get: operations['voice_wav_api_v1_audio_voice__asset_id__wav_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1328,6 +1365,13 @@ export interface components {
       /** Memes */
       memes?: components['schemas']['Meme'][]
       music?: components['schemas']['Music']
+      /** Voices */
+      voices?: components['schemas']['Voice'][]
+      /**
+       * Voice Duck
+       * @default -12
+       */
+      voice_duck?: number
     }
     /** AudioCatalog */
     AudioCatalog: {
@@ -1369,6 +1413,11 @@ export interface components {
       start?: string | null
       /** End */
       end?: string | null
+    }
+    /** Body_upload_voice_api_v1_shorts__short_id__voice_post */
+    Body_upload_voice_api_v1_shorts__short_id__voice_post: {
+      /** File */
+      file: string
     }
     /**
      * Brand
@@ -3842,6 +3891,35 @@ export interface components {
       zoom?: number
     }
     /**
+     * Voice
+     * @description A voice-over take recorded in the studio (services/voice_takes.py).
+     */
+    Voice: {
+      /** Id */
+      id?: string
+      /** Asset Id */
+      asset_id: string
+      /** T */
+      t: number
+      /** Seconds */
+      seconds: number
+      /**
+       * Volume
+       * @default 0
+       */
+      volume?: number
+    }
+    /** VoiceTakeOut */
+    VoiceTakeOut: {
+      /**
+       * Asset Id
+       * Format: uuid
+       */
+      asset_id: string
+      /** Seconds */
+      seconds: number
+    }
+    /**
      * Watermark
      * @description Your channel mark on every frame: a text (``@handle``) or an uploaded logo.
      *     ``bounce`` drifts it around the frame (harder to crop out).
@@ -6231,6 +6309,70 @@ export interface operations {
       header?: never
       path: {
         bed_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  upload_voice_api_v1_shorts__short_id__voice_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        short_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'multipart/form-data': components['schemas']['Body_upload_voice_api_v1_shorts__short_id__voice_post']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['VoiceTakeOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  voice_wav_api_v1_audio_voice__asset_id__wav_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        asset_id: string
       }
       cookie?: never
     }

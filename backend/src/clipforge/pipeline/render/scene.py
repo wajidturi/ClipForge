@@ -320,9 +320,21 @@ class Music(_M):
     duck: bool = True  # dip while someone talks
 
 
+class Voice(_M):
+    """A voice-over take recorded in the studio (services/voice_takes.py)."""
+
+    id: str = Field(default_factory=lambda: uuid.uuid4().hex[:10])
+    asset_id: str  # the take's media asset
+    t: float = Field(ge=0)  # seconds of the Short where the take starts
+    seconds: float = Field(gt=0, le=121)  # length of the take
+    volume: float = Field(0.0, ge=-18, le=6)  # dB
+
+
 class Audio(_M):
     memes: list[Meme] = Field(default_factory=list, max_length=12)
     music: Music = Field(default_factory=Music)
+    voices: list[Voice] = Field(default_factory=list, max_length=8)
+    voice_duck: float = Field(-12.0, ge=-30, le=0)  # dB the clip dips while you talk
 
 
 CanvasPreset = Literal["9:16", "4:5", "1:1", "16:9", "4:3", "custom"]

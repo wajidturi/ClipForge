@@ -1,4 +1,4 @@
-/** Studio "Audio" tab: meme moments (sound + visual hit) and a music bed. */
+/** Studio "Audio" tab: meme moments (sound + visual hit), voice-over and a music bed. */
 import { Play, Plus, Trash2, Wand2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui'
@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { SFX_DB, audioOf, bedUrl, sfxUrl } from './audio'
 import { Row, Section, Select, Slider, Toggle } from './controls'
 import type { Edit } from './edit'
+import { VoiceSection } from './VoiceSection'
 
 type Audio = Scene['audio']
 type Meme = Audio['memes'][number]
@@ -172,6 +173,8 @@ export function AudioPanel({ e, catalog }: { e: Edit; catalog: AudioCatalog }) {
           </ul>
         )}
       </Section>
+
+      <VoiceSection e={e} />
 
       <Section title={t('audio.music')}>
         <div className="grid grid-cols-5 gap-1" role="radiogroup" aria-label={t('audio.music')}>

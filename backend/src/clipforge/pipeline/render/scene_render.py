@@ -49,6 +49,7 @@ MEME_VIGNETTE_S = 1.4
 MEME_SHAKE_S = 0.5
 MEME_FLASH_S = 0.2
 SFX_DB = -6.0  # meme sounds under full scale (their peaks are at -3 dBFS)
+VOICE_RAMP_S = 0.15  # the clip fades down / back up this fast around a voice-over
 IN_DUR = {"pop": 0.37, "zoom": 0.3, "fade": 0.3, "none": 0.0}
 ALPHA_IN = {"pop": 0.12, "zoom": 0.2, "fade": 0.3, "none": 0.0}
 SLIDE = {
@@ -239,6 +240,8 @@ def build_graph(
     keywords: list[str],
     values: dict[str, str | None],
     image_path: Callable[[str], Path | None],
+    voice_path: Callable[[str], Path | None] = lambda _: None,
+    mono: bool = False,
 ) -> Built:
     d = plan.duration
     inputs: list[list[str]] = []
@@ -535,24 +538,48 @@ def build_graph(
         post.append(f"scale={out_w}:{out_h}:flags=lanczos,setsar=1")
     post.append("format=yuv420p")
     g.append(f"{base}{','.join(post)}[v]")
-    g += audio_graph(scene, plan, d, workdir, add_audio)
+    g += audio_graph(scene, plan, d, workdir, add_audio, voice_path, mono)
     return Built(";\n".join(g), inputs)
 
 
+def voice_gain_expr(spans: list[tuple[float, float]], duck_db: float) -> str:
+    """ffmpeg volume expression: 1 outside the voice-overs, ``duck_db`` inside, with
+    VOICE_RAMP_S fades. The studio preview uses the same curve (voiceGainAt)."""
+    g = 10 ** (duck_db / 20)
+    r = VOICE_RAMP_S
+    ins = [f"clip(min((t-{a - r:.3f})/{r},({b + r:.3f}-t)/{r}),0,1)" for a, b in spans]
+    inside = ins[0]
+    for e in ins[1:]:
+        inside = f"max({inside},{e})"
+    return f"1-{1 - g:.4f}*{inside}"
+
+
 def audio_graph(
-    scene: Scene, plan: CutPlan, d: float, workdir: Path, add_audio: Callable[[Path], str]
+    scene: Scene,
+    plan: CutPlan,
+    d: float,
+    workdir: Path,
+    add_audio: Callable[[Path], str],
+    voice_path: Callable[[str], Path | None] = lambda _: None,
+    mono: bool = False,
 ) -> list[str]:
-    """Speech (cleaned, -14 LUFS) -> music bed ducked under the speech -> meme
-    sounds at their times -> one -1 dBFS limiter. Without music or memes this is
-    the plain speech chain, exactly as before."""
+    """Speech (cleaned, -14 LUFS) -> music bed ducked under the speech -> both dip
+    under the voice-over takes -> meme sounds and the takes at their times -> one
+    -1 dBFS limiter. Without music, memes or takes this is the plain speech chain,
+    exactly as before."""
     speech = f"[0:a]{audio_chain(plan.measured)}"
-    memes = [m for m in scene.audio.memes if 0 <= m.t < d]
-    mu = scene.audio.music
-    if not memes and mu.bed == "none":
+    a = scene.audio
+    memes = [m for m in a.memes if 0 <= m.t < d]
+    voices = [(v, p) for v in a.voices if 0 <= v.t < d and (p := voice_path(v.asset_id))]
+    mu = a.music
+    if not memes and not voices and mu.bed == "none":
         return [f"{speech}[a]"]
-    fmt = "aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo"
+    # the clip's own layout: a mono clip stays mono (an upmix would make the streamer 3 dB
+    # quieter), a stereo one keeps its stereo
+    layout = "mono" if mono else "stereo"
+    fmt = f"aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts={layout}"
     g = [f"{speech},{fmt}[sp]"]
-    mix = ["[sp]"]
+    clip = ["[sp]"]  # what the streamer's video sounds like (speech + music)
     if mu.bed != "none":
         path = audiofx.write_wav(audiofx.bed(mu.bed, d), workdir / f"music_{mu.bed}.wav")
         g.append(f"{add_audio(path)}{fmt},volume={mu.volume:g}dB[mus]")
@@ -561,9 +588,19 @@ def audio_graph(
             g.append(
                 "[mus][spk]sidechaincompress=threshold=0.015:ratio=8:attack=20:release=400[musd]"
             )
-            mix = ["[sp1]", "[musd]"]
+            clip = ["[sp1]", "[musd]"]
         else:
-            mix.append("[mus]")
+            clip.append("[mus]")
+    mix = clip
+    if voices:
+        spans = [(v.t, min(d, v.t + v.seconds)) for v, _ in voices]
+        joined = (
+            f"{''.join(clip)}amix=inputs={len(clip)}:duration=first:normalize=0,"
+            if len(clip) > 1
+            else f"{clip[0]}"
+        )
+        g.append(f"{joined}volume='{voice_gain_expr(spans, a.voice_duck)}':eval=frame[clip]")
+        mix = ["[clip]"]
     for i, m in enumerate(memes):
         path = workdir / f"sfx_{m.sfx}.wav"
         if not path.exists():
@@ -575,6 +612,13 @@ def audio_graph(
             f"{add_audio(path)}{fmt},{trim}adelay={ms}:all=1,volume={SFX_DB + m.volume:g}dB[sx{i}]"
         )
         mix.append(f"[sx{i}]")
+    # a take is mono: in a stereo mix it goes to both sides at full level (an upmix
+    # would take 3 dB off and leave the voice under the clip)
+    up = "" if mono else "pan=stereo|c0=c0|c1=c0,"
+    for i, (v, path) in enumerate(voices):
+        ms = round(v.t * 1000)
+        g.append(f"{add_audio(path)}{up}{fmt},adelay={ms}:all=1,volume={v.volume:g}dB[vo{i}]")
+        mix.append(f"[vo{i}]")
     g.append(
         f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0:dropout_transition=0,"
         "alimiter=limit=0.891:level=false,aresample=48000[a]"
@@ -592,12 +636,25 @@ def render_scene(
     keywords: list[str],
     values: dict[str, str | None],
     image_path: Callable[[str], Path | None],
+    voice_path: Callable[[str], Path | None] = lambda _: None,
     on_progress: Callable[[float], None] | None = None,
     is_cancelled: Callable[[], bool] | None = None,
 ) -> None:
     workdir = out.parent
+    # keep the clip's own layout: a mono clip stays mono (an upmix would cost 3 dB)
+    mono = next(
+        (s.channels == 1 for s in ffmpeg.probe(edited).streams if s.codec_type == "audio"), False
+    )
     built = build_graph(
-        scene, plan, workdir, words=words, keywords=keywords, values=values, image_path=image_path
+        scene,
+        plan,
+        workdir,
+        words=words,
+        keywords=keywords,
+        values=values,
+        image_path=image_path,
+        voice_path=voice_path,
+        mono=mono,
     )
     gfile = workdir / f"{out.stem}.graph.txt"
     gfile.write_text(built.graph, encoding="utf-8")

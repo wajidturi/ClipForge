@@ -26,6 +26,13 @@ export type Edit = {
   reaction?: string | null
   seek?: (t: number) => void
   player?: AudioPreview
+  /** voice-over recording: the Short, and the preview's play / pause */
+  shortId?: string
+  playing?: boolean
+  /** the preview's exact position (time above is refreshed only every few frames) */
+  now?: () => number
+  play?: () => void
+  pause?: () => void
 }
 
 export function setRegions(e: Edit, patch: Partial<Regions>, transient = false) {

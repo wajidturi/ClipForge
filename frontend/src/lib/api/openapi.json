@@ -3209,6 +3209,92 @@
           }
         }
       }
+    },
+    "/api/v1/shorts/{short_id}/voice": {
+      "post": {
+        "tags": ["audio"],
+        "summary": "Upload Voice",
+        "description": "A voice-over take from the studio's microphone (WebM/Ogg/WAV, up to 2 min).",
+        "operationId": "upload_voice_api_v1_shorts__short_id__voice_post",
+        "parameters": [
+          {
+            "name": "short_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Short Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_voice_api_v1_shorts__short_id__voice_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceTakeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audio/voice/{asset_id}.wav": {
+      "get": {
+        "tags": ["audio"],
+        "summary": "Voice Wav",
+        "operationId": "voice_wav_api_v1_audio_voice__asset_id__wav_get",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3530,6 +3616,21 @@
           },
           "music": {
             "$ref": "#/components/schemas/Music"
+          },
+          "voices": {
+            "items": {
+              "$ref": "#/components/schemas/Voice"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Voices"
+          },
+          "voice_duck": {
+            "type": "number",
+            "maximum": 0.0,
+            "minimum": -30.0,
+            "title": "Voice Duck",
+            "default": -12.0
           }
         },
         "type": "object",
@@ -3642,6 +3743,18 @@
         "type": "object",
         "required": ["file"],
         "title": "Body_upload_source_api_v1_sources_upload_post"
+      },
+      "Body_upload_voice_api_v1_shorts__short_id__voice_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": ["file"],
+        "title": "Body_upload_voice_api_v1_shorts__short_id__voice_post"
       },
       "Brand": {
         "properties": {
@@ -9361,6 +9474,56 @@
         "type": "object",
         "title": "View",
         "description": "What a panel shows of the source, set in the studio like a profile picture in\nits frame: the centre (fractions of the source) and the zoom against the\ntemplate's own crop (1 = as the template frames it, 2 = twice as close)."
+      },
+      "Voice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id"
+          },
+          "t": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "T"
+          },
+          "seconds": {
+            "type": "number",
+            "maximum": 121.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Seconds"
+          },
+          "volume": {
+            "type": "number",
+            "maximum": 6.0,
+            "minimum": -18.0,
+            "title": "Volume",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": ["asset_id", "t", "seconds"],
+        "title": "Voice",
+        "description": "A voice-over take recorded in the studio (services/voice_takes.py)."
+      },
+      "VoiceTakeOut": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": ["asset_id", "seconds"],
+        "title": "VoiceTakeOut"
       },
       "Watermark": {
         "properties": {

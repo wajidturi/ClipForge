@@ -42,7 +42,7 @@ import {
 import { useJob } from '@/lib/jobs'
 import { useRenderOptions } from '@/lib/runs'
 import { useAudioCatalog } from '@/lib/audio'
-import { AudioPreview } from './audio'
+import { AudioPreview, clipGainAt } from './audio'
 import { AudioPanel } from './AudioPanel'
 import { useRenderOne } from '@/lib/shorts'
 import { useHistory, useStudio, useSwitchTemplate } from '@/lib/studio'
@@ -300,7 +300,10 @@ function Editor({
     const tick = (now: number) => {
       draw()
       const v = videoRef.current
-      if (v) player.tick(v.currentTime, sceneRef.current, mutedRef.current)
+      if (v) {
+        player.tick(v.currentTime, sceneRef.current, mutedRef.current)
+        v.volume = clipGainAt(sceneRef.current, v.currentTime, duration)
+      }
       if (now - last > 120) {
         last = now
         setTime(videoRef.current?.currentTime ?? 0)
@@ -309,7 +312,7 @@ function Editor({
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [playing, draw, player])
+  }, [playing, draw, player, duration])
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current
@@ -333,6 +336,7 @@ function Editor({
     const v = videoRef.current
     if (!v) return
     v.currentTime = Math.max(0, Math.min(duration - 0.01, s))
+    v.volume = clipGainAt(sceneRef.current, v.currentTime, duration)
     setTime(v.currentTime)
     if (!v.paused) player.start(v.currentTime, sceneRef.current, mutedRef.current)
   }
@@ -357,6 +361,15 @@ function Editor({
     reaction: cut.reaction,
     seek: (s) => seek(s),
     player,
+    shortId: short.id,
+    playing,
+    now: () => videoRef.current?.currentTime ?? time,
+    play: () => {
+      if (videoRef.current?.paused) togglePlay()
+    },
+    pause: () => {
+      if (videoRef.current && !videoRef.current.paused) togglePlay()
+    },
   }
   const layer = scene.layers.find((l) => l.id === selected) ?? null
 

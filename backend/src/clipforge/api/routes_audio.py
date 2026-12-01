@@ -1,13 +1,21 @@
 """Meme sounds and music beds (Phase 8d): the catalogue and the sounds themselves,
-so the studio can list, preview and play them in the live preview."""
+so the studio can list, preview and play them in the live preview. Voice-over
+takes (Phase 8e): upload a recording and play it back."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Response, status
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+from clipforge.api.deps import DB
+from clipforge.api.routes_runs import get_short_or_404
 from clipforge.pipeline.render import audiofx
+from clipforge.services import voice_takes
 
 router = APIRouter(tags=["audio"])
 CACHE = {"Cache-Control": "public, max-age=86400"}
@@ -78,3 +86,32 @@ async def bed_wav(bed_id: str) -> Response:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown music bed")
     data = await run_in_threadpool(lambda: audiofx.wav_bytes(audiofx.bed_loop(bed_id)))
     return Response(data, media_type="audio/wav", headers=CACHE)
+
+
+class VoiceTakeOut(BaseModel):
+    asset_id: uuid.UUID
+    seconds: float
+
+
+@router.post(
+    "/shorts/{short_id}/voice", response_model=VoiceTakeOut, status_code=status.HTTP_201_CREATED
+)
+async def upload_voice(
+    short_id: uuid.UUID, db: DB, file: Annotated[UploadFile, File()]
+) -> VoiceTakeOut:
+    """A voice-over take from the studio's microphone (WebM/Ogg/WAV, up to 2 min)."""
+    get_short_or_404(db, short_id)
+    data = await file.read(voice_takes.MAX_BYTES + 1)
+    try:
+        a = await run_in_threadpool(voice_takes.save_take, db, short_id, data)
+    except voice_takes.VoiceError as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
+    return VoiceTakeOut(asset_id=a.id, seconds=round(a.duration_s or 0.0, 3))
+
+
+@router.get("/audio/voice/{asset_id}.wav", response_class=FileResponse)
+def voice_wav(asset_id: uuid.UUID, db: DB) -> FileResponse:
+    path = voice_takes.take_file(db, asset_id)
+    if path is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "voice take not found")
+    return FileResponse(path, media_type="audio/wav", headers=CACHE)

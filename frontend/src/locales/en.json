@@ -1226,6 +1226,21 @@
       "chill": "Chill",
       "tense": "Tense",
       "funny": "Funny"
+    },
+    "voice": {
+      "title": "Voice-over",
+      "help": "The preview plays from the playhead while you talk; pause it to end the take. Headphones keep the clip's sound out of your mic.",
+      "record": "Record from {{t}}s",
+      "stop": "Stop recording ({{s}}s)",
+      "saving": "Saving the take…",
+      "take": "Take {{n}}",
+      "length": "{{s}}s long",
+      "duck": "Clip under your voice",
+      "denied": "The browser blocked the microphone: allow it for this page (the icon left of the address). If it is already allowed, turn on your computer's microphone access (Windows: Settings › Privacy & security › Microphone).",
+      "system": "Windows is blocking the microphone: turn on Settings › Privacy & security › Microphone › Microphone access, then try again.",
+      "noMic": "No microphone found: plug one in and try again.",
+      "busy": "The microphone is in use by another app or could not start: close that app and try again.",
+      "unsupported": "This browser cannot record audio."
     }
   }
 }
