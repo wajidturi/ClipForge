@@ -6,13 +6,14 @@ import { Button, Card, Progress } from '@/components/ui'
 import { DeleteShortsDialog } from '@/features/shorts/DeleteShorts'
 import { QcBadge, StatusBadge } from '@/features/shorts/ShortTile'
 import { Customizer } from '@/features/studio/Customizer'
+import { FormatTab } from '@/features/studio/FormatTab'
 import { AIEditTab, CaptionsTab, PostTab, TrimTab } from '@/features/studio/tabs'
 import { mediaUrl, type ShortVersion } from '@/lib/api/client'
 import { useJob } from '@/lib/jobs'
 import { exportUrl, useReview, useShort } from '@/lib/shorts'
 import { cn, formatClock } from '@/lib/utils'
 
-const TABS = ['customize', 'post', 'trim', 'captions', 'ai'] as const
+const TABS = ['customize', 'post', 'trim', 'format', 'captions', 'ai'] as const
 type Tab = (typeof TABS)[number]
 
 function VersionList({
@@ -247,6 +248,7 @@ export function Studio() {
               {/* key: start from the saved values again after any server-side change */}
               {tab === 'post' && <PostTab key={s.updated_at} short={s} />}
               {tab === 'trim' && <TrimTab key={s.updated_at} short={s} />}
+              {tab === 'format' && <FormatTab key={s.updated_at} short={s} />}
               {tab === 'captions' && <CaptionsTab short={s} />}
               {tab === 'ai' && <AIEditTab short={s} />}
             </div>

@@ -34,7 +34,15 @@ from clipforge.db.models import MediaAsset
 from clipforge.db.session import get_sessionmaker
 from clipforge.jobs.registry import JobContext
 from clipforge.pipeline.render import camhd, compose, matte, reframe
-from clipforge.pipeline.render.edl import CaptionWord, Edl, Span, build_edl, keyed_words
+from clipforge.pipeline.render.edl import (
+    CaptionWord,
+    Edl,
+    Span,
+    build_edl,
+    keyed_words_parts,
+    map_parts,
+    part_bounds,
+)
 from clipforge.pipeline.render.effects import audio_chain, measure_loudness, pick_peaks
 from clipforge.pipeline.render.reframe import Box
 from clipforge.pipeline.render.scene_render import CutPlan
@@ -158,11 +166,23 @@ def cut_edl(info: dict[str, Any], start: float, end: float) -> Edl:
     return build_edl(info["words"], start, end)
 
 
-def ensure_cut(job: JobContext, info: dict[str, Any], start: float, end: float) -> Cut:
+def ensure_cut(
+    job: JobContext,
+    info: dict[str, Any],
+    start: float,
+    end: float,
+    edls: list[Edl] | None = None,
+) -> Cut:
+    """The cut of [start, end], or of several parts played one after another
+    (``edls``, one per part: formats)."""
     short_id = info["short"]["id"]
     source_id = info["short"]["source_id"]
-    edl = cut_edl(info, start, end)
-    key = cut_key(source_id, start, end, edl.to_json())
+    edls = edls or [cut_edl(info, start, end)]
+    edl = edls[0]
+    total = sum(e.duration for e in edls)
+    key = cut_key(
+        source_id, start, end, edl.to_json() if len(edls) == 1 else [e.to_json() for e in edls]
+    )
     if (hit := load_cut(short_id, key)) is not None:
         job.progress(40, "reusing the prepared cut")
         ensure_camhd(job, hit)  # cuts made before the HD facecam get it now
@@ -172,25 +192,39 @@ def ensure_cut(job: JobContext, info: dict[str, Any], start: float, end: float) 
     shutil.rmtree(d, ignore_errors=True)
     d.mkdir(parents=True)
 
-    job.progress(2, "fetching the video for this moment")
-    seg_start = max(0.0, start - PAD_S)
-    seg = segments.ensure_segment(
-        source_id,
-        seg_start,
-        end + PAD_S,
-        is_cancelled=lambda: job.cancelled,
-        progress=lambda p, st: job.progress(None if p < 0 else 2 + p * 0.18, st),
-    )
-    job.check_cancelled()
     edited = d / "edited.mkv"
-    job.progress(22, "cutting pauses")
-    compose.edit_pass(
-        settings.resolved_data_dir / seg.path,
-        seg_start,
-        edl,
-        edited,
-        is_cancelled=lambda: job.cancelled,
-    )
+    pieces: list[Path] = []
+    for i, e in enumerate(edls):
+        lo, hi = 2 + 20 * i / len(edls), 2 + 20 * (i + 1) / len(edls)
+        what = "this moment" if len(edls) == 1 else f"part {i + 1} of {len(edls)}"
+        job.progress(lo, f"fetching the video for {what}")
+        seg_start = max(0.0, e.start - PAD_S)
+
+        def fetched(p: float, st: str, lo: float = lo, hi: float = hi) -> None:
+            job.progress(None if p < 0 else lo + p / 100 * (hi - lo) * 0.9, st)
+
+        seg = segments.ensure_segment(
+            source_id,
+            seg_start,
+            e.end + PAD_S,
+            is_cancelled=lambda: job.cancelled,
+            progress=fetched,
+        )
+        job.check_cancelled()
+        job.progress(hi, "cutting pauses")
+        piece = edited if len(edls) == 1 else d / f"part{i}.mkv"
+        compose.edit_pass(
+            settings.resolved_data_dir / seg.path,
+            seg_start,
+            e,
+            piece,
+            is_cancelled=lambda: job.cancelled,
+        )
+        pieces.append(piece)
+    if len(pieces) > 1:
+        compose.join(pieces, edited)
+        for piece in pieces:
+            piece.unlink(missing_ok=True)
     job.progress(30, "finding faces and the facecam")
     try:
         face_model: Path | None = vision_sig.ensure_face_model(
@@ -203,7 +237,8 @@ def ensure_cut(job: JobContext, info: dict[str, Any], start: float, end: float) 
     cam = people.cams[people.primary] if people.kind == "overlay" else None
     job.check_cancelled()
     peaks_src = ([info["hottest"]] if info["hottest"] is not None else []) + info["loud"]
-    zoom_peaks = pick_peaks([edl.map_clamped(t) for t in peaks_src], edl.duration)
+    mapped = [map_parts(edls, t) for t in peaks_src]
+    zoom_peaks = pick_peaks([t for t in mapped if t is not None], total)
     matte_info = _make_matte(job, edited, d / "matte.mp4", people, a)
     job.check_cancelled()
     job.progress(36, "measuring loudness")
@@ -234,16 +269,17 @@ def ensure_cut(job: JobContext, info: dict[str, Any], start: float, end: float) 
             "+faststart",
             str(preview),
         ],
-        duration_s=edl.duration,
+        duration_s=total,
         is_cancelled=lambda: job.cancelled,
     )
-    keyed = keyed_words(info["words"], edl)
+    keyed = keyed_words_parts(info["words"], edls)
     data = {
         "v": CUT_VERSION,
         "range": [start, end],
         "src_w": a.width,
         "src_h": a.height,
-        "duration": edl.duration,
+        "duration": total,
+        "parts": part_bounds(edls),  # each played part (output seconds)
         "cam": [cam.x, cam.y, cam.w, cam.h] if cam else None,
         "cams": [[b.x, b.y, b.w, b.h] for b in people.cams],
         "cam_kind": people.kind if people.cams else "none",
@@ -258,9 +294,9 @@ def ensure_cut(job: JobContext, info: dict[str, Any], start: float, end: float) 
         "reaction": find_reaction([w for w, _ in keyed], zoom_peaks[0] if zoom_peaks else None),
         "preview_asset_id": None,
     }
-    data["preview_asset_id"] = str(_register_preview(short_id, preview, edl.duration))
+    data["preview_asset_id"] = str(_register_preview(short_id, preview, total))
     if matte_info is not None:
-        matte_info["asset_id"] = str(_register_preview(short_id, d / "matte.mp4", edl.duration))
+        matte_info["asset_id"] = str(_register_preview(short_id, d / "matte.mp4", total))
     data["matte"] = matte_info
     (d / "cut.json").write_text(json.dumps(data), encoding="utf-8")
     _prune(short_id, keep=key)

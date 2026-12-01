@@ -49,11 +49,21 @@ from clipforge.db.models import (
 )
 from clipforge.db.session import get_sessionmaker
 from clipforge.jobs.registry import JobCancelledError, JobContext, PermanentJobError
-from clipforge.pipeline.render import captions, compose, cover, qc, reframe, scene_render
+from clipforge.pipeline.render import (
+    captions,
+    compose,
+    cover,
+    formats,
+    qc,
+    reframe,
+    scene_render,
+)
 from clipforge.pipeline.render import scene as sc
-from clipforge.pipeline.render.edl import apply_fixes
+from clipforge.pipeline.render.edl import Edl, Span, apply_fixes, map_parts, squeeze_edl
+from clipforge.pipeline.signals import chat as chat_sig
 from clipforge.pipeline.transcription.sentences import Word
 from clipforge.services import brand_assets, brand_kit, cuts, settings_store
+from clipforge.services.sources import source_dir
 
 log = get_logger(__name__)
 
@@ -92,28 +102,40 @@ def _load(short_id: uuid.UUID) -> dict[str, Any]:
         short = s.get(Short, short_id)
         if short is None or short.deleted_at is not None:
             raise PermanentJobError("this Short was deleted")
-        part = s.scalar(
-            select(ShortPart).where(ShortPart.short_id == short_id).order_by(ShortPart.idx)
+        parts = list(
+            s.scalars(
+                select(ShortPart).where(ShortPart.short_id == short_id).order_by(ShortPart.idx)
+            ).all()
         )
         tr = s.scalar(select(Transcript).where(Transcript.source_id == short.source_id))
-        if part is None or tr is None:
+        if not parts or tr is None:
             raise PermanentJobError("the source has no transcript; analyse it first")
-        loud = s.scalars(
-            select(Signal.start_s)
-            .where(
-                Signal.source_id == short.source_id,
-                Signal.type == SignalType.loud,
-                Signal.start_s >= part.start_s,
-                Signal.start_s <= part.end_s,
-            )
-            .order_by(Signal.score.desc())
-        ).all()
+        part = parts[0]
+        fmt = short.format.value if short.format else "moment"
+        if fmt == "moment":
+            parts = [part]
+        lo, hi = min(p.start_s for p in parts), max(p.end_s for p in parts)
+        loud = [
+            t
+            for t in s.scalars(
+                select(Signal.start_s)
+                .where(
+                    Signal.source_id == short.source_id,
+                    Signal.type == SignalType.loud,
+                    Signal.start_s >= lo,
+                    Signal.start_s <= hi,
+                )
+                .order_by(Signal.score.desc())
+            ).all()
+            if any(p.start_s <= t <= p.end_s for p in parts)
+        ]
+        last = parts[-1]
         hottest = s.scalar(
             select(Segment.start_s)
             .where(
                 Segment.transcript_id == tr.id,
-                Segment.start_s >= part.start_s,
-                Segment.end_s <= part.end_s,
+                Segment.start_s >= last.start_s,
+                Segment.end_s <= last.end_s,
             )
             .order_by(Segment.heat.desc())
         )
@@ -147,6 +169,10 @@ def _load(short_id: uuid.UUID) -> dict[str, Any]:
             "prev_scene": (prev.settings or {}).get("scene") if prev else None,
             "start": part.start_s,
             "end": part.end_s,
+            "format": fmt,
+            "parts": [formats.Part(p.start_s, p.end_s, p.label or "") for p in parts],
+            "payoff": (short.format_opts or {}).get("payoff"),
+            "chat": _chat(short.source_id, parts) if fmt == "chat" else [],
             # Custom: exactly the typed range (no pause cutting, no re-cut)
             "exact": part.label == EXACT or _from_custom_run(s, short),
             "loud": list(loud),
@@ -198,6 +224,74 @@ def _set_status(short_id: uuid.UUID, status: ShortStatus, **extra: Any) -> None:
             for k, v in extra.items():
                 setattr(short, k, v)
             s.commit()
+
+
+def _chat(source_id: uuid.UUID, parts: list[ShortPart]) -> list[tuple[float, str, str]]:
+    """Chat replay messages inside the parts (chat format); none without a replay."""
+    folder = source_dir(get_settings(), source_id)
+    files = sorted(p for p in folder.glob("chat*.json*") if not p.name.endswith(".part"))
+    if not files:
+        return []
+    try:
+        msgs = chat_sig.parse_chat_file(files[0])
+    except (OSError, ValueError):
+        log.warning("chat.unreadable", file=files[0].name)
+        return []
+    return [(m.t, m.author, m.text) for m in msgs if any(p.start_s <= m.t < p.end_s for p in parts)]
+
+
+def play_plan(
+    info: dict[str, Any], start: float, end: float
+) -> tuple[list[formats.Part], list[Edl], float | None]:
+    """(parts as played, one EDL per played part, payoff in source time or None).
+    A plain moment is the one range [start, end] (which a QC re-cut may move)."""
+    fmt = info.get("format") or "moment"
+    if fmt == "moment" or not info.get("parts"):
+        return [formats.Part(start, end)], [cuts.cut_edl(info, start, end)], None
+    parts: list[formats.Part] = info["parts"]
+    payoff = (
+        formats.payoff_time(parts, info.get("payoff"), info.get("hottest"))
+        if formats.FORMATS[fmt].payoff
+        else None
+    )
+    played = formats.playlist(fmt, parts, payoff)
+    edls = []
+    for p in played:
+        if info.get("exact") or p.label == "teaser":
+            edls.append(Edl((Span(p.start, p.end),)))
+        elif fmt == "waitforit" and payoff is not None:
+            edls.append(squeeze_edl(info["words"], p.start, p.end, payoff))
+        else:
+            edls.append(cuts.cut_edl(info, p.start, p.end))
+    return played, edls, payoff
+
+
+def apply_format(
+    scene: sc.Scene,
+    info: dict[str, Any],
+    played: list[formats.Part],
+    edls: list[Edl],
+    payoff: float | None,
+    bounds: list[tuple[float, float]],
+) -> sc.Scene:
+    """Put the format cards in the scene, unless it already has the cards of this
+    exact format and parts (the user may have restyled them in the studio)."""
+    fmt = info.get("format") or "moment"
+    key = formats.format_key(fmt, info.get("parts") or [], info.get("payoff"))
+    if scene.format_key == key:
+        return scene
+    chat: list[tuple[float, str, str]] = []
+    for t, author, text in info.get("chat") or []:
+        out_t = map_parts(edls, t)
+        if out_t is not None:
+            chat.append((out_t, author, text))
+    lines = formats.pick_chat(chat, 0.0, bounds[-1][1]) if chat else None
+    payoff_out = map_parts(edls[-1:], payoff) if payoff is not None else None
+    if payoff_out is not None:
+        payoff_out += bounds[-1][0]
+    keep = [ly for ly in scene.layers if not (ly.role or "").startswith("fmt_")]
+    new = formats.cards(fmt, played, bounds, payoff_out=payoff_out, chat=lines)
+    return scene.model_copy(update={"layers": keep + new, "format_key": key})
 
 
 # ------------------------------------------------------------------ scene
@@ -259,10 +353,13 @@ def render_version(
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.monotonic()
 
-    cut = cuts.ensure_cut(job, info, start, end)
+    played, edls, payoff = play_plan(info, start, end)
+    cut = cuts.ensure_cut(job, info, start, end, edls)
     plan = cut.plan
     job.check_cancelled()
     scene, note = resolve_scene(opts, info, cut)
+    bounds = [(float(a), float(b)) for a, b in cut.data.get("parts") or [[0, plan.duration]]]
+    scene = apply_format(scene, info, played, edls, payoff, bounds)
     values = placeholder_values(info, cut)
     words = apply_fixes(cut.keyed(), opts.get("caption_overrides") or {})
     final = out_dir / "short.mp4"
@@ -348,7 +445,7 @@ def render_version(
         "ass": ass if ass.exists() else None,
         "extras": extras,
         "qc": result,
-        "edl": cuts.cut_edl(info, start, end),
+        "edl": Edl(tuple(sp for e in edls for sp in e.spans)),
         "layout": scene.template,
         "scene": scene.model_dump(),
         "note": note,
@@ -365,8 +462,8 @@ def _recut(
     info: dict[str, Any], start: float, end: float, reasons: list[str]
 ) -> tuple[float, float] | None:
     """One sentence later at the start (bad first frame) or one more at the end (too short)."""
-    if info.get("exact"):  # a typed range is never moved
-        return None
+    if info.get("exact") or (info.get("format") or "moment") != "moment":
+        return None  # a typed range, or a format's parts, is never moved
     sents = info["sentences"]
     text = " ".join(reasons)
     if "black frame" in text or "blank" in text:

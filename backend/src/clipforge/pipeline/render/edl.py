@@ -147,3 +147,48 @@ def apply_fixes(keyed: list[tuple[CaptionWord, str]], fixes: dict[str, str]) -> 
         elif new.strip():
             out.append(CaptionWord(w.start, w.end, new.strip()))
     return out
+
+
+def squeeze_edl(words: list[Word], start: float, end: float, payoff: float) -> Edl:
+    """ "Wait for it": the build-up before the payoff loses almost every pause (gaps
+    over 0.25 s shrink to 0.06 s); from the payoff on the cut is the normal one."""
+    before = build_edl(words, start, payoff, max_gap=0.25, keep_gap=0.06, tail=0.0)
+    after = build_edl(words, payoff, end, lead=0.0)
+    spans: list[Span] = []
+    for sp in (*before.spans, *after.spans):
+        sp = Span(max(sp.start, spans[-1].end) if spans else sp.start, sp.end)
+        if spans and sp.start - spans[-1].end < 0.02:
+            spans[-1] = Span(spans[-1].start, max(spans[-1].end, sp.end))
+        elif sp.duration > 0.05:
+            spans.append(sp)
+    return Edl(tuple(spans))
+
+
+def keyed_words_parts(words: list[Word], edls: list[Edl]) -> list[tuple[CaptionWord, str]]:
+    """keyed_words for a cut made of several parts played one after another."""
+    out: list[tuple[CaptionWord, str]] = []
+    off = 0.0
+    for e in edls:
+        out += [
+            (CaptionWord(w.start + off, w.end + off, w.text), k) for w, k in keyed_words(words, e)
+        ]
+        off += e.duration
+    return out
+
+
+def map_parts(edls: list[Edl], t: float) -> float | None:
+    """Source time -> output time in a cut of several parts (first part that has it)."""
+    off = 0.0
+    for e in edls:
+        if e.start - 0.05 <= t <= e.end + 0.05:
+            return off + e.map_clamped(t)
+        off += e.duration
+    return None
+
+
+def part_bounds(edls: list[Edl]) -> list[tuple[float, float]]:
+    out, off = [], 0.0
+    for e in edls:
+        out.append((round(off, 3), round(off + e.duration, 3)))
+        off += e.duration
+    return out

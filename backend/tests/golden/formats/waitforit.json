@@ -1,0 +1,28 @@
+[
+ {
+  "id": "fmt_7cf3f9",
+  "kind": "text",
+  "role": "fmt_tag",
+  "x": 0.5,
+  "y": 0.11,
+  "start": 0.0,
+  "end": 8.0,
+  "text": "WAIT FOR IT...",
+  "size": 60,
+  "max_width": 0.86,
+  "shape_color": "#111111"
+ },
+ {
+  "id": "fmt_waitbar",
+  "kind": "bar",
+  "role": "fmt_bar",
+  "x": 0.5,
+  "y": 0.155,
+  "start": 0.0,
+  "end": 8.0,
+  "text": "",
+  "size": 16,
+  "max_width": 0.6,
+  "shape_color": "#00000099"
+ }
+]

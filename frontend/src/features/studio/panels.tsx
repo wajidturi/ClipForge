@@ -1067,7 +1067,7 @@ export function Inspector({ e, layer }: { e: Edit; layer: Layer }) {
       ;[layers[i], layers[j]] = [layers[j]!, layers[i]!]
       return { ...s, layers }
     })
-  const isText = layer.kind !== 'image'
+  const isText = layer.kind === 'text' || layer.kind === 'emoji'
   return (
     <>
       <Section
@@ -1261,8 +1261,51 @@ export function Inspector({ e, layer }: { e: Edit; layer: Layer }) {
           </Row>
         </Section>
       )}
+      {layer.kind === 'bar' && (
+        <Section title={t('cz.bar.title')}>
+          <Row label={t('cz.bar.fill')}>
+            <ColorField
+              label={t('cz.bar.fill')}
+              value={layer.color}
+              onChange={(v) => up({ color: v })}
+            />
+          </Row>
+          <Row label={t('cz.bar.track')}>
+            <ColorField
+              label={t('cz.bar.track')}
+              value={layer.shape_color}
+              onChange={(v) => up({ shape_color: v + layer.shape_color.slice(7) })}
+            />
+          </Row>
+          <Row label={t('cz.bar.height')}>
+            <Slider
+              label={t('cz.bar.height')}
+              value={layer.size}
+              min={12}
+              max={60}
+              format={(v) => `${v}px`}
+              onChange={(v) => up({ size: v }, true)}
+              onCommit={e.commit}
+            />
+          </Row>
+          <p className="text-[11px] text-muted">{t('cz.bar.help')}</p>
+        </Section>
+      )}
       <Section title={t('cz.placement')}>
-        {layer.kind === 'image' ? (
+        {layer.kind === 'bar' ? (
+          <Row label={t('cz.width')}>
+            <Slider
+              label={t('cz.width')}
+              value={layer.max_width}
+              min={0.2}
+              max={1}
+              step={0.01}
+              format={pct}
+              onChange={(v) => up({ max_width: v }, true)}
+              onCommit={e.commit}
+            />
+          </Row>
+        ) : layer.kind === 'image' ? (
           <Row label={t('cz.width')}>
             <Slider
               label={t('cz.width')}

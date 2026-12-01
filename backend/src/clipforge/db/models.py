@@ -273,6 +273,8 @@ class Short(IdMixin, TimestampMixin, Base):
     run_id: Mapped[uuid.UUID | None] = fk("runs.id", nullable=True, ondelete="SET NULL")
     source_id: Mapped[uuid.UUID] = fk("sources.id")
     format: Mapped[ShortFormat] = mapped_column(enum_type(ShortFormat), default=ShortFormat.moment)
+    # format settings that are not parts: {"payoff": source seconds} (reveal, wait for it)
+    format_opts: Mapped[dict[str, Any]] = mapped_column(default=dict)
     hook: Mapped[str | None] = mapped_column(String(120))
     title: Mapped[str | None] = mapped_column(String(200))
     hashtags: Mapped[list[Any]] = mapped_column(default=list)

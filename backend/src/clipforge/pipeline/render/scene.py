@@ -193,7 +193,9 @@ class Effects(_M):
 
 class Layer(_M):
     id: str = Field(default_factory=lambda: uuid.uuid4().hex[:10])
-    kind: Literal["text", "emoji", "image"] = "text"
+    # bar: fills from left to right between start and end (formats: wait for it);
+    # color = fill, shape_color = track, max_width = width, size = height px
+    kind: Literal["text", "emoji", "image", "bar"] = "text"
     role: str | None = None  # template element this came from
     name: str = ""
     visible: bool = True
@@ -330,6 +332,8 @@ class Scene(_M):
     layers: list[Layer] = Field(default_factory=list, max_length=40)
     canvas: Canvas = Field(default_factory=Canvas)
     brand: Brand = Field(default_factory=Brand)
+    # formats.format_key of the format cards in `layers` ("" = a plain moment)
+    format_key: str = ""
 
 
 def design_size(scene: Scene) -> tuple[int, int]:
@@ -820,7 +824,10 @@ def switch_template(scene: Scene, template: str, ctx: Ctx) -> Scene:
     new = default_scene(template, ctx)
     new.canvas = scene.canvas.model_copy()
     new.brand = scene.brand.model_copy(deep=True)
-    keep = [ly for ly in scene.layers if ly.role in USER_ROLES]
+    keep = [
+        ly for ly in scene.layers if ly.role in USER_ROLES or (ly.role or "").startswith("fmt_")
+    ]
+    new.format_key = scene.format_key
     new.layers += keep
     if _captions_customised(scene):
         new.captions = scene.captions.model_copy(update={"y": new.captions.y})

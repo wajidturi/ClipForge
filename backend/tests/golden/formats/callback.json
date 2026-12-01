@@ -1,0 +1,28 @@
+[
+ {
+  "id": "fmt_0113fe",
+  "kind": "text",
+  "role": "fmt_tag",
+  "x": 0.5,
+  "y": 0.065,
+  "start": 0.0,
+  "end": 6.0,
+  "text": "EARLIER",
+  "size": 60,
+  "max_width": 0.86,
+  "shape_color": "#EF4444"
+ },
+ {
+  "id": "fmt_jump_600",
+  "kind": "text",
+  "role": "fmt_jump",
+  "x": 0.5,
+  "y": 0.5,
+  "start": 6.0,
+  "end": 7.4,
+  "text": "40 MINUTES LATER",
+  "size": 110,
+  "max_width": 0.9,
+  "shape_color": "#111111E6"
+ }
+]

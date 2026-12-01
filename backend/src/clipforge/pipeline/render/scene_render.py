@@ -394,6 +394,25 @@ def build_graph(
         end = min(d, ly.end) if ly.end is not None else d
         if end - ly.start < 0.05:
             return
+        if ly.kind == "bar":  # track + a fill that grows from start to end
+            bw, bh = compose._even(ly.max_width * W), compose._even(ly.size)
+            bx, by = round(ly.x * W - bw / 2), round(ly.y * H - bh / 2)
+            track = ly.shape_color.lstrip("#")
+            track = f"0x{track[:6]}@{int(track[6:8] or 'FF', 16) / 255:.2f}"
+            fill = f"0x{ly.color.lstrip('#')[:6]}"
+            span = max(0.05, end - ly.start)
+            g.append(f"color=c={track}:s={bw}x{bh}:r={FPS}:d={d:.3f},format=rgba[bt{tag}]")
+            g.append(f"color=c={fill}:s={bw}x{bh}:r={FPS}:d={d:.3f},format=rgba[bf{tag}]")
+            g.append(
+                f"[bt{tag}][bf{tag}]overlay=x='-w+w*clip((t-{ly.start:.3f})/{span:.3f},0,1)':"
+                f"y=0:eval=frame[l{tag}]"
+            )
+            g.append(
+                f"{base}[l{tag}]overlay=x={bx}:y={by}:"
+                f"enable='between(t,{ly.start:.3f},{end:.3f})':shortest=1[o{tag}]"
+            )
+            base = f"[o{tag}]"
+            return
         img = raster_layer(ly)
         if img is None:
             return

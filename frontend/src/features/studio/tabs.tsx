@@ -136,6 +136,8 @@ export function TrimTab({ short }: { short: ShortDetail }) {
   const [range, setRange] = useState<[number, number] | null>(null)
   const scrolled = useRef(false)
   if (!part) return null
+  if (short.format !== 'moment')
+    return <p className="text-sm text-muted">{t('studio.trim.formatNote')}</p>
   const [a, b] = range ?? [part.start_s, part.end_s]
   const sents = words.data?.sentences ?? []
   const changed = range != null && (a !== part.start_s || b !== part.end_s)

@@ -1,0 +1,41 @@
+[
+ {
+  "id": "fmt_chat_0",
+  "kind": "text",
+  "role": "fmt_chat",
+  "x": 0.5,
+  "y": 0.78,
+  "start": 1.0,
+  "end": 3.6,
+  "text": "viewer1: NO WAY",
+  "size": 40,
+  "max_width": 0.8,
+  "shape_color": "#000000B3"
+ },
+ {
+  "id": "fmt_chat_1",
+  "kind": "text",
+  "role": "fmt_chat",
+  "x": 0.5,
+  "y": 0.84,
+  "start": 2.0,
+  "end": 4.6,
+  "text": "gg_bro: he actually did it",
+  "size": 40,
+  "max_width": 0.8,
+  "shape_color": "#000000B3"
+ },
+ {
+  "id": "fmt_chat_2",
+  "kind": "text",
+  "role": "fmt_chat",
+  "x": 0.5,
+  "y": 0.9,
+  "start": 3.0,
+  "end": 5.6,
+  "text": "kappa99: CLIP IT",
+  "size": 40,
+  "max_width": 0.8,
+  "shape_color": "#000000B3"
+ }
+]

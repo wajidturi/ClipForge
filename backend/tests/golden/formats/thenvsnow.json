@@ -1,0 +1,41 @@
+[
+ {
+  "id": "fmt_44c3a3",
+  "kind": "text",
+  "role": "fmt_tag",
+  "x": 0.5,
+  "y": 0.065,
+  "start": 0.0,
+  "end": 6.0,
+  "text": "THEN",
+  "size": 60,
+  "max_width": 0.86,
+  "shape_color": "#64748B"
+ },
+ {
+  "id": "fmt_2aba53",
+  "kind": "text",
+  "role": "fmt_tag",
+  "x": 0.5,
+  "y": 0.065,
+  "start": 6.0,
+  "end": 12.0,
+  "text": "NOW",
+  "size": 60,
+  "max_width": 0.86,
+  "shape_color": "#16A34A"
+ },
+ {
+  "id": "fmt_jump_600",
+  "kind": "text",
+  "role": "fmt_jump",
+  "x": 0.5,
+  "y": 0.5,
+  "start": 6.0,
+  "end": 7.4,
+  "text": "2 HOURS LATER",
+  "size": 110,
+  "max_width": 0.9,
+  "shape_color": "#111111E6"
+ }
+]

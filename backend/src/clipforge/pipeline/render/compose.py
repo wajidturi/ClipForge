@@ -105,6 +105,18 @@ def edit_pass(
     )
 
 
+def join(pieces: list[Path], out: Path) -> None:
+    """Play edit-pass outputs one after another (formats with several parts). They
+    come from the same source through the same encoder settings, so the streams are
+    copied, not re-encoded."""
+    lst = out.with_suffix(".join.txt")
+    lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in pieces), encoding="utf-8")
+    try:
+        ffmpeg.run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(out)])
+    finally:
+        lst.unlink(missing_ok=True)
+
+
 @dataclass
 class Plan:
     layout: str  # crop | stack | bubble | full

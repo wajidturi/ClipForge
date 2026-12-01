@@ -1,0 +1,41 @@
+[
+ {
+  "id": "fmt_3261a1",
+  "kind": "text",
+  "role": "fmt_tag",
+  "x": 0.16,
+  "y": 0.11,
+  "start": 0.0,
+  "end": 6.0,
+  "text": "#3",
+  "size": 96,
+  "max_width": 0.86,
+  "shape_color": "#7C3AED"
+ },
+ {
+  "id": "fmt_a92f54",
+  "kind": "text",
+  "role": "fmt_tag",
+  "x": 0.16,
+  "y": 0.11,
+  "start": 6.0,
+  "end": 12.0,
+  "text": "#2",
+  "size": 96,
+  "max_width": 0.86,
+  "shape_color": "#7C3AED"
+ },
+ {
+  "id": "fmt_44eedf",
+  "kind": "text",
+  "role": "fmt_tag",
+  "x": 0.16,
+  "y": 0.11,
+  "start": 12.0,
+  "end": 18.0,
+  "text": "#1",
+  "size": 96,
+  "max_width": 0.86,
+  "shape_color": "#7C3AED"
+ }
+]

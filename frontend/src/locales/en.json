@@ -385,7 +385,8 @@
       "post": "Post",
       "trim": "Trim",
       "captions": "Caption words",
-      "ai": "AI edit"
+      "ai": "AI edit",
+      "format": "Format"
     },
     "post": {
       "hook": "Hook",
@@ -402,7 +403,8 @@
       "was": "was {{from}} – {{to}}",
       "startHere": "Start here",
       "endHere": "End here",
-      "saveRender": "Save and render"
+      "saveRender": "Save and render",
+      "formatNote": "This Short is made of several parts. Change their times in the Format tab."
     },
     "captions": {
       "help": "Click a word to fix how it is spelled in the captions, or hide it. The audio is not changed.",
@@ -921,6 +923,13 @@
       "zoom": "Zoom",
       "reset": "Reset this frame",
       "resetAll": "Reset crop & zoom"
+    },
+    "bar": {
+      "title": "Bar",
+      "fill": "Fill",
+      "track": "Track",
+      "height": "Height",
+      "help": "Fills from left to right between the element's start and end time."
     }
   },
   "common": {
@@ -1133,6 +1142,36 @@
       "accent": "Pill colour",
       "dim": "Darken video",
       "help": "The last seconds dim and a call to action pops in."
+    }
+  },
+  "format": {
+    "title": "Format",
+    "help": "How this Short is put together. Parts are times in the source video; they snap to whole sentences when you save.",
+    "parts": "Parts",
+    "ordered": "in video order",
+    "start": "Part {{n}} start",
+    "end": "Part {{n}} end",
+    "label": "Part {{n}} card text",
+    "up": "Move up",
+    "down": "Move down",
+    "remove": "Remove part",
+    "addPart": "Add a part",
+    "payoff": "Payoff at",
+    "payoffAuto": "Not set: the loudest, hottest moment is used.",
+    "payoffHelp": "The moment everything builds up to.",
+    "chatHelp": "Shows messages from the stream's chat replay. Sources without a chat replay show no bubbles.",
+    "callbacks": "Suggested callbacks",
+    "gap": "{{gap}} apart",
+    "use": "Use this pair",
+    "moments": "Other moments from this video",
+    "addAsPart": "Add",
+    "save": "Save format",
+    "saveRender": "Save and render",
+    "card": {
+      "earlier": "EARLIER",
+      "later": "(time skip, e.g. 40 MINUTES LATER)",
+      "attempt": "ATTEMPT {{n}}",
+      "started": "HOW IT STARTED"
     }
   }
 }

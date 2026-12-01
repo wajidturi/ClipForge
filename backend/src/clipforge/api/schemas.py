@@ -336,6 +336,7 @@ class ShortOut(BaseModel):
     run_id: uuid.UUID | None
     source_id: uuid.UUID
     format: str
+    format_opts: dict[str, Any] = Field(default_factory=dict)
     hook: str | None
     title: str | None
     hashtags: list[str]

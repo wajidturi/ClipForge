@@ -90,6 +90,33 @@ export function layerAnim(ly: Layer, t: number, duration: number) {
   return { s, alpha, dx, dy, visible }
 }
 
+/** A bar layer (formats: wait for it): the track, and a fill growing from start
+ * to end (backend scene_render, `ly.kind == "bar"`). Returns its box. */
+export function drawBar(
+  ctx: CanvasRenderingContext2D,
+  ly: Layer,
+  t: number,
+  duration: number,
+  W: number,
+  H: number,
+  alpha = 1,
+) {
+  const end = ly.end != null ? Math.min(duration, ly.end) : duration
+  const w = even(ly.max_width * W)
+  const h = even(ly.size)
+  const x = Math.round(ly.x * W - w / 2)
+  const y = Math.round(ly.y * H - h / 2)
+  const k = clip((t - ly.start) / Math.max(0.05, end - ly.start))
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.fillStyle = ly.shape_color
+  ctx.fillRect(x, y, w, h)
+  ctx.fillStyle = ly.color
+  ctx.fillRect(x, y, w * k, h)
+  ctx.restore()
+  return { x, y, w, h }
+}
+
 // ------------------------------------------------------------------ captions
 type Word = { start: number; end: number; text: string }
 type Group = { words: Word[]; start: number; end: number }
@@ -716,6 +743,11 @@ export class Compositor {
     for (const ly of scene.layers) {
       const a = layerAnim(ly, t, d)
       if (!a.visible) continue
+      if (ly.kind === 'bar') {
+        const b = drawBar(ctx, ly, t, d, W, H, a.alpha)
+        bounds.push({ id: ly.id, ...b })
+        continue
+      }
       const img = this.layerImage(ly)
       if (!img) continue
       const w = img.width * a.s

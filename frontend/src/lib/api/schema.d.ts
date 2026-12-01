@@ -1079,6 +1079,81 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/formats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Formats */
+    get: operations['list_formats_api_v1_formats_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/render/formats/{fmt}.png': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Format Png
+     * @description The format's cards at a telling moment of a made-up Short.
+     */
+    get: operations['format_png_api_v1_render_formats__fmt__png_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/shorts/{short_id}/format': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Set Format
+     * @description Save the format and its parts (snapped to whole sentences). Render afterwards:
+     *     the cut changes.
+     */
+    put: operations['set_format_api_v1_shorts__short_id__format_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/shorts/{short_id}/format/suggestions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Format Suggestions */
+    get: operations['format_suggestions_api_v1_shorts__short_id__format_suggestions_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1249,6 +1324,21 @@ export interface components {
       id: string
       /** Reason */
       reason: string
+    }
+    /** CallbackSuggestion */
+    CallbackSuggestion: {
+      /** Setup */
+      setup: [number, number]
+      /** Setup Text */
+      setup_text: string
+      /** Payoff */
+      payoff: [number, number]
+      /** Payoff Text */
+      payoff_text: string
+      /** Gap S */
+      gap_s: number
+      /** Shared */
+      shared: string[]
     }
     /**
      * Cam
@@ -1889,6 +1979,39 @@ export interface components {
        */
       em_scale?: number
     }
+    /** FormatOut */
+    FormatOut: {
+      /** Id */
+      id: string
+      /** Name */
+      name: string
+      /** Tagline */
+      tagline: string
+      /** Min Parts */
+      min_parts: number
+      /** Max Parts */
+      max_parts: number
+      /** Ordered */
+      ordered: boolean
+      /** Payoff */
+      payoff: boolean
+    }
+    /** FormatSet */
+    FormatSet: {
+      /** Format */
+      format: string
+      /** Parts */
+      parts: components['schemas']['PartIn'][]
+      /** Payoff */
+      payoff?: number | null
+    }
+    /** FormatSuggestions */
+    FormatSuggestions: {
+      /** Callbacks */
+      callbacks: components['schemas']['CallbackSuggestion'][]
+      /** Moments */
+      moments: components['schemas']['MomentSuggestion'][]
+    }
     /** Frame */
     Frame: {
       /**
@@ -2074,7 +2197,7 @@ export interface components {
        * @default text
        * @enum {string}
        */
-      kind?: 'text' | 'emoji' | 'image'
+      kind?: 'text' | 'emoji' | 'image' | 'bar'
       /** Role */
       role?: string | null
       /**
@@ -2425,12 +2548,38 @@ export interface components {
       /** Label */
       label: string | null
     }
+    /** MomentSuggestion */
+    MomentSuggestion: {
+      /**
+       * Short Id
+       * Format: uuid
+       */
+      short_id: string
+      /** Title */
+      title: string
+      /** Start */
+      start: number
+      /** End */
+      end: number
+    }
     /** OptionOut */
     OptionOut: {
       /** Id */
       id: string
       /** Label */
       label: string
+    }
+    /** PartIn */
+    PartIn: {
+      /** Start */
+      start: number
+      /** End */
+      end: number
+      /**
+       * Label
+       * @default
+       */
+      label?: string
     }
     /**
      * Platform
@@ -2855,6 +3004,11 @@ export interface components {
       layers?: components['schemas']['Layer'][]
       canvas?: components['schemas']['Canvas']
       brand?: components['schemas']['Brand']
+      /**
+       * Format Key
+       * @default
+       */
+      format_key?: string
     }
     /** SegmentOut */
     SegmentOut: {
@@ -2935,6 +3089,10 @@ export interface components {
       source_id: string
       /** Format */
       format: string
+      /** Format Opts */
+      format_opts?: {
+        [key: string]: unknown
+      }
       /** Hook */
       hook: string | null
       /** Title */
@@ -2993,6 +3151,10 @@ export interface components {
       source_id: string
       /** Format */
       format: string
+      /** Format Opts */
+      format_opts?: {
+        [key: string]: unknown
+      }
       /** Hook */
       hook: string | null
       /** Title */
@@ -5706,6 +5868,121 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['LiveClipOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_formats_api_v1_formats_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FormatOut'][]
+        }
+      }
+    }
+  }
+  format_png_api_v1_render_formats__fmt__png_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        fmt: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  set_format_api_v1_shorts__short_id__format_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        short_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FormatSet']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ShortOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  format_suggestions_api_v1_shorts__short_id__format_suggestions_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        short_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['FormatSuggestions']
         }
       }
       /** @description Validation Error */

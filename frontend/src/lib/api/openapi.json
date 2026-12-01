@@ -2973,6 +2973,156 @@
           }
         }
       }
+    },
+    "/api/v1/formats": {
+      "get": {
+        "tags": ["formats"],
+        "summary": "List Formats",
+        "operationId": "list_formats_api_v1_formats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FormatOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Formats Api V1 Formats Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/render/formats/{fmt}.png": {
+      "get": {
+        "tags": ["formats"],
+        "summary": "Format Png",
+        "description": "The format's cards at a telling moment of a made-up Short.",
+        "operationId": "format_png_api_v1_render_formats__fmt__png_get",
+        "parameters": [
+          {
+            "name": "fmt",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Fmt"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shorts/{short_id}/format": {
+      "put": {
+        "tags": ["formats"],
+        "summary": "Set Format",
+        "description": "Save the format and its parts (snapped to whole sentences). Render afterwards:\nthe cut changes.",
+        "operationId": "set_format_api_v1_shorts__short_id__format_put",
+        "parameters": [
+          {
+            "name": "short_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Short Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormatSet"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shorts/{short_id}/format/suggestions": {
+      "get": {
+        "tags": ["formats"],
+        "summary": "Format Suggestions",
+        "operationId": "format_suggestions_api_v1_shorts__short_id__format_suggestions_get",
+        "parameters": [
+          {
+            "name": "short_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Short Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormatSuggestions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3416,6 +3566,60 @@
         "type": "object",
         "required": ["id", "reason"],
         "title": "BulkSkip"
+      },
+      "CallbackSuggestion": {
+        "properties": {
+          "setup": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Setup"
+          },
+          "setup_text": {
+            "type": "string",
+            "title": "Setup Text"
+          },
+          "payoff": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Payoff"
+          },
+          "payoff_text": {
+            "type": "string",
+            "title": "Payoff Text"
+          },
+          "gap_s": {
+            "type": "integer",
+            "title": "Gap S"
+          },
+          "shared": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shared"
+          }
+        },
+        "type": "object",
+        "required": ["setup", "setup_text", "payoff", "payoff_text", "gap_s", "shared"],
+        "title": "CallbackSuggestion"
       },
       "Cam": {
         "properties": {
@@ -4710,6 +4914,93 @@
         "required": ["id", "label", "category"],
         "title": "FontOut"
       },
+      "FormatOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tagline": {
+            "type": "string",
+            "title": "Tagline"
+          },
+          "min_parts": {
+            "type": "integer",
+            "title": "Min Parts"
+          },
+          "max_parts": {
+            "type": "integer",
+            "title": "Max Parts"
+          },
+          "ordered": {
+            "type": "boolean",
+            "title": "Ordered"
+          },
+          "payoff": {
+            "type": "boolean",
+            "title": "Payoff"
+          }
+        },
+        "type": "object",
+        "required": ["id", "name", "tagline", "min_parts", "max_parts", "ordered", "payoff"],
+        "title": "FormatOut"
+      },
+      "FormatSet": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartIn"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Parts"
+          },
+          "payoff": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payoff"
+          }
+        },
+        "type": "object",
+        "required": ["format", "parts"],
+        "title": "FormatSet"
+      },
+      "FormatSuggestions": {
+        "properties": {
+          "callbacks": {
+            "items": {
+              "$ref": "#/components/schemas/CallbackSuggestion"
+            },
+            "type": "array",
+            "title": "Callbacks"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/MomentSuggestion"
+            },
+            "type": "array",
+            "title": "Moments"
+          }
+        },
+        "type": "object",
+        "required": ["callbacks", "moments"],
+        "title": "FormatSuggestions"
+      },
       "Frame": {
         "properties": {
           "style": {
@@ -5135,7 +5426,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["text", "emoji", "image"],
+            "enum": ["text", "emoji", "image", "bar"],
             "title": "Kind",
             "default": "text"
           },
@@ -5859,6 +6150,30 @@
         "required": ["type", "start_s", "end_s", "score", "label"],
         "title": "Marker"
       },
+      "MomentSuggestion": {
+        "properties": {
+          "short_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Short Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "end": {
+            "type": "number",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": ["short_id", "title", "start", "end"],
+        "title": "MomentSuggestion"
+      },
       "OptionOut": {
         "properties": {
           "id": {
@@ -5873,6 +6188,29 @@
         "type": "object",
         "required": ["id", "label"],
         "title": "OptionOut"
+      },
+      "PartIn": {
+        "properties": {
+          "start": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "End"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Label",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": ["start", "end"],
+        "title": "PartIn"
       },
       "Platform": {
         "type": "string",
@@ -6804,6 +7142,11 @@
           },
           "brand": {
             "$ref": "#/components/schemas/Brand"
+          },
+          "format_key": {
+            "type": "string",
+            "title": "Format Key",
+            "default": ""
           }
         },
         "type": "object",
@@ -6984,6 +7327,11 @@
           "format": {
             "type": "string",
             "title": "Format"
+          },
+          "format_opts": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Format Opts"
           },
           "hook": {
             "anyOf": [
@@ -7177,6 +7525,11 @@
           "format": {
             "type": "string",
             "title": "Format"
+          },
+          "format_opts": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Format Opts"
           },
           "hook": {
             "anyOf": [
