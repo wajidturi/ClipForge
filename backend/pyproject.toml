@@ -30,6 +30,7 @@ dependencies = [
     # Windows: the DirectML build runs the facecam upscaler on any GPU (it is a
     # superset of onnxruntime, which is swapped out below on Windows).
     "onnxruntime-directml>=1.20; sys_platform == 'win32'",
+    "cryptography==51.0.0",  # encrypts integration tokens (Fernet)
 ]
 
 [project.optional-dependencies]

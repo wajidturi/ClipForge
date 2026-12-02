@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Download,
   Loader2,
+  Send,
   Sparkles,
   X,
 } from 'lucide-react'
@@ -35,10 +36,18 @@ import {
 } from '@/lib/schedule'
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
+import { SendPanel, SendState } from '@/features/schedule/SendPanel'
+import type { Tone } from '@/components/ui'
 import { PageHeader } from './Dashboard'
 
 const input = 'h-8 rounded-md border border-border bg-surface-2 px-2 text-xs'
 const DRAG = 'application/x-clipforge'
+const STATE_TONE: Partial<Record<ScheduleEntry['status'], Tone>> = {
+  approved: 'info',
+  sending: 'info',
+  sent: 'ok',
+  failed: 'danger',
+}
 const DEFAULT_HOUR = 18 // a dropped Short goes out at 18:00 that day
 
 const timeOf = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -161,12 +170,15 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
   const move = useMovePost()
   const cancel = useCancelPost()
   const [open, setOpen] = useState(false)
+  const [sending, setSending] = useState(false)
   const at = new Date(entry.scheduled_at_utc)
   const [when, setWhen] = useState(toLocalInput(at))
   const [caption, setCaption] = useState(entry.caption_text ?? '')
   const short = entry.short
   const waiting = needsApproval(entry)
   const title = short?.title || short?.hook || t('schedule.untitled')
+  // planned or failed: can still be moved, edited, removed and sent
+  const editable = entry.status === 'planned' || entry.status === 'failed'
 
   const save = (e: FormEvent) => {
     e.preventDefault()
@@ -177,12 +189,13 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
     // start from the entry as it is now (a drag may have moved it)
     setWhen(toLocalInput(at))
     setCaption(entry.caption_text ?? '')
+    setSending(false)
     setOpen(true)
   }
 
   return (
     <div
-      draggable={!open}
+      draggable={!open && editable}
       onDragStart={(e) => e.dataTransfer.setData(DRAG, `entry|${entry.id}|${at.toISOString()}`)}
       className="rounded-lg border border-border bg-surface-2 text-xs"
     >
@@ -198,6 +211,11 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
           <span className="line-clamp-3 block leading-snug break-words">{title}</span>
           <span className="flex flex-wrap gap-1">
             <Badge tone="info">{t(`schedule.platform.${entry.platform}`)}</Badge>
+            {entry.status !== 'planned' && (
+              <Badge tone={STATE_TONE[entry.status] ?? 'neutral'}>
+                {t(`schedule.state.${entry.status}`)}
+              </Badge>
+            )}
             {waiting && (
               <Badge tone="warn">
                 <AlertTriangle size={11} className="mr-1" aria-hidden />
@@ -213,12 +231,11 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
           onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
           onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
         >
-          <form
-            onSubmit={save}
+          <div
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="w-full max-w-sm space-y-3 rounded-2xl border border-border bg-surface p-4 text-xs shadow-2xl"
+            className="w-full max-w-md space-y-3 rounded-2xl border border-border bg-surface p-4 text-xs shadow-2xl"
           >
             <div className="flex items-start gap-3">
               {short && <ShortThumb short={short} className="w-12 shrink-0 rounded" />}
@@ -235,51 +252,80 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
                 <X size={14} aria-hidden />
               </button>
             </div>
-            <label className="block space-y-1">
-              <span className="text-muted">{t('schedule.when')}</span>
-              <input
-                type="datetime-local"
-                value={when}
-                onChange={(e) => setWhen(e.target.value)}
-                className={cn(input, 'w-full')}
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-muted">{t('schedule.caption')}</span>
-              <textarea
-                value={caption}
-                onChange={(e) => setCaption(e.target.value)}
-                rows={4}
-                maxLength={5000}
-                className="w-full rounded-md border border-border bg-surface p-2 text-xs"
-              />
-            </label>
-            {waiting && <p className="text-warn">{t('schedule.needsApprovalHelp')}</p>}
-            <div className="flex flex-wrap gap-1.5">
-              <Button size="sm" type="submit" disabled={move.isPending || !when}>
-                {t('runs.save')}
-              </Button>
-              {short && (
+            <SendState entry={entry} />
+            {sending ? (
+              <SendPanel entry={entry} onBack={() => setSending(false)} />
+            ) : editable ? (
+              <form onSubmit={save} className="space-y-3">
+                <label className="block space-y-1">
+                  <span className="text-muted">{t('schedule.when')}</span>
+                  <input
+                    type="datetime-local"
+                    value={when}
+                    onChange={(e) => setWhen(e.target.value)}
+                    className={cn(input, 'w-full')}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-muted">{t('schedule.caption')}</span>
+                  <textarea
+                    value={caption}
+                    onChange={(e) => setCaption(e.target.value)}
+                    rows={4}
+                    maxLength={5000}
+                    className="w-full rounded-md border border-border bg-surface p-2 text-xs"
+                  />
+                </label>
+                {waiting && <p className="text-warn">{t('schedule.needsApprovalHelp')}</p>}
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" type="submit" disabled={move.isPending || !when}>
+                    {t('runs.save')}
+                  </Button>
+                  {entry.platform === 'youtube' && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      type="button"
+                      onClick={() => setSending(true)}
+                    >
+                      <Send size={13} aria-hidden />
+                      {entry.status === 'failed'
+                        ? t('schedule.send.retry')
+                        : t('schedule.send.button')}
+                    </Button>
+                  )}
+                  {short && (
+                    <Link
+                      to={`/shorts/${short.id}`}
+                      className="inline-flex h-8 items-center rounded-lg px-2 font-medium hover:bg-surface"
+                    >
+                      {t('schedule.open')}
+                    </Link>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    type="button"
+                    disabled={cancel.isPending}
+                    onClick={() => cancel.mutate(entry.id)}
+                    className="ml-auto text-danger"
+                  >
+                    <X size={13} aria-hidden />
+                    {t('schedule.remove')}
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              short && (
                 <Link
                   to={`/shorts/${short.id}`}
-                  className="inline-flex h-8 items-center rounded-lg px-2 font-medium hover:bg-surface"
+                  className="inline-flex h-8 items-center rounded-lg font-medium text-accent hover:underline"
                 >
                   {t('schedule.open')}
                 </Link>
-              )}
-              <Button
-                size="sm"
-                variant="ghost"
-                type="button"
-                disabled={cancel.isPending}
-                onClick={() => cancel.mutate(entry.id)}
-                className="ml-auto text-danger"
-              >
-                <X size={13} aria-hidden />
-                {t('schedule.remove')}
-              </Button>
-            </div>
-          </form>
+              )
+            )}
+          </div>
         </div>
       )}
     </div>

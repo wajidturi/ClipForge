@@ -1301,6 +1301,67 @@
       "see": "Open the schedule",
       "added": "Added to the schedule."
     },
-    "close": "Close"
+    "close": "Close",
+    "send": {
+      "button": "Send to YouTube…",
+      "title": "Send to YouTube",
+      "loading": "Checking what will be sent…",
+      "channel": "Channel",
+      "titleLabel": "Title",
+      "description": "Description",
+      "tags": "Tags",
+      "when": "Goes public",
+      "whenScheduled": "{{when}} (YouTube publishes it then, even if ClipForge is closed)",
+      "whenNow": "Right away (the time has passed)",
+      "size": "Video",
+      "privateNote": "Until your API project is audited, YouTube may keep it private: check it in YouTube Studio.",
+      "blocked": "It can't be sent yet:",
+      "confirm": "Confirm send",
+      "sending": "Uploading… {{pct}}%",
+      "sent": "On YouTube",
+      "open": "Open on YouTube",
+      "failed": "Sending failed",
+      "retry": "Send again…",
+      "back": "Back"
+    },
+    "state": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Failed",
+      "approved": "Confirmed"
+    }
+  },
+  "youtube": {
+    "title": "YouTube",
+    "intro": "Connect your channel to upload Shorts after you confirm each one. ClipForge uses your own Google API client, so the uploads count against your own quota (about 6 a day) and nobody else sees your videos or tokens.",
+    "status": {
+      "ok": "Connected",
+      "error": "Needs attention",
+      "off": "Not connected"
+    },
+    "connected": "YouTube channel connected.",
+    "denied": "Google sign-in was cancelled.",
+    "failed": "Couldn't connect: {{err}}",
+    "saved": "Google client saved.",
+    "test": "Test",
+    "testOk": "The connection works.",
+    "disconnect": "Disconnect",
+    "howTitle": "How to get a Google client (about 5 minutes, once)",
+    "how": {
+      "project": "Open the Google Cloud console and create a project (any name, e.g. <b>ClipForge</b>).",
+      "api": "In <b>APIs & Services › Library</b>, find <b>YouTube Data API v3</b> and press <b>Enable</b>.",
+      "consent": "In <b>Google Auth Platform</b> (OAuth consent screen), choose <b>External</b>, give the app a name and your email.",
+      "publish": "Under <b>Audience</b>, press <b>Publish app</b> (In production). Otherwise Google ends the connection after 7 days. Google will warn that the app isn't verified: that's expected for your own app; choose <b>Advanced › Go to …</b> when you connect.",
+      "client": "Under <b>Clients</b>, create a client of type <b>Desktop app</b>. (If you pick Web application instead, add <code>{{uri}}</code> as a redirect URI.)",
+      "paste": "Copy the <b>Client ID</b> and <b>Client secret</b> into the boxes below, press <b>Save client</b>, then <b>Connect YouTube</b>."
+    },
+    "openConsole": "Open Google Cloud console",
+    "private": "Until Google audits your API project, YouTube keeps videos uploaded through it private. You can make them public in YouTube Studio, or apply for the audit (YouTube API Services audit form) to let ClipForge publish them at the planned time.",
+    "clientId": "Client ID",
+    "secret": "Client secret",
+    "secretKept": "Saved (leave empty to keep it)",
+    "saveClient": "Save client",
+    "connect": "Connect YouTube",
+    "reconnect": "Connect again"
   }
 }

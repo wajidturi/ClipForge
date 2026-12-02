@@ -24,7 +24,8 @@ from clipforge.db.base import utcnow
 from clipforge.db.enums import Platform, ScheduleStatus, ShortStatus
 from clipforge.db.models import ScheduleEntry, Short
 
-OPEN = (ScheduleStatus.planned, ScheduleStatus.approved)
+# still meant to go out (a failed send can be sent again or removed)
+OPEN = (ScheduleStatus.planned, ScheduleStatus.approved, ScheduleStatus.failed)
 SCHEDULABLE = (ShortStatus.approved, ShortStatus.scheduled)
 PLATFORMS = (Platform.youtube, Platform.tiktok, Platform.instagram, Platform.facebook, Platform.x)
 MIN_GAP = timedelta(minutes=30)  # auto-plan keeps this far from other posts
@@ -120,8 +121,10 @@ def _open_entry(db: Session, entry_id: uuid.UUID) -> ScheduleEntry:
     entry = db.get(ScheduleEntry, entry_id)
     if entry is None:
         raise ScheduleError("the schedule entry does not exist")
+    if entry.status == ScheduleStatus.approved:
+        raise ScheduleError("this post is being sent; stop its job first")
     if entry.status not in OPEN:
-        raise ScheduleError(f"a {entry.status.value} entry can't be changed")
+        raise ScheduleError(f"a {entry.status.value} post can't be changed")
     return entry
 
 

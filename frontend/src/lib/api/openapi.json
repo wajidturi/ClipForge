@@ -3571,6 +3571,97 @@
         }
       }
     },
+    "/api/v1/schedule/{entry_id}/send": {
+      "get": {
+        "tags": ["schedule"],
+        "summary": "Send Preview",
+        "operationId": "send_preview_api_v1_schedule__entry_id__send_get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["schedule"],
+        "summary": "Send",
+        "description": "Upload the post now (YouTube publishes it at its time). Needs `confirm: true`.",
+        "operationId": "send_api_v1_schedule__entry_id__send_post",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/schedule/auto-plan": {
       "post": {
         "tags": ["schedule"],
@@ -3652,6 +3743,122 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/youtube": {
+      "get": {
+        "tags": ["integrations"],
+        "summary": "Get Youtube",
+        "operationId": "get_youtube_api_v1_integrations_youtube_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YouTubeOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/youtube/client": {
+      "put": {
+        "tags": ["integrations"],
+        "summary": "Set Client",
+        "operationId": "set_client_api_v1_integrations_youtube_client_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YouTubeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/youtube/connect": {
+      "post": {
+        "tags": ["integrations"],
+        "summary": "Connect",
+        "description": "The Google consent page to open; Google sends the browser back to the callback.",
+        "operationId": "connect_api_v1_integrations_youtube_connect_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/youtube/test": {
+      "post": {
+        "tags": ["integrations"],
+        "summary": "Test",
+        "operationId": "test_api_v1_integrations_youtube_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YouTubeOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/youtube/disconnect": {
+      "post": {
+        "tags": ["integrations"],
+        "summary": "Disconnect",
+        "operationId": "disconnect_api_v1_integrations_youtube_disconnect_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YouTubeOut"
                 }
               }
             }
@@ -4690,6 +4897,26 @@
         "type": "object",
         "title": "Captions"
       },
+      "ChannelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "handle": {
+            "type": "string",
+            "title": "Handle",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": ["id", "title"],
+        "title": "ChannelOut"
+      },
       "ChannelVideoOut": {
         "properties": {
           "url": {
@@ -4891,10 +5118,46 @@
         "required": ["name", "ok", "detail", "fix", "required"],
         "title": "CheckOut"
       },
+      "ClientIn": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 10,
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": ["client_id"],
+        "title": "ClientIn"
+      },
       "ClipPolicy": {
         "type": "string",
         "enum": ["allowed", "ask", "denied", "unknown"],
         "title": "ClipPolicy"
+      },
+      "ConnectOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": ["url"],
+        "title": "ConnectOut"
       },
       "ContextSentence": {
         "properties": {
@@ -5699,6 +5962,17 @@
           "status": {
             "$ref": "#/components/schemas/ScheduleStatus"
           },
+          "external_post_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Post Id"
+          },
           "external_url": {
             "anyOf": [
               {
@@ -5720,6 +5994,30 @@
               }
             ],
             "title": "Error"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "send_job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send Job Id"
           },
           "short": {
             "anyOf": [
@@ -8260,6 +8558,107 @@
         "required": ["idx", "start_s", "end_s", "text", "heat", "tags"],
         "title": "SegmentOut"
       },
+      "SendIn": {
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "SendIn"
+      },
+      "SendPreview": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entry Id"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "privacy": {
+            "type": "string",
+            "title": "Privacy"
+          },
+          "publish_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publish At"
+          },
+          "video_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Bytes"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_id",
+          "platform",
+          "channel",
+          "title",
+          "description",
+          "tags",
+          "privacy",
+          "publish_at",
+          "video_bytes",
+          "problems"
+        ],
+        "title": "SendPreview",
+        "description": "Exactly what a confirm would send, or why it can't be sent yet."
+      },
       "SettingField": {
         "properties": {
           "key": {
@@ -10339,6 +10738,87 @@
         "type": "object",
         "required": ["key", "start", "end", "text", "override"],
         "title": "WordOut"
+      },
+      "YouTubeOut": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "has_client_secret": {
+            "type": "boolean",
+            "title": "Has Client Secret"
+          },
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChannelOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "last_tested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Tested At"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "title": "Redirect Uri"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "client_id",
+          "has_client_secret",
+          "connected",
+          "channel",
+          "status",
+          "error",
+          "last_tested_at",
+          "redirect_uri"
+        ],
+        "title": "YouTubeOut"
       }
     }
   }

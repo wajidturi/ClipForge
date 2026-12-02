@@ -154,7 +154,9 @@ def _cancel_posts(short: Short) -> None:
     for e in db.scalars(
         select(ScheduleEntry).where(
             ScheduleEntry.short_id == short.id,
-            ScheduleEntry.status.in_([ScheduleStatus.planned, ScheduleStatus.approved]),
+            ScheduleEntry.status.in_(
+                [ScheduleStatus.planned, ScheduleStatus.approved, ScheduleStatus.failed]
+            ),
         )
     ):
         e.status = ScheduleStatus.cancelled

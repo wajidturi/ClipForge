@@ -18,6 +18,7 @@ from clipforge.api import (
     routes_audio,
     routes_creators,
     routes_formats,
+    routes_integrations,
     routes_jobs,
     routes_live,
     routes_media,
@@ -154,6 +155,7 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
     api.include_router(routes_audio.router)
     api.include_router(routes_translate.router)
     api.include_router(routes_schedule.router)
+    api.include_router(routes_integrations.router)
 
     @api.websocket("/ws")
     async def ws(socket: WebSocket) -> None:

@@ -1318,6 +1318,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/schedule/{entry_id}/send': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Send Preview */
+    get: operations['send_preview_api_v1_schedule__entry_id__send_get']
+    put?: never
+    /**
+     * Send
+     * @description Upload the post now (YouTube publishes it at its time). Needs `confirm: true`.
+     */
+    post: operations['send_api_v1_schedule__entry_id__send_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/schedule/auto-plan': {
     parameters: {
       query?: never
@@ -1349,6 +1370,94 @@ export interface paths {
     get: operations['schedule_csv_api_v1_schedule_csv_get']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/integrations/youtube': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Youtube */
+    get: operations['get_youtube_api_v1_integrations_youtube_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/integrations/youtube/client': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Set Client */
+    put: operations['set_client_api_v1_integrations_youtube_client_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/integrations/youtube/connect': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Connect
+     * @description The Google consent page to open; Google sends the browser back to the callback.
+     */
+    post: operations['connect_api_v1_integrations_youtube_connect_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/integrations/youtube/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Test */
+    post: operations['test_api_v1_integrations_youtube_test_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/integrations/youtube/disconnect': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Disconnect */
+    post: operations['disconnect_api_v1_integrations_youtube_disconnect_post']
     delete?: never
     options?: never
     head?: never
@@ -1820,6 +1929,18 @@ export interface components {
       /** Grow */
       grow?: number | null
     }
+    /** ChannelOut */
+    ChannelOut: {
+      /** Id */
+      id: string
+      /** Title */
+      title: string
+      /**
+       * Handle
+       * @default
+       */
+      handle?: string
+    }
     /** ChannelVideoOut */
     ChannelVideoOut: {
       /** Url */
@@ -1902,11 +2023,23 @@ export interface components {
       /** Required */
       required: boolean
     }
+    /** ClientIn */
+    ClientIn: {
+      /** Client Id */
+      client_id: string
+      /** Client Secret */
+      client_secret?: string | null
+    }
     /**
      * ClipPolicy
      * @enum {string}
      */
     ClipPolicy: 'allowed' | 'ask' | 'denied' | 'unknown'
+    /** ConnectOut */
+    ConnectOut: {
+      /** Url */
+      url: string
+    }
     /** ContextSentence */
     ContextSentence: {
       /** Start */
@@ -2306,10 +2439,16 @@ export interface components {
       /** Caption Text */
       caption_text: string | null
       status: components['schemas']['ScheduleStatus']
+      /** External Post Id */
+      external_post_id?: string | null
       /** External Url */
       external_url: string | null
       /** Error */
       error: string | null
+      /** Confirmed At */
+      confirmed_at?: string | null
+      /** Send Job Id */
+      send_job_id?: string | null
       short?: components['schemas']['ShortOut'] | null
     }
     /** EntryPatch */
@@ -3500,6 +3639,44 @@ export interface components {
         [key: string]: unknown
       }[]
     }
+    /** SendIn */
+    SendIn: {
+      /**
+       * Confirm
+       * @default false
+       */
+      confirm?: boolean
+    }
+    /**
+     * SendPreview
+     * @description Exactly what a confirm would send, or why it can't be sent yet.
+     */
+    SendPreview: {
+      /**
+       * Entry Id
+       * Format: uuid
+       */
+      entry_id: string
+      platform: components['schemas']['Platform']
+      /** Channel */
+      channel: {
+        [key: string]: string
+      } | null
+      /** Title */
+      title: string
+      /** Description */
+      description: string
+      /** Tags */
+      tags: string[]
+      /** Privacy */
+      privacy: string
+      /** Publish At */
+      publish_at: string | null
+      /** Video Bytes */
+      video_bytes: number | null
+      /** Problems */
+      problems: string[]
+    }
     /** SettingField */
     SettingField: {
       /** Key */
@@ -4247,6 +4424,26 @@ export interface components {
       text: string
       /** Override */
       override: string | null
+    }
+    /** YouTubeOut */
+    YouTubeOut: {
+      /** Provider */
+      provider: string
+      /** Client Id */
+      client_id: string | null
+      /** Has Client Secret */
+      has_client_secret: boolean
+      /** Connected */
+      connected: boolean
+      channel: components['schemas']['ChannelOut'] | null
+      /** Status */
+      status: string
+      /** Error */
+      error: string | null
+      /** Last Tested At */
+      last_tested_at: string | null
+      /** Redirect Uri */
+      redirect_uri: string
     }
   }
   responses: never
@@ -6864,6 +7061,72 @@ export interface operations {
       }
     }
   }
+  send_preview_api_v1_schedule__entry_id__send_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SendPreview']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  send_api_v1_schedule__entry_id__send_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SendIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['JobOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   auto_plan_api_v1_schedule_auto_plan_post: {
     parameters: {
       query?: never
@@ -6925,6 +7188,119 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_youtube_api_v1_integrations_youtube_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['YouTubeOut']
+        }
+      }
+    }
+  }
+  set_client_api_v1_integrations_youtube_client_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ClientIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['YouTubeOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  connect_api_v1_integrations_youtube_connect_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ConnectOut']
+        }
+      }
+    }
+  }
+  test_api_v1_integrations_youtube_test_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['YouTubeOut']
+        }
+      }
+    }
+  }
+  disconnect_api_v1_integrations_youtube_disconnect_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['YouTubeOut']
         }
       }
     }

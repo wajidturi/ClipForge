@@ -1,6 +1,6 @@
 """The posting schedule (Phase 9a): plan approved Shorts on a calendar, move or cancel
 them, spread many over the coming days, and export the plan as CSV. Nothing is sent
-from here; publishing (9b) needs an explicit confirm per post."""
+from here: sending a post (9b) needs an explicit confirm for that post."""
 
 from __future__ import annotations
 
@@ -14,9 +14,10 @@ from sqlalchemy import select
 
 from clipforge.api.deps import DB, Config
 from clipforge.api.routes_runs import shorts_out
-from clipforge.api.schemas import ShortOut
+from clipforge.api.schemas import JobOut, ShortOut
 from clipforge.db.enums import AssetKind, AssetOwner, Platform, ScheduleStatus
-from clipforge.db.models import MediaAsset, ScheduleEntry, Short
+from clipforge.db.models import Job, MediaAsset, ScheduleEntry, Short
+from clipforge.services import publish
 from clipforge.services import schedule as sched
 
 router = APIRouter(tags=["schedule"])
@@ -31,9 +32,31 @@ class EntryOut(BaseModel):
     timezone: str
     caption_text: str | None
     status: ScheduleStatus
+    external_post_id: str | None = None
     external_url: str | None
     error: str | None
+    confirmed_at: datetime | None = None
+    send_job_id: uuid.UUID | None = None  # the latest send job (its progress)
     short: ShortOut | None = None
+
+
+class SendPreview(BaseModel):
+    """Exactly what a confirm would send, or why it can't be sent yet."""
+
+    entry_id: uuid.UUID
+    platform: Platform
+    channel: dict[str, str] | None
+    title: str
+    description: str
+    tags: list[str]
+    privacy: str  # private + publish_at: YouTube publishes it then; public: right away
+    publish_at: datetime | None
+    video_bytes: int | None
+    problems: list[str]
+
+
+class SendIn(BaseModel):
+    confirm: bool = False
 
 
 class ScheduleView(BaseModel):
@@ -86,9 +109,20 @@ def entries_out(db: DB, rows: list[ScheduleEntry]) -> list[EntryOut]:
         s.id: s for s in db.scalars(select(Short).where(Short.id.in_({e.short_id for e in rows})))
     }
     outs = {o.id: o for o in shorts_out(db, list(shorts.values()))}
+    jobs = dict(
+        db.execute(
+            select(Job.subject_id, Job.id)
+            .where(
+                Job.type == publish.JOB,
+                Job.subject_type == "schedule",
+                Job.subject_id.in_([e.id for e in rows]),
+            )
+            .order_by(Job.id)
+        ).all()
+    )  # later rows win: the newest job
     return [
         EntryOut.model_validate(e, from_attributes=True).model_copy(
-            update={"short": outs.get(e.short_id)}
+            update={"short": outs.get(e.short_id), "send_job_id": jobs.get(e.id)}
         )
         for e in rows
     ]
@@ -141,6 +175,31 @@ def cancel_entry(entry_id: uuid.UUID, db: DB) -> EntryOut:
         raise _bad(err) from err
     db.commit()
     return entries_out(db, [e])[0]
+
+
+@router.get("/schedule/{entry_id}/send", response_model=SendPreview)
+def send_preview(entry_id: uuid.UUID, db: DB) -> SendPreview:
+    try:
+        return SendPreview(**publish.preview(db, entry_id))
+    except publish.PublishError as err:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(err)) from err
+
+
+@router.post(
+    "/schedule/{entry_id}/send", response_model=JobOut, status_code=status.HTTP_201_CREATED
+)
+def send(entry_id: uuid.UUID, body: SendIn, db: DB) -> JobOut:
+    """Upload the post now (YouTube publishes it at its time). Needs `confirm: true`."""
+    if not body.confirm:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "confirm the post before it is sent"
+        )
+    try:
+        job = publish.confirm(db, entry_id)
+    except publish.PublishError as err:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(err)) from err
+    db.commit()
+    return JobOut.model_validate(job)
 
 
 @router.post("/schedule/auto-plan", response_model=AutoPlanOut)
