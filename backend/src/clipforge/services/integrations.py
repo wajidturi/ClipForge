@@ -41,6 +41,8 @@ def view(row: Integration | None) -> dict[str, Any]:
         "client_id": cfg.get("client_id"),
         "has_client_secret": bool(sec.get("client_secret")),
         "connected": bool(sec.get("refresh_token")),
+        # connected before Insights asked for watch time: connect again to allow it
+        "analytics": yt.ANALYTICS_SCOPE in (cfg.get("scopes") or []),
         "channel": cfg.get("channel"),
         "status": (row.status if row else IntegrationStatus.unknown).value,
         "error": cfg.get("error"),
@@ -112,7 +114,8 @@ def finish_connect(db: Session, state: str, code: str) -> Integration:
     row.status = IntegrationStatus.ok
     row.label = channel["title"] or "YouTube"
     row.last_tested_at = utcnow()
-    _save(row, sec, channel=channel, error=None)
+    scopes = sorted(set(str(tok.get("scope", "")).split()))
+    _save(row, sec, channel=channel, error=None, scopes=scopes)
     if old and old != tok["refresh_token"]:
         yt.revoke(old)
     return row

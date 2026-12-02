@@ -100,6 +100,11 @@ export function YouTubeCard() {
             </Button>
           </div>
         )}
+        {d?.connected && !d.analytics && (
+          <p className="rounded-md bg-warn/10 p-2 text-xs text-warn">
+            {t('youtube.needAnalytics')}
+          </p>
+        )}
         {test.isSuccess && <p className="text-xs text-ok">{t('youtube.testOk')}</p>}
         {(test.error || d?.error) && (
           <p className="flex items-start gap-1.5 text-xs text-danger">

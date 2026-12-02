@@ -29,6 +29,7 @@ class YouTubeOut(BaseModel):
     client_id: str | None
     has_client_secret: bool
     connected: bool
+    analytics: bool = False  # watch time allowed (connected with the Insights scope)
     channel: ChannelOut | None
     status: str  # unknown / ok / error
     error: str | None

@@ -28,6 +28,6 @@ export const NAV: NavItem[] = [
   { to: '/live', key: 'live', icon: Radio },
   { to: '/schedule', key: 'schedule', icon: CalendarDays },
   { to: '/brand', key: 'brand', icon: Palette },
-  { to: '/insights', key: 'insights', icon: BarChart3, phase: 9 },
+  { to: '/insights', key: 'insights', icon: BarChart3 },
   { to: '/settings', key: 'settings', icon: Settings },
 ]

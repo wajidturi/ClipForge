@@ -7,7 +7,7 @@ videos stay theirs.
 ## Setup (once, about 5 minutes)
 
 1. **Google Cloud project:** create one in the Google Cloud console.
-2. **API:** in **APIs & Services › Library**, enable **YouTube Data API v3**.
+2. **API:** in **APIs & Services › Library**, enable **YouTube Data API v3**, and **YouTube Analytics API** for watch time in Insights.
 3. **Consent screen:** in **Google Auth Platform**, choose **External** and enter the app name and your email.
 4. **Publish the app:** under **Audience**, press **Publish app** (In production).
    - While the app is in *Testing*, Google ends the connection after 7 days.
@@ -31,7 +31,7 @@ videos stay theirs.
 | Test | Refreshes the access token when needed and reads the channel again. An error is kept on the row and shown in Settings. |
 | Disconnect | Revokes the refresh token at Google and forgets the tokens. The client stays. |
 
-- **Scopes:** `youtube.upload` and `youtube.readonly` (for the channel name, and its stats later).
+- **Scopes:** `youtube.upload`, `youtube.readonly` (the channel name and counts) and `yt-analytics.readonly` (watch time in Insights). The granted scopes are kept in the integration's config.
 - **Secrets** (`core/secrets.py`):
   - They are encrypted with Fernet.
   - The key is derived from `CF_SECRET_KEY` when that is set (server mode). Otherwise it is `data/secret.key`, which is made on first use with owner-only permissions.

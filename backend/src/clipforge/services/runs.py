@@ -574,6 +574,19 @@ def select_moments(ctx: JobContext, run_id: uuid.UUID) -> dict[str, Any]:
             )
             for c in pool
         )
+        from clipforge.services import insights
+
+        creators: dict[str, str | None] = {}
+        for p in accepted:
+            # rules the user turned on in Insights nudge the score (Phase 9d)
+            if p.source_id not in creators:
+                creators[p.source_id] = insights.creator_name(s, uuid.UUID(p.source_id))
+            factor, why = insights.rank_factor(
+                s, length_s=p.end - p.start, hook=p.hook, creator=creators[p.source_id]
+            )
+            if why:
+                p.score *= factor
+                p.reason = (p.reason + " · Learned: " + "; ".join(why)).strip(" ·")
         for p in accepted:
             short = Short(
                 run_id=run_id,

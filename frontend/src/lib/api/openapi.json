@@ -3988,10 +3988,294 @@
           }
         }
       }
+    },
+    "/api/v1/insights": {
+      "get": {
+        "tags": ["insights"],
+        "summary": "Get Insights",
+        "operationId": "get_insights_api_v1_insights_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/insights/refresh": {
+      "post": {
+        "tags": ["insights"],
+        "summary": "Refresh Insights",
+        "description": "Fetch the numbers now (also happens by itself every few hours).",
+        "operationId": "refresh_insights_api_v1_insights_refresh_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/insights/posts": {
+      "post": {
+        "tags": ["insights"],
+        "summary": "Link Post",
+        "description": "A Short posted by hand: add its link so it gets numbers.",
+        "operationId": "link_post_api_v1_insights_posts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/insights/posts/{entry_id}": {
+      "delete": {
+        "tags": ["insights"],
+        "summary": "Unlink Post",
+        "operationId": "unlink_post_api_v1_insights_posts__entry_id__delete",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/insights/posts/{entry_id}/numbers": {
+      "put": {
+        "tags": ["insights"],
+        "summary": "Set Numbers",
+        "description": "Numbers typed in by hand (TikTok, Instagram, \u2026 or a correction).",
+        "operationId": "set_numbers_api_v1_insights_posts__entry_id__numbers_put",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NumbersIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/insights/posts/{entry_id}/diagnose": {
+      "post": {
+        "tags": ["insights"],
+        "summary": "Diagnose",
+        "description": "Why it did well or not: findings from the numbers, plus the AI's view if set up.",
+        "operationId": "diagnose_api_v1_insights_posts__entry_id__diagnose_post",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosisOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/insights/rules/{rule_id}": {
+      "put": {
+        "tags": ["insights"],
+        "summary": "Set Rule",
+        "description": "On: new picks that match get their score nudged. Dismissed: hidden.",
+        "operationId": "set_rule_api_v1_insights_rules__rule_id__put",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AIDiagnosisOut": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "ideas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ideas"
+          }
+        },
+        "type": "object",
+        "required": ["summary", "ideas"],
+        "title": "AIDiagnosisOut"
+      },
       "AIEditRequest": {
         "properties": {
           "instruction": {
@@ -5230,6 +5514,45 @@
         "required": ["id", "title"],
         "title": "ChannelOut"
       },
+      "ChannelStats": {
+        "properties": {
+          "subscribers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscribers"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "videos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Videos"
+          }
+        },
+        "type": "object",
+        "title": "ChannelStats"
+      },
       "ChannelVideoOut": {
         "properties": {
           "url": {
@@ -5918,6 +6241,54 @@
         ],
         "title": "CutOut",
         "description": "What the studio's live preview needs about the prepared cut."
+      },
+      "DiagnosisOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "findings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rules",
+            "default": []
+          },
+          "ai": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AIDiagnosisOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ai_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Error"
+          }
+        },
+        "type": "object",
+        "required": ["at", "findings"],
+        "title": "DiagnosisOut"
       },
       "Divider": {
         "properties": {
@@ -6681,6 +7052,96 @@
         "required": ["id", "name", "width", "height"],
         "title": "ImageOut"
       },
+      "InsightsOut": {
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "analytics": {
+            "type": "boolean",
+            "title": "Analytics"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChannelOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channel_stats": {
+            "$ref": "#/components/schemas/ChannelStats"
+          },
+          "refreshed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refreshed At"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "refresh_job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Job Id"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/PostOut"
+            },
+            "type": "array",
+            "title": "Posts"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOut"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "learning": {
+            "$ref": "#/components/schemas/Learning"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connected",
+          "analytics",
+          "channel",
+          "channel_stats",
+          "refreshed_at",
+          "warnings",
+          "refresh_job_id",
+          "totals",
+          "posts",
+          "rules",
+          "learning"
+        ],
+        "title": "InsightsOut"
+      },
       "JobCreate": {
         "properties": {
           "type": {
@@ -7212,6 +7673,61 @@
         },
         "type": "object",
         "title": "Layer"
+      },
+      "Learning": {
+        "properties": {
+          "posts_needed": {
+            "type": "integer",
+            "title": "Posts Needed"
+          },
+          "posts_usable": {
+            "type": "integer",
+            "title": "Posts Usable"
+          }
+        },
+        "type": "object",
+        "required": ["posts_needed", "posts_usable"],
+        "title": "Learning"
+      },
+      "LinkIn": {
+        "properties": {
+          "short_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Short Id"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Url"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform",
+            "default": "youtube"
+          },
+          "posted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posted At"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Timezone",
+            "default": "UTC"
+          }
+        },
+        "type": "object",
+        "required": ["short_id", "url"],
+        "title": "LinkIn"
       },
       "LiveChatOut": {
         "properties": {
@@ -7866,6 +8382,61 @@
         "type": "object",
         "title": "Music"
       },
+      "NumbersIn": {
+        "properties": {
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "likes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Likes"
+          },
+          "comments": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments"
+          },
+          "avg_view_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg View Pct"
+          }
+        },
+        "type": "object",
+        "title": "NumbersIn"
+      },
       "OptionOut": {
         "properties": {
           "id": {
@@ -8002,6 +8573,182 @@
         "type": "object",
         "required": ["id", "name", "example"],
         "title": "PlatformOut"
+      },
+      "PostOut": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "title": "Entry Id"
+          },
+          "short_id": {
+            "type": "string",
+            "title": "Short Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "platform": {
+            "type": "string",
+            "title": "Platform"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "posted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Posted At"
+          },
+          "length_s": {
+            "type": "number",
+            "title": "Length S"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views"
+          },
+          "likes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Likes"
+          },
+          "comments": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments"
+          },
+          "avg_view_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg View Pct"
+          },
+          "avg_view_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg View S"
+          },
+          "subscribers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscribers"
+          },
+          "views_per_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Views Per Day"
+          },
+          "numbers_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numbers At"
+          },
+          "numbers_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numbers By"
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiagnosisOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_id",
+          "short_id",
+          "title",
+          "format",
+          "platform",
+          "url",
+          "posted_at",
+          "length_s",
+          "views",
+          "likes",
+          "comments",
+          "avg_view_pct",
+          "avg_view_s",
+          "subscribers",
+          "views_per_day",
+          "numbers_at",
+          "numbers_by",
+          "diagnosis"
+        ],
+        "title": "PostOut"
       },
       "PreviewVideo": {
         "properties": {
@@ -8358,6 +9105,72 @@
         "type": "object",
         "required": ["action"],
         "title": "ReviewRequest"
+      },
+      "RuleIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["suggested", "on", "off", "dismissed"],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": ["status"],
+        "title": "RuleIn"
+      },
+      "RuleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "feature": {
+            "type": "string",
+            "title": "Feature"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "effect": {
+            "type": "number",
+            "title": "Effect"
+          },
+          "posts": {
+            "type": "integer",
+            "title": "Posts"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "ranking": {
+            "type": "boolean",
+            "title": "Ranking"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "feature",
+          "value",
+          "effect",
+          "posts",
+          "status",
+          "ranking",
+          "text",
+          "evidence"
+        ],
+        "title": "RuleOut"
       },
       "RunCreate": {
         "properties": {
@@ -10742,6 +11555,36 @@
         "title": "TimelineOut",
         "description": "Everything the timeline graph needs, already downsampled to `bins` points."
       },
+      "Totals": {
+        "properties": {
+          "posts": {
+            "type": "integer",
+            "title": "Posts"
+          },
+          "views": {
+            "type": "integer",
+            "title": "Views"
+          },
+          "likes": {
+            "type": "integer",
+            "title": "Likes"
+          },
+          "median_views": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Views"
+          }
+        },
+        "type": "object",
+        "required": ["posts", "views", "likes", "median_views"],
+        "title": "Totals"
+      },
       "TranscriptOut": {
         "properties": {
           "language": {
@@ -11205,6 +12048,11 @@
           "connected": {
             "type": "boolean",
             "title": "Connected"
+          },
+          "analytics": {
+            "type": "boolean",
+            "title": "Analytics",
+            "default": false
           },
           "channel": {
             "anyOf": [

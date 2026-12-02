@@ -88,6 +88,20 @@ export class ApiError extends Error {
   }
 }
 
+export const OLD_SERVER =
+  'The ClipForge server is running an older version than this page. Restart it to use this.'
+
+// An API path the server doesn't know falls through to the app's HTML page: say why
+// instead of failing on "Unexpected token '<'" (or waiting forever).
+api.use({
+  onResponse({ request, response }) {
+    const type = response.headers.get('content-type') ?? ''
+    if (new URL(request.url).pathname.startsWith('/api/') && type.startsWith('text/html'))
+      throw new ApiError(OLD_SERVER, 404)
+    return undefined
+  },
+})
+
 /** Unwrap an openapi-fetch result or throw a readable error. */
 export function unwrap<T>(r: { data?: T; error?: unknown; response: Response }): T {
   if (r.error !== undefined || r.data === undefined) {

@@ -1523,10 +1523,151 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/insights': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Insights */
+    get: operations['get_insights_api_v1_insights_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/insights/refresh': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Refresh Insights
+     * @description Fetch the numbers now (also happens by itself every few hours).
+     */
+    post: operations['refresh_insights_api_v1_insights_refresh_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/insights/posts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Link Post
+     * @description A Short posted by hand: add its link so it gets numbers.
+     */
+    post: operations['link_post_api_v1_insights_posts_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/insights/posts/{entry_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Unlink Post */
+    delete: operations['unlink_post_api_v1_insights_posts__entry_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/insights/posts/{entry_id}/numbers': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Set Numbers
+     * @description Numbers typed in by hand (TikTok, Instagram, … or a correction).
+     */
+    put: operations['set_numbers_api_v1_insights_posts__entry_id__numbers_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/insights/posts/{entry_id}/diagnose': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Diagnose
+     * @description Why it did well or not: findings from the numbers, plus the AI's view if set up.
+     */
+    post: operations['diagnose_api_v1_insights_posts__entry_id__diagnose_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/insights/rules/{rule_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Set Rule
+     * @description On: new picks that match get their score nudged. Dismissed: hidden.
+     */
+    put: operations['set_rule_api_v1_insights_rules__rule_id__put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    /** AIDiagnosisOut */
+    AIDiagnosisOut: {
+      /** Summary */
+      summary: string
+      /** Ideas */
+      ideas: string[]
+    }
     /** AIEditRequest */
     AIEditRequest: {
       /** Instruction */
@@ -2058,6 +2199,15 @@ export interface components {
        */
       handle?: string
     }
+    /** ChannelStats */
+    ChannelStats: {
+      /** Subscribers */
+      subscribers?: number | null
+      /** Views */
+      views?: number | null
+      /** Videos */
+      videos?: number | null
+    }
     /** ChannelVideoOut */
     ChannelVideoOut: {
       /** Url */
@@ -2338,6 +2488,24 @@ export interface components {
       words: [number, number, string, string][]
       /** Reaction */
       reaction: string | null
+    }
+    /** DiagnosisOut */
+    DiagnosisOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string
+      /** Findings */
+      findings: string[]
+      /**
+       * Rules
+       * @default []
+       */
+      rules?: string[]
+      ai?: components['schemas']['AIDiagnosisOut'] | null
+      /** Ai Error */
+      ai_error?: string | null
     }
     /** Divider */
     Divider: {
@@ -2716,6 +2884,27 @@ export interface components {
       /** Height */
       height: number | null
     }
+    /** InsightsOut */
+    InsightsOut: {
+      /** Connected */
+      connected: boolean
+      /** Analytics */
+      analytics: boolean
+      channel: components['schemas']['ChannelOut'] | null
+      channel_stats: components['schemas']['ChannelStats']
+      /** Refreshed At */
+      refreshed_at: string | null
+      /** Warnings */
+      warnings: string[]
+      /** Refresh Job Id */
+      refresh_job_id: string | null
+      totals: components['schemas']['Totals']
+      /** Posts */
+      posts: components['schemas']['PostOut'][]
+      /** Rules */
+      rules: components['schemas']['RuleOut'][]
+      learning: components['schemas']['Learning']
+    }
     /** JobCreate */
     JobCreate: {
       /**
@@ -2976,6 +3165,32 @@ export interface components {
        * @default 0.25
        */
       width?: number
+    }
+    /** Learning */
+    Learning: {
+      /** Posts Needed */
+      posts_needed: number
+      /** Posts Usable */
+      posts_usable: number
+    }
+    /** LinkIn */
+    LinkIn: {
+      /**
+       * Short Id
+       * Format: uuid
+       */
+      short_id: string
+      /** Url */
+      url: string
+      /** @default youtube */
+      platform?: components['schemas']['Platform']
+      /** Posted At */
+      posted_at?: string | null
+      /**
+       * Timezone
+       * @default UTC
+       */
+      timezone?: string
     }
     /** LiveChatOut */
     LiveChatOut: {
@@ -3291,6 +3506,17 @@ export interface components {
        */
       duck?: boolean
     }
+    /** NumbersIn */
+    NumbersIn: {
+      /** Views */
+      views?: number | null
+      /** Likes */
+      likes?: number | null
+      /** Comments */
+      comments?: number | null
+      /** Avg View Pct */
+      avg_view_pct?: number | null
+    }
     /** OptionOut */
     OptionOut: {
       /** Id */
@@ -3384,6 +3610,47 @@ export interface components {
       name: string
       /** Example */
       example: string
+    }
+    /** PostOut */
+    PostOut: {
+      /** Entry Id */
+      entry_id: string
+      /** Short Id */
+      short_id: string
+      /** Title */
+      title: string
+      /** Format */
+      format: string
+      /** Platform */
+      platform: string
+      /** Url */
+      url: string | null
+      /**
+       * Posted At
+       * Format: date-time
+       */
+      posted_at: string
+      /** Length S */
+      length_s: number
+      /** Views */
+      views: number | null
+      /** Likes */
+      likes: number | null
+      /** Comments */
+      comments: number | null
+      /** Avg View Pct */
+      avg_view_pct: number | null
+      /** Avg View S */
+      avg_view_s: number | null
+      /** Subscribers */
+      subscribers: number | null
+      /** Views Per Day */
+      views_per_day: number | null
+      /** Numbers At */
+      numbers_at: string | null
+      /** Numbers By */
+      numbers_by: string | null
+      diagnosis: components['schemas']['DiagnosisOut'] | null
     }
     /** PreviewVideo */
     PreviewVideo: {
@@ -3566,6 +3833,37 @@ export interface components {
       action: 'approve' | 'reject' | 'reopen'
       /** Reason */
       reason?: string | null
+    }
+    /** RuleIn */
+    RuleIn: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'suggested' | 'on' | 'off' | 'dismissed'
+    }
+    /** RuleOut */
+    RuleOut: {
+      /** Id */
+      id: string
+      /** Feature */
+      feature: string
+      /** Value */
+      value: string
+      /** Effect */
+      effect: number
+      /** Posts */
+      posts: number
+      /** Status */
+      status: string
+      /** Ranking */
+      ranking: boolean
+      /** Text */
+      text: string
+      /** Evidence */
+      evidence: {
+        [key: string]: unknown
+      }
     }
     /** RunCreate */
     RunCreate: {
@@ -4416,6 +4714,17 @@ export interface components {
       /** Warnings */
       warnings: string[]
     }
+    /** Totals */
+    Totals: {
+      /** Posts */
+      posts: number
+      /** Views */
+      views: number
+      /** Likes */
+      likes: number
+      /** Median Views */
+      median_views: number | null
+    }
     /** TranscriptOut */
     TranscriptOut: {
       /** Language */
@@ -4625,6 +4934,11 @@ export interface components {
       has_client_secret: boolean
       /** Connected */
       connected: boolean
+      /**
+       * Analytics
+       * @default false
+       */
+      analytics?: boolean
       channel: components['schemas']['ChannelOut'] | null
       /** Status */
       status: string
@@ -7597,6 +7911,211 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['JobOut']
+        }
+      }
+    }
+  }
+  get_insights_api_v1_insights_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InsightsOut']
+        }
+      }
+    }
+  }
+  refresh_insights_api_v1_insights_refresh_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['JobOut']
+        }
+      }
+    }
+  }
+  link_post_api_v1_insights_posts_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LinkIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InsightsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  unlink_post_api_v1_insights_posts__entry_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InsightsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  set_numbers_api_v1_insights_posts__entry_id__numbers_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NumbersIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InsightsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  diagnose_api_v1_insights_posts__entry_id__diagnose_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DiagnosisOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  set_rule_api_v1_insights_rules__rule_id__put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        rule_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RuleIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['InsightsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
         }
       }
     }

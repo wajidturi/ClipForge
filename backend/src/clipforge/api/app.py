@@ -19,6 +19,7 @@ from clipforge.api import (
     routes_autopilot,
     routes_creators,
     routes_formats,
+    routes_insights,
     routes_integrations,
     routes_jobs,
     routes_live,
@@ -103,16 +104,22 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
     def _autopilot_tick() -> None:
         from datetime import UTC, datetime
 
-        from clipforge.services import autopilot
+        from clipforge.services import autopilot, insights
 
         try:
             with get_sessionmaker()() as s:
                 autopilot.tick(s, datetime.now(UTC))
         except Exception as e:
             log.warning("autopilot.tick_failed", error=str(e)[:200])
+        try:
+            with get_sessionmaker()() as s:
+                insights.maybe_refresh(s, datetime.now(UTC))
+        except Exception as e:
+            log.warning("insights.refresh_check_failed", error=str(e)[:200])
 
     async def _autopilot_watch() -> None:
-        """Starts autopilot rounds when their time comes and finishes waiting ones."""
+        """Starts autopilot rounds when their time comes and finishes waiting ones; fetches
+        the posts' numbers every few hours (Insights)."""
         if settings.autopilot_tick_s <= 0:
             return
         while True:
@@ -178,6 +185,7 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
     api.include_router(routes_schedule.router)
     api.include_router(routes_integrations.router)
     api.include_router(routes_autopilot.router)
+    api.include_router(routes_insights.router)
 
     @api.websocket("/ws")
     async def ws(socket: WebSocket) -> None:

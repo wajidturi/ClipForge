@@ -1349,7 +1349,7 @@
     "howTitle": "How to get a Google client (about 5 minutes, once)",
     "how": {
       "project": "Open the Google Cloud console and create a project (any name, e.g. <b>ClipForge</b>).",
-      "api": "In <b>APIs & Services › Library</b>, find <b>YouTube Data API v3</b> and press <b>Enable</b>.",
+      "api": "In <b>APIs & Services › Library</b>, find <b>YouTube Data API v3</b> and press <b>Enable</b>. Do the same for <b>YouTube Analytics API</b> (watch time for Insights).",
       "consent": "In <b>Google Auth Platform</b> (OAuth consent screen), choose <b>External</b>, give the app a name and your email.",
       "publish": "Under <b>Audience</b>, press <b>Publish app</b> (In production). Otherwise Google ends the connection after 7 days. Google will warn that the app isn't verified: that's expected for your own app; choose <b>Advanced › Go to …</b> when you connect.",
       "client": "Under <b>Clients</b>, create a client of type <b>Desktop app</b>. (If you pick Web application instead, add <code>{{uri}}</code> as a redirect URI.)",
@@ -1362,7 +1362,8 @@
     "secretKept": "Saved (leave empty to keep it)",
     "saveClient": "Save client",
     "connect": "Connect YouTube",
-    "reconnect": "Connect again"
+    "reconnect": "Connect again",
+    "needAnalytics": "Connected before Insights asked for watch time. Enable YouTube Analytics API in your Google Cloud project, then press Connect again."
   },
   "autopilot": {
     "title": "Autopilot",
@@ -1408,5 +1409,82 @@
     "next": "Next run:",
     "last": "Last round ({{at}}):",
     "openRun": "Open the run"
+  },
+  "insights": {
+    "title": "Insights",
+    "subtitle": "How your posted Shorts did, why, and what to do more of.",
+    "loading": "Loading…",
+    "notConnected": "Connect your YouTube channel to fetch numbers by itself. You can still add posts and type their numbers in.",
+    "needAnalytics": "Watch time is missing: enable YouTube Analytics API in your Google Cloud project, then connect the channel again.",
+    "openSettings": "Settings › YouTube",
+    "subscribers": "Subscribers",
+    "channelViews": "Channel views",
+    "posts": "Posts tracked",
+    "postViews": "Views on them",
+    "median": "Typical views",
+    "refresh": "Fetch numbers",
+    "refreshing": "Fetching…",
+    "refreshedAt": "Updated {{at}} · again every 6 hours",
+    "rules": {
+      "title": "What works on your channel",
+      "help": "Patterns from your posts that did clearly better or worse than usual. Turn one on and new picks that match get their score nudged (at most ±20%). Tips are for you: they change nothing by themselves.",
+      "needMore": "Patterns show up once {{need}} posts are at least 2 days old and have numbers ({{have}} so far).",
+      "none": "No clear pattern yet: your posts do about the same.",
+      "watched": "Watched {{pct}}% on average",
+      "on": "On",
+      "turnOn": "Use in ranking",
+      "turnOff": "Turn off",
+      "tip": "Tip",
+      "dismiss": "Hide this"
+    },
+    "postsTitle": "Posts",
+    "noPosts": "No posts yet. Shorts sent from the Schedule show up here; add a link for ones you posted by hand.",
+    "col": {
+      "short": "Short",
+      "posted": "Posted",
+      "views": "Views",
+      "perDay": "Per day",
+      "watched": "Watched",
+      "likes": "Likes",
+      "comments": "Comments"
+    },
+    "typed": "typed in",
+    "openPost": "Open the post",
+    "unlink": "Stop tracking",
+    "unlinkConfirm": "Stop tracking this post here? Its numbers are forgotten; the post itself stays online.",
+    "close": "Close",
+    "numbers": {
+      "edit": "Type numbers",
+      "help": "For TikTok, Instagram and others, or to correct a number. YouTube numbers are fetched by themselves.",
+      "views": "Views",
+      "likes": "Likes",
+      "comments": "Comments",
+      "avg_view_pct": "Watched (%)",
+      "save": "Save numbers"
+    },
+    "diag": {
+      "why": "Why?",
+      "run": "Explain how this post did",
+      "needNumbers": "No numbers yet",
+      "working": "Looking at the numbers…",
+      "ai": "AI's view",
+      "ideas": "Ideas for the next Short",
+      "aiFailed": "The AI could not answer ({{err}}); the findings above are from the numbers.",
+      "at": "Checked {{at}}",
+      "again": "Check again"
+    },
+    "link": {
+      "open": "Add a posted link",
+      "help": "Posted a Short by hand? Pick it, paste the link and it is tracked like the ones ClipForge sent.",
+      "short": "Short",
+      "search": "Search your Shorts",
+      "pick": "Choose a Short",
+      "noShorts": "No approved Shorts found",
+      "platform": "Where",
+      "url": "Link to the post",
+      "when": "Posted at (empty = now)",
+      "save": "Add",
+      "done": "Post added"
+    }
   }
 }

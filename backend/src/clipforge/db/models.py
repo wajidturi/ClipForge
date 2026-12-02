@@ -363,6 +363,8 @@ class ScheduleEntry(IdMixin, TimestampMixin, Base):
     error: Mapped[str | None] = mapped_column(Text)
     confirmed_by: Mapped[uuid.UUID | None] = fk("users.id", nullable=True, ondelete="SET NULL")
     confirmed_at: Mapped[datetime | None]
+    # Phase 9d: why it did well or not ({"at", "findings": [...], "ai": str | None})
+    diagnosis: Mapped[dict[str, Any] | None]
 
 
 class AutopilotConfig(IdMixin, TimestampMixin, Base):
@@ -430,6 +432,24 @@ class PostMetric(IdMixin, TimestampMixin, Base):
     likes: Mapped[int | None] = mapped_column(BigInteger)
     comments: Mapped[int | None] = mapped_column(BigInteger)
     fetched_at: Mapped[datetime]
+    avg_view_s: Mapped[float | None] = mapped_column(Float)
+    shares: Mapped[int | None] = mapped_column(BigInteger)
+    subscribers: Mapped[int | None] = mapped_column(BigInteger)  # gained from this video
+    source: Mapped[str] = mapped_column(String(20), default="youtube", server_default="youtube")
+
+
+class LearnedRule(IdMixin, TimestampMixin, Base):
+    """What the channel's numbers say works (Phase 9d). Suggested first; only rules the
+    user turns on change the ranking of new picks."""
+
+    __tablename__ = "learned_rules"
+    __table_args__ = (UniqueConstraint("feature", "value", name="uq_learned_rules_feature_value"),)
+    feature: Mapped[str] = mapped_column(String(40))  # length / creator / hook / format / hour ...
+    value: Mapped[str] = mapped_column(String(120))
+    effect: Mapped[float] = mapped_column(Float)  # the group's typical views / the channel's
+    posts: Mapped[int] = mapped_column(Integer)
+    evidence: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    status: Mapped[str] = mapped_column(String(20), default="suggested")  # on / off / dismissed
 
 
 # --------------------------------------------------------------------- jobs & audit

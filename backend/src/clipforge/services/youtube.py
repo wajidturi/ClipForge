@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import re
 import secrets as pysecrets
 import threading
 import time
@@ -33,10 +34,13 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - an endpoint, n
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 API = "https://www.googleapis.com/youtube/v3"
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
+ANALYTICS_SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly"
 SCOPES = (
     "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube.readonly",  # the channel's name, later its stats
+    "https://www.googleapis.com/auth/youtube.readonly",  # the channel's name and counts
+    ANALYTICS_SCOPE,  # watch time per video (Insights)
 )
+ANALYTICS_URL = "https://youtubeanalytics.googleapis.com/v2/reports"
 CALLBACK_PATH = "/api/v1/integrations/youtube/callback"
 CHUNK = 8 * 1024 * 1024  # a multiple of 256 KiB, as the resumable protocol asks
 GAMING = "20"  # YouTube category id
@@ -77,6 +81,8 @@ def _google_error(r: httpx.Response) -> YouTubeError:
         "invalid_client": "Google doesn't know this client ID and secret; check them in Settings",
         "youtubeSignupRequired": "the Google account has no YouTube channel yet",
         "forbidden": "the account can't upload to this channel",
+        "insufficientPermissions": "ClipForge may not read this yet; connect the channel again",
+        "accessNotConfigured": "enable the API in your Google Cloud project (APIs & Services)",
     }
     text = hints.get(reason) or msg or f"YouTube answered {r.status_code}"
     return YouTubeError(text)
@@ -305,3 +311,111 @@ def watch_url(video_id: str) -> str:
 def expires_at(token: dict[str, Any]) -> str:
     secs = int(token.get("expires_in") or 3600)
     return (datetime.now(UTC) + timedelta(seconds=secs - 60)).isoformat()
+
+
+# ------------------------------------------------------------------ stats (Phase 9d)
+_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+
+
+def video_id(url: str) -> str | None:
+    """The video ID in a YouTube link (shorts/, watch?v=, youtu.be/), or None."""
+    url = url.strip()
+    if _ID.match(url):
+        return url
+    m = re.search(
+        r"(?:youtube\.com/(?:shorts/|watch\?(?:.*&)?v=|live/|embed/)|youtu\.be/)"
+        r"([A-Za-z0-9_-]{11})",
+        url,
+    )
+    return m.group(1) if m else None
+
+
+def _int(v: Any) -> int | None:
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def video_stats(access_token: str, ids: list[str]) -> dict[str, dict[str, Any]]:
+    """Public counts per video (50 IDs per request). Missing IDs were deleted or private."""
+    out: dict[str, dict[str, Any]] = {}
+    with client() as c:
+        for i in range(0, len(ids), 50):
+            r = c.get(
+                f"{API}/videos",
+                params={"part": "statistics,snippet", "id": ",".join(ids[i : i + 50])},
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            if r.status_code != 200:
+                raise _google_error(r)
+            for it in r.json().get("items") or []:
+                st = it.get("statistics") or {}
+                out[str(it.get("id"))] = {
+                    "views": _int(st.get("viewCount")),
+                    "likes": _int(st.get("likeCount")),
+                    "comments": _int(st.get("commentCount")),
+                    "published_at": (it.get("snippet") or {}).get("publishedAt"),
+                }
+    return out
+
+
+def channel_stats(access_token: str) -> dict[str, int | None]:
+    with client() as c:
+        r = c.get(
+            f"{API}/channels",
+            params={"part": "statistics", "mine": "true"},
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+    if r.status_code != 200:
+        raise _google_error(r)
+    items = r.json().get("items") or []
+    st = (items[0].get("statistics") if items else None) or {}
+    return {
+        "subscribers": _int(st.get("subscriberCount")),
+        "views": _int(st.get("viewCount")),
+        "videos": _int(st.get("videoCount")),
+    }
+
+
+ANALYTICS_METRICS = (
+    "views",
+    "averageViewDuration",
+    "averageViewPercentage",
+    "shares",
+    "subscribersGained",
+)
+
+
+def video_analytics(
+    access_token: str, ids: list[str], start: str, end: str
+) -> dict[str, dict[str, float | None]]:
+    """Watch time per video from YouTube Analytics (it lags a day or two)."""
+    out: dict[str, dict[str, float | None]] = {}
+    with client() as c:
+        for i in range(0, len(ids), 200):
+            r = c.get(
+                ANALYTICS_URL,
+                params={
+                    "ids": "channel==MINE",
+                    "startDate": start,
+                    "endDate": end,
+                    "metrics": ",".join(ANALYTICS_METRICS),
+                    "dimensions": "video",
+                    "filters": "video==" + ",".join(ids[i : i + 200]),
+                },
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            if r.status_code != 200:
+                raise _google_error(r)
+            body = r.json()
+            names = [str(h.get("name")) for h in body.get("columnHeaders") or []]
+            for row in body.get("rows") or []:
+                rec = dict(zip(names, row, strict=False))
+                out[str(rec.get("video"))] = {
+                    "avg_view_s": rec.get("averageViewDuration"),
+                    "avg_view_pct": rec.get("averageViewPercentage"),
+                    "shares": rec.get("shares"),
+                    "subscribers": rec.get("subscribersGained"),
+                }
+    return out

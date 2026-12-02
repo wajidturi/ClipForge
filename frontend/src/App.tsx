@@ -16,6 +16,7 @@ import { RunDetail } from './pages/RunDetail'
 import { Settings } from './pages/Settings'
 import { Studio } from './pages/Studio'
 import { Welcome } from './pages/Welcome'
+import { Insights } from './pages/Insights'
 import { Placeholder } from './pages/Placeholder'
 import { SourceDetail } from './pages/SourceDetail'
 import { Sources } from './pages/Sources'
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="live" element={<Live />} />
             <Route path="brand" element={<Brand />} />
             <Route path="schedule" element={<Schedule />} />
+            <Route path="insights" element={<Insights />} />
             {NAV.filter((n) => n.phase).map((n) => (
               <Route
                 key={n.to}
