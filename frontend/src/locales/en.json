@@ -414,6 +414,15 @@
       "render": "Render with {{n}} caption fixes",
       "active": "{{n}} fixes in the current video"
     },
+    "translate": {
+      "title": "Translate captions",
+      "language": "Language",
+      "go": "Translate",
+      "waiting": "Waiting",
+      "original": "Back to the spoken words",
+      "help": "Runs offline on this PC. The translation replaces the caption fixes below as a draft: check it, fix any word, then render to keep it.",
+      "download": "The first translation downloads the model once (~490 MB)."
+    },
     "ai": {
       "instruction": "What should change?",
       "placeholder": "Describe the change, e.g. “make the hook punchier and start 2 seconds later”. Ctrl+Enter to send.",

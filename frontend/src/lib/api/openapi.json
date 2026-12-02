@@ -3295,6 +3295,97 @@
           }
         }
       }
+    },
+    "/api/v1/shorts/{short_id}/translate": {
+      "get": {
+        "tags": ["translate"],
+        "summary": "Translate Info",
+        "operationId": "translate_info_api_v1_shorts__short_id__translate_get",
+        "parameters": [
+          {
+            "name": "short_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Short Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslateInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["translate"],
+        "summary": "Translate Short",
+        "description": "Start a translation job; its result holds `overrides` for the Caption words tab.",
+        "operationId": "translate_short_api_v1_shorts__short_id__translate_post",
+        "parameters": [
+          {
+            "name": "short_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Short Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5694,6 +5785,21 @@
         "type": "object",
         "required": ["type", "caps", "description"],
         "title": "JobTypeOut"
+      },
+      "LanguageOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": ["code", "name"],
+        "title": "LanguageOut"
       },
       "Layer": {
         "properties": {
@@ -9269,6 +9375,39 @@
         "type": "object",
         "required": ["language", "language_prob", "model", "device", "word_count", "segments"],
         "title": "TranscriptOut"
+      },
+      "TranslateIn": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "required": ["target"],
+        "title": "TranslateIn"
+      },
+      "TranslateInfo": {
+        "properties": {
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageOut"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "model_ready": {
+            "type": "boolean",
+            "title": "Model Ready"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": ["languages", "model_ready", "source"],
+        "title": "TranslateInfo"
       },
       "ValidationError": {
         "properties": {

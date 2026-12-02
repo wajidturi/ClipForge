@@ -16,6 +16,7 @@ import {
   useShortWords,
 } from '@/lib/shorts'
 import { cn, formatClock } from '@/lib/utils'
+import { TranslateCaptions } from './TranslateCaptions'
 
 const input = 'h-9 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm'
 
@@ -332,6 +333,7 @@ export function CaptionsTab({ short }: { short: ShortDetail }) {
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted">{t('studio.captions.help')}</p>
+      <TranslateCaptions shortId={short.id} onResult={setDraft} hasFixes={fixes > 0} />
       <div className="max-h-[26rem] overflow-y-auto rounded-lg border border-border p-3 leading-8">
         {words.isLoading && <span className="text-muted">…</span>}
         {words.data?.words.map((w) => (

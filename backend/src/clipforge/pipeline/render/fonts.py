@@ -87,3 +87,81 @@ def ass_family(font_id: str) -> tuple[str, bool]:
     if sys.platform != "win32":
         return "DejaVu Sans", True
     return f.family, f.bold
+
+
+# ------------------------------------------------------------------ other scripts
+# Caption fonts are Latin (and Cyrillic). A word in another script (a translation, or a
+# caption fix typed in Urdu) is drawn in a font that has it, the rest stay as styled.
+# (first code point, last, family, bold) - Windows families, Noto on Linux.
+SCRIPTS: tuple[tuple[int, int, str, str], ...] = (
+    (0x0590, 0x05FF, "Segoe UI", "Noto Sans Hebrew"),
+    (0x0600, 0x06FF, "Segoe UI", "Noto Sans Arabic"),
+    (0x0750, 0x077F, "Segoe UI", "Noto Sans Arabic"),
+    (0x08A0, 0x08FF, "Segoe UI", "Noto Sans Arabic"),
+    (0xFB50, 0xFDFF, "Segoe UI", "Noto Sans Arabic"),
+    (0xFE70, 0xFEFF, "Segoe UI", "Noto Sans Arabic"),
+    (0x0900, 0x0DFF, "Nirmala UI", "Noto Sans Devanagari"),
+    (0x0E00, 0x0E7F, "Leelawadee UI", "Noto Sans Thai"),
+    (0x1100, 0x11FF, "Malgun Gothic", "Noto Sans CJK KR"),
+    (0x3130, 0x318F, "Malgun Gothic", "Noto Sans CJK KR"),
+    (0xAC00, 0xD7AF, "Malgun Gothic", "Noto Sans CJK KR"),
+    (0x3040, 0x30FF, "Yu Gothic", "Noto Sans CJK JP"),
+    (0x3000, 0x303F, "Microsoft YaHei", "Noto Sans CJK SC"),
+    (0x3400, 0x4DBF, "Microsoft YaHei", "Noto Sans CJK SC"),
+    (0x4E00, 0x9FFF, "Microsoft YaHei", "Noto Sans CJK SC"),
+    (0xF900, 0xFAFF, "Microsoft YaHei", "Noto Sans CJK SC"),
+    (0xFF00, 0xFFEF, "Microsoft YaHei", "Noto Sans CJK SC"),
+)
+
+
+@lru_cache
+def _cmap(font_id: str) -> frozenset[int] | None:
+    path = font_path(font_id)
+    if path is None:
+        return None
+    try:
+        from fontTools.ttLib import TTFont
+
+        with TTFont(path, fontNumber=0, lazy=True) as t:
+            return frozenset(t.getBestCmap() or {})
+    except Exception:
+        return None
+
+
+def script_family(font_id: str, text: str) -> str | None:
+    """The family to draw `text` with when the caption font lacks its letters, else None.
+    Japanese kana anywhere in the word picks the Japanese font for its kanji too."""
+    have = _cmap(font_id)
+    missing = [ord(c) for c in text if c.isalpha() and (have is None or ord(c) not in have)]
+    if not missing:
+        return None
+    win = sys.platform == "win32"
+    if any(0x3040 <= o <= 0x30FF for o in missing):
+        return "Yu Gothic" if win else "Noto Sans CJK JP"
+    for o in missing:
+        for lo, hi, w, other in SCRIPTS:
+            if lo <= o <= hi:
+                return w if win else other
+    return None
+
+
+RTL_RANGES = ((0x0590, 0x08FF), (0xFB1D, 0xFDFF), (0xFE70, 0xFEFF))
+
+
+def is_rtl(text: str) -> bool:
+    """Mostly Hebrew / Arabic-script letters (Urdu, Persian...)."""
+    letters = [ord(c) for c in text if c.isalpha()]
+    rtl = sum(1 for o in letters if any(lo <= o <= hi for lo, hi in RTL_RANGES))
+    return bool(letters) and rtl * 2 > len(letters)
+
+
+def no_space(text: str) -> bool:
+    """Chinese, Japanese and Thai words sit next to each other without a space."""
+    letters = [ord(c) for c in text if c.isalpha()]
+    odd = sum(
+        1
+        for o in letters
+        if 0x0E00 <= o <= 0x0E7F or 0x3040 <= o <= 0x30FF or 0x3400 <= o <= 0x9FFF
+        or 0xF900 <= o <= 0xFAFF
+    )  # fmt: skip
+    return bool(letters) and odd * 2 > len(letters)

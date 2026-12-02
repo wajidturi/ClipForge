@@ -57,3 +57,14 @@ def test_real_face_model_loads_and_runs() -> None:
         assert faces.expression(blank, 0) is None  # no face in a grey frame
     finally:
         faces.close()
+
+
+def test_real_translation_to_urdu_and_chinese() -> None:
+    """M2M100 (~490 MB, downloaded once): a sentence comes out in the right script."""
+    from clipforge.pipeline import translate as tl
+    from clipforge.pipeline.render import fonts
+
+    model = tl.translator(tl.ensure_model(MODELS))
+    ur, zh = model.translate([SENTENCE], "en", "ur") + model.translate([SENTENCE], "en", "zh")
+    assert fonts.is_rtl(ur) and len(ur.split()) >= 5, ur
+    assert fonts.no_space(zh) and len(zh) >= 6, zh

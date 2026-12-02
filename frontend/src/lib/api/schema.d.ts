@@ -1245,6 +1245,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/shorts/{short_id}/translate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Translate Info */
+    get: operations['translate_info_api_v1_shorts__short_id__translate_get']
+    put?: never
+    /**
+     * Translate Short
+     * @description Start a translation job; its result holds `overrides` for the Caption words tab.
+     */
+    post: operations['translate_short_api_v1_shorts__short_id__translate_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -2320,6 +2341,13 @@ export interface components {
       caps: string[]
       /** Description */
       description: string
+    }
+    /** LanguageOut */
+    LanguageOut: {
+      /** Code */
+      code: string
+      /** Name */
+      name: string
     }
     /** Layer */
     Layer: {
@@ -3808,6 +3836,20 @@ export interface components {
       word_count: number
       /** Segments */
       segments: components['schemas']['SegmentOut'][]
+    }
+    /** TranslateIn */
+    TranslateIn: {
+      /** Target */
+      target: string
+    }
+    /** TranslateInfo */
+    TranslateInfo: {
+      /** Languages */
+      languages: components['schemas']['LanguageOut'][]
+      /** Model Ready */
+      model_ready: boolean
+      /** Source */
+      source: string
     }
     /** ValidationError */
     ValidationError: {
@@ -6384,6 +6426,72 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  translate_info_api_v1_shorts__short_id__translate_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        short_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TranslateInfo']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  translate_short_api_v1_shorts__short_id__translate_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        short_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TranslateIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['JobOut']
+        }
       }
       /** @description Validation Error */
       422: {

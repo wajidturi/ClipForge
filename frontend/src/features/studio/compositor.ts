@@ -35,6 +35,7 @@ import {
   visualTimes,
 } from './audio'
 import { drawBrand } from './brand'
+import { SCRIPT_FALLBACK, isRtl, noSpace } from './scripts'
 import { trackTargets, xAt, zoomAt, type Key } from './track'
 
 export type Model = {
@@ -185,11 +186,11 @@ function drawCaptions(
   const grow = c.grow ?? 1
   let enter = entrance(c.animation, t - g.start)
   const colourOf = (w: Word) => (kw.has(norm(w.text)) ? c.keyword : c.color)
-  let parts: { text: string; color: string; scale: number }[]
+  let parts: { text: string; color: string; scale: number; raw: string }[]
   if (c.mode === 'single') {
     const i = g.words.findIndex((w, k) => t >= w.start && t < (g.words[k + 1]?.start ?? g.end))
     const w = g.words[Math.max(0, i)]!
-    parts = [{ text: word(w), color: colourOf(w), scale: 1 }]
+    parts = [{ text: word(w), color: colourOf(w), scale: 1, raw: w.text }]
     enter = { scale: 1.18 - 0.18 * clip((t - w.start) / 0.09), alpha: 1, rise: 0 }
   } else {
     parts = g.words.map((w, i) => {
@@ -203,23 +204,30 @@ function drawCaptions(
       }
       if (c.mode === 'karaoke' && t >= w.start)
         color = kw.has(norm(w.text)) ? c.keyword : c.highlight
-      return { text: word(w), color, scale }
+      return { text: word(w), color, scale, raw: w.text }
     })
   }
   ctx.save()
-  ctx.font = `${captionPx(c.font, c.size)}px "${family(c.font)}"`
+  ctx.font = `${captionPx(c.font, c.size)}px "${family(c.font)}", ${SCRIPT_FALLBACK}`
   ctx.letterSpacing = `${c.spacing ?? 0}px`
   ctx.textBaseline = 'middle'
   const space = ctx.measureText(' ').width
   const widths = parts.map((p) => ctx.measureText(p.text).width * p.scale)
+  // the space before each word: none between Chinese / Japanese / Thai words
+  const gap = parts.map((p, i) =>
+    i > 0 && noSpace(parts[i - 1]!.raw) && noSpace(p.raw) ? 0 : space,
+  )
+  // Urdu, Arabic, Hebrew: the first word is on the right (libass's bidi)
+  const rtl = isRtl(parts.map((p) => p.raw).join(' '))
+  const lineW = (idx: number[]) => idx.reduce((a, i, k) => a + widths[i]! + (k ? gap[i]! : 0), 0)
   // wrap like libass (80 px side margins): two balanced lines when too wide
-  const total = widths.reduce((a, b) => a + b, 0) + space * (parts.length - 1)
+  const total = lineW([...parts.keys()])
   const lines: number[][] = []
   if (total > W - 160 && parts.length > 1) {
     let acc = 0
     let cut = parts.length - 1
     for (let i = 0; i < parts.length; i++) {
-      acc += widths[i]! + space
+      acc += widths[i]! + gap[i]!
       if (acc >= total / 2) {
         cut = Math.max(1, i + 1)
         break
@@ -235,18 +243,19 @@ function drawCaptions(
   // one word at (x, y), scaled about its own left-middle like \fscx/\fscy
   const each = (fn: (p: (typeof parts)[number], x: number, y: number) => void) =>
     lines.forEach((idx, li) => {
-      const lw = idx.reduce((a, i) => a + widths[i]!, 0) + space * (idx.length - 1)
+      const lw = lineW(idx)
       const y = (li - (lines.length - 1)) * lh
       let x = -lw / 2
-      for (const i of idx) {
+      idx.forEach((i, k) => {
         const p = parts[i]!
+        if (k) x += gap[i]!
         ctx.save()
-        ctx.translate(x, y)
+        ctx.translate(rtl ? -x - widths[i]! : x, y)
         ctx.scale(p.scale, p.scale)
         fn(p, 0, 0)
         ctx.restore()
-        x += widths[i]! + space
-      }
+        x += widths[i]!
+      })
     })
   const outlined = !c.box && c.outline > 0
   const stroke = (color: string) => (p: (typeof parts)[number], x: number, y: number) => {
@@ -259,7 +268,7 @@ function drawCaptions(
   if (c.box) {
     ctx.fillStyle = c.box
     lines.forEach((idx, li) => {
-      const lw = idx.reduce((a, i) => a + widths[i]!, 0) + space * (idx.length - 1)
+      const lw = lineW(idx)
       const y = (li - (lines.length - 1)) * lh
       ctx.fillRect(
         -lw / 2 - c.outline,

@@ -46,6 +46,7 @@ from clipforge.jobs.registry import JobContext, job_handler
 from clipforge.jobs.worker import EXIT_JOB_KILLED, Worker
 
 SLEEPER = [sys.executable, "-c", "import time; time.sleep(120)"]
+READY_SLEEPER = [sys.executable, "-c", "import time; print('up', flush=True); time.sleep(120)"]
 STATE: dict[str, Any] = {}
 
 
@@ -346,7 +347,10 @@ def test_job_programs_are_found_even_when_the_clock_is_off() -> None:
     the job started tell them apart instead."""
     from clipforge.jobs import procs
 
-    old = subprocess.Popen(SLEEPER)
+    # wait until `old` really runs: on Windows a venv python is a launcher whose own
+    # child (the real python) may not exist yet, and would then look like the job's
+    old = subprocess.Popen(READY_SLEEPER, stdout=subprocess.PIPE, text=True)
+    assert old.stdout is not None and old.stdout.readline().strip() == "up"
     before = procs.child_pids()
     new = subprocess.Popen(SLEEPER)
     try:

@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from clipforge.pipeline.render.edl import CaptionWord
-from clipforge.pipeline.render.fonts import ass_family
+from clipforge.pipeline.render.fonts import ass_family, is_rtl, no_space, script_family
 
 W, H = 1080, 1920
 
@@ -452,9 +452,25 @@ def group_words(words: list[CaptionWord], size: int, *, max_gap: float = 0.6) ->
     return out
 
 
-def _word_text(w: CaptionWord, style: Style) -> str:
+def _word_text(w: CaptionWord, style: Style, family: str = "", bold: bool = False) -> str:
+    """The word as shown. A word in a script the caption font lacks (Urdu, Chinese...)
+    switches to a font that has it, then back to the caption font (`family`)."""
     t = _clean(w.text)
-    return t.upper() if style.upper else t
+    t = t.upper() if style.upper else t
+    if family and (other := script_family(style.font_id, t)):
+        return f"{{\\fn{other}\\b1}}{t}{{\\fn{family}\\b{1 if bold else 0}}}"
+    return t
+
+
+def _join(parts: list[str], words: tuple[CaptionWord, ...]) -> str:
+    """Words joined by spaces, except between Chinese / Japanese / Thai words. A line of
+    Arabic-script or Hebrew words keeps this (spoken) order: libass lays it out right to
+    left."""
+    out = parts[0] if parts else ""
+    for i in range(1, len(parts)):
+        tight = no_space(words[i - 1].text) and no_space(words[i].text)
+        out += ("" if tight else " ") + parts[i]
+    return out
 
 
 def _colored(text: str, color: str, back: str) -> str:
@@ -543,6 +559,14 @@ def build_ass(
         f"{-1 if bold else 0},0,0,0,100,100,{st.spacing:g},0,{3 if box else 1},"
         f"{st.outline:g},{st.shadow:g},2,80,80,{margin_v},1"
     )
+    groups = group_words(words, st.group)
+    # Urdu / Arabic / Hebrew lines: the same style with Encoding -1, which makes libass
+    # pick the line's base direction, so the first spoken word is on the right (with the
+    # default left-to-right base the words stay in reading order left to right)
+    rtl = [is_rtl(" ".join(w.text for w in g.words)) for g in groups]
+    rtl_style = [cap_style.replace("Style: Cap,", "Style: CapR,").rsplit(",", 1)[0] + ",-1"]
+    if not any(rtl):
+        rtl_style = []
     hfam, _ = ass_family("arial_black")
     hook_style = (
         f"Style: Hook,{hfam},76,{ass_color('#111111')},"
@@ -562,6 +586,7 @@ def build_ass(
         "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
         "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         cap_style,
+        *rtl_style,
         hook_style,
         "",
         "[Events]",
@@ -580,40 +605,44 @@ def build_ass(
     blur = f"{{\\blur{st.glow:g}}}" if st.glow > 0 else ""
     big = f"{{\\fscx{round(st.grow * 100)}\\fscy{round(st.grow * 100)}}}"
     normal = "{\\fscx100\\fscy100}"
-    for g in group_words(words, st.group):
+    for g, right_to_left in zip(groups, rtl, strict=True):
+        cap = "CapR" if right_to_left else "Cap"
         if st.mode == "single":
             for i, w in enumerate(g.words):
                 end = g.words[i + 1].start if i + 1 < len(g.words) else g.end
-                text = _word_text(w, st)
+                text = _word_text(w, st, family, bold)
                 if c := colour_of(w):
                     text = _colored(text, c, st.color)
                 one = "{\\fscx118\\fscy118\\t(0,90,\\fscx100\\fscy100)}"
-                lines.append(f"Dialogue: 0,{_ts(w.start)},{_ts(end)},Cap,,0,0,0,,{blur}{one}{text}")
+                lines.append(
+                    f"Dialogue: 0,{_ts(w.start)},{_ts(end)},{cap},,0,0,0,,{blur}{one}{text}"
+                )
         elif st.mode == "karaoke":
             parts = []
             for i, w in enumerate(g.words):
                 nxt = g.words[i + 1].start if i + 1 < len(g.words) else w.end
                 cs = max(1, round((nxt - w.start) * 100))
-                text = _word_text(w, st)
+                text = _word_text(w, st, family, bold)
                 fill = colour_of(w) or st.highlight
                 parts.append(f"{{\\kf{cs}\\1c{ass_color(fill)}\\2c{ass_color(st.color)}}}{text}")
             lines.append(
-                f"Dialogue: 0,{_ts(g.start)},{_ts(g.end)},Cap,,0,0,0,,{blur}{pop}" + " ".join(parts)
+                f"Dialogue: 0,{_ts(g.start)},{_ts(g.end)},{cap},,0,0,0,,{blur}{pop}"
+                + _join(parts, g.words)
             )
         elif st.mode == "plain":
             shown = []
             for w in g.words:
-                t = _word_text(w, st)
+                t = _word_text(w, st, family, bold)
                 shown.append(_colored(t, c, st.color) if (c := colour_of(w)) else t)
-            text = " ".join(shown)
-            lines.append(f"Dialogue: 0,{_ts(g.start)},{_ts(g.end)},Cap,,0,0,0,,{blur}{pop}{text}")
+            text = _join(shown, g.words)
+            lines.append(f"Dialogue: 0,{_ts(g.start)},{_ts(g.end)},{cap},,0,0,0,,{blur}{pop}{text}")
         else:  # highlight
             for i, cur in enumerate(g.words):
                 a = g.start if i == 0 else cur.start
                 b = g.words[i + 1].start if i + 1 < len(g.words) else g.end
                 parts = []
                 for w in g.words:
-                    t = _word_text(w, st)
+                    t = _word_text(w, st, family, bold)
                     if w is cur and st.grow != 1:
                         parts.append(big + _colored(t, st.highlight, st.color) + normal)
                     elif w is cur:
@@ -624,7 +653,8 @@ def build_ass(
                         parts.append(t)
                 lead = pop if i == 0 else ""
                 lines.append(
-                    f"Dialogue: 0,{_ts(a)},{_ts(b)},Cap,,0,0,0,,{blur}{lead}" + " ".join(parts)
+                    f"Dialogue: 0,{_ts(a)},{_ts(b)},{cap},,0,0,0,,{blur}{lead}"
+                    + _join(parts, g.words)
                 )
     return "\n".join(lines) + "\n"
 
@@ -636,7 +666,7 @@ def coverage(words: list[CaptionWord], ass_text: str) -> float:
     events = " ".join(
         re.sub(r"\{[^}]*\}", "", line.split(",", 9)[-1]).upper()
         for line in ass_text.splitlines()
-        if line.startswith("Dialogue:") and ",Cap," in line
+        if line.startswith("Dialogue:") and (",Cap," in line or ",CapR," in line)
     )
     found = sum(
         1 for w in words if _norm(w.text) and _norm(w.text) in re.sub(r"[^\w' ]", " ", events)

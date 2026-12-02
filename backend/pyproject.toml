@@ -19,6 +19,7 @@ dependencies = [
     # Phase 3: transcription + signals
     "numpy>=2.0",
     "faster-whisper==1.2.1",
+    "sentencepiece==0.2.1",  # tokenizer of the offline translation model (M2M100)
     "av==18.1.0",  # av 19 drops metadata_errors, which faster-whisper 1.2.1 still passes
     # mediapipe needs the contrib build; it is a superset of opencv-python, which is
     # blocked below so the two never overwrite the same `cv2` folder.
@@ -100,6 +101,7 @@ module = [
     "psutil.*",
     "yt_dlp.*",
     "ctranslate2.*",
+    "sentencepiece.*",
     "faster_whisper.*",
     "mediapipe.*",
     "scenedetect.*",
