@@ -1266,6 +1266,95 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/schedule': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Schedule */
+    get: operations['get_schedule_api_v1_schedule_get']
+    put?: never
+    /** Create Entry */
+    post: operations['create_entry_api_v1_schedule_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/schedule/{entry_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch Entry */
+    patch: operations['patch_entry_api_v1_schedule__entry_id__patch']
+    trace?: never
+  }
+  '/api/v1/schedule/{entry_id}/cancel': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Cancel Entry */
+    post: operations['cancel_entry_api_v1_schedule__entry_id__cancel_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/schedule/auto-plan': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Auto Plan
+     * @description Free times for many Shorts. `dry_run` (the default) only shows them.
+     */
+    post: operations['auto_plan_api_v1_schedule_auto_plan_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/schedule.csv': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Schedule Csv */
+    get: operations['schedule_csv_api_v1_schedule_csv_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1408,6 +1497,54 @@ export interface components {
       reaction_moods: {
         [key: string]: string
       }
+    }
+    /** AutoPlanIn */
+    AutoPlanIn: {
+      /** Short Ids */
+      short_ids?: string[] | null
+      /**
+       * Start
+       * Format: date
+       */
+      start: string
+      /**
+       * Per Day
+       * @default 2
+       */
+      per_day?: number
+      /**
+       * First
+       * Format: time
+       * @default 12:00:00
+       */
+      first?: string
+      /**
+       * Last
+       * Format: time
+       * @default 20:00:00
+       */
+      last?: string
+      /**
+       * Timezone
+       * @default UTC
+       */
+      timezone?: string
+      /** Weekdays */
+      weekdays?: number[]
+      /** @default youtube */
+      platform?: components['schemas']['Platform']
+      /**
+       * Dry Run
+       * @default true
+       */
+      dry_run?: boolean
+    }
+    /** AutoPlanOut */
+    AutoPlanOut: {
+      /** Slots */
+      slots: components['schemas']['PlannedSlot'][]
+      /** Created */
+      created?: components['schemas']['EntryOut'][]
     }
     /** BedOut */
     BedOut: {
@@ -2119,6 +2256,71 @@ export interface components {
        */
       dim?: number
     }
+    /** EntryCreate */
+    EntryCreate: {
+      /**
+       * Short Id
+       * Format: uuid
+       */
+      short_id: string
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string
+      /**
+       * Timezone
+       * @default UTC
+       */
+      timezone?: string
+      /** @default youtube */
+      platform?: components['schemas']['Platform']
+      /** Caption */
+      caption?: string | null
+    }
+    /** EntryOut */
+    EntryOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /**
+       * Short Id
+       * Format: uuid
+       */
+      short_id: string
+      /**
+       * Short Version Id
+       * Format: uuid
+       */
+      short_version_id: string
+      platform: components['schemas']['Platform']
+      /**
+       * Scheduled At Utc
+       * Format: date-time
+       */
+      scheduled_at_utc: string
+      /** Timezone */
+      timezone: string
+      /** Caption Text */
+      caption_text: string | null
+      status: components['schemas']['ScheduleStatus']
+      /** External Url */
+      external_url: string | null
+      /** Error */
+      error: string | null
+      short?: components['schemas']['ShortOut'] | null
+    }
+    /** EntryPatch */
+    EntryPatch: {
+      /** At */
+      at?: string | null
+      /** Timezone */
+      timezone?: string | null
+      /** Caption */
+      caption?: string | null
+    }
     /** FontOut */
     FontOut: {
       /** Id */
@@ -2826,6 +3028,19 @@ export interface components {
        */
       label?: string
     }
+    /** PlannedSlot */
+    PlannedSlot: {
+      /**
+       * Short Id
+       * Format: uuid
+       */
+      short_id: string
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string
+    }
     /**
      * Platform
      * @enum {string}
@@ -3255,6 +3470,18 @@ export interface components {
        * @default
        */
       format_key?: string
+    }
+    /**
+     * ScheduleStatus
+     * @enum {string}
+     */
+    ScheduleStatus: 'planned' | 'approved' | 'sending' | 'sent' | 'failed' | 'cancelled'
+    /** ScheduleView */
+    ScheduleView: {
+      /** Entries */
+      entries: components['schemas']['EntryOut'][]
+      /** Unscheduled */
+      unscheduled: components['schemas']['ShortOut'][]
     }
     /** SegmentOut */
     SegmentOut: {
@@ -6492,6 +6719,204 @@ export interface operations {
         content: {
           'application/json': components['schemas']['JobOut']
         }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_schedule_api_v1_schedule_get: {
+    parameters: {
+      query: {
+        /** @description ISO time with a UTC offset */
+        start: string
+        /** @description ISO time with a UTC offset */
+        end: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ScheduleView']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_entry_api_v1_schedule_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EntryCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EntryOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  patch_entry_api_v1_schedule__entry_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EntryPatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EntryOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  cancel_entry_api_v1_schedule__entry_id__cancel_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EntryOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  auto_plan_api_v1_schedule_auto_plan_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AutoPlanIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AutoPlanOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  schedule_csv_api_v1_schedule_csv_get: {
+    parameters: {
+      query: {
+        /** @description ISO time with a UTC offset */
+        start: string
+        /** @description ISO time with a UTC offset */
+        end: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Validation Error */
       422: {

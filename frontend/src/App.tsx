@@ -11,6 +11,7 @@ import { Dashboard } from './pages/Dashboard'
 import { Jobs } from './pages/Jobs'
 import { Library } from './pages/Library'
 import { Review } from './pages/Review'
+import { Schedule } from './pages/Schedule'
 import { RunDetail } from './pages/RunDetail'
 import { Settings } from './pages/Settings'
 import { Studio } from './pages/Studio'
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="creators" element={<Creators />} />
             <Route path="live" element={<Live />} />
             <Route path="brand" element={<Brand />} />
+            <Route path="schedule" element={<Schedule />} />
             {NAV.filter((n) => n.phase).map((n) => (
               <Route
                 key={n.to}

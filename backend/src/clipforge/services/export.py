@@ -177,4 +177,4 @@ def export_many(db: Session, shorts: list[Short], dest_dir: Path, name: str) -> 
     return path
 
 
-EXPORTABLE = (ShortStatus.review, ShortStatus.approved)
+EXPORTABLE = (ShortStatus.review, ShortStatus.approved, ShortStatus.scheduled)

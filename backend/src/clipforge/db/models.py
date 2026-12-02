@@ -345,6 +345,8 @@ class EditRequest(IdMixin, TimestampMixin, Base):
 # --------------------------------------------------------------------- scheduling & publishing
 class ScheduleEntry(IdMixin, TimestampMixin, Base):
     __tablename__ = "schedule_entries"
+    short_id: Mapped[uuid.UUID] = fk("shorts.id")
+    # the version that was current when the entry was planned (sending uses the current one)
     short_version_id: Mapped[uuid.UUID] = fk("short_versions.id")
     integration_id: Mapped[uuid.UUID | None] = fk(
         "integrations.id", nullable=True, ondelete="SET NULL"

@@ -3386,6 +3386,278 @@
           }
         }
       }
+    },
+    "/api/v1/schedule": {
+      "get": {
+        "tags": ["schedule"],
+        "summary": "Get Schedule",
+        "operationId": "get_schedule_api_v1_schedule_get",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO time with a UTC offset",
+              "title": "Start"
+            },
+            "description": "ISO time with a UTC offset"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO time with a UTC offset",
+              "title": "End"
+            },
+            "description": "ISO time with a UTC offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["schedule"],
+        "summary": "Create Entry",
+        "operationId": "create_entry_api_v1_schedule_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/schedule/{entry_id}": {
+      "patch": {
+        "tags": ["schedule"],
+        "summary": "Patch Entry",
+        "operationId": "patch_entry_api_v1_schedule__entry_id__patch",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/schedule/{entry_id}/cancel": {
+      "post": {
+        "tags": ["schedule"],
+        "summary": "Cancel Entry",
+        "operationId": "cancel_entry_api_v1_schedule__entry_id__cancel_post",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/schedule/auto-plan": {
+      "post": {
+        "tags": ["schedule"],
+        "summary": "Auto Plan",
+        "description": "Free times for many Shorts. `dry_run` (the default) only shows them.",
+        "operationId": "auto_plan_api_v1_schedule_auto_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoPlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoPlanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/schedule.csv": {
+      "get": {
+        "tags": ["schedule"],
+        "summary": "Schedule Csv",
+        "operationId": "schedule_csv_api_v1_schedule_csv_get",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO time with a UTC offset",
+              "title": "Start"
+            },
+            "description": "ISO time with a UTC offset"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO time with a UTC offset",
+              "title": "End"
+            },
+            "description": "ISO time with a UTC offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3768,6 +4040,94 @@
         "type": "object",
         "required": ["moods", "sfx", "beds", "visuals", "reaction_moods"],
         "title": "AudioCatalog"
+      },
+      "AutoPlanIn": {
+        "properties": {
+          "short_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Ids"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "per_day": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Per Day",
+            "default": 2
+          },
+          "first": {
+            "type": "string",
+            "format": "time",
+            "title": "First",
+            "default": "12:00:00"
+          },
+          "last": {
+            "type": "string",
+            "format": "time",
+            "title": "Last",
+            "default": "20:00:00"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "default": "UTC"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Weekdays"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform",
+            "default": "youtube"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": ["start"],
+        "title": "AutoPlanIn"
+      },
+      "AutoPlanOut": {
+        "properties": {
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedSlot"
+            },
+            "type": "array",
+            "title": "Slots"
+          },
+          "created": {
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "type": "array",
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": ["slots"],
+        "title": "AutoPlanOut"
       },
       "BedOut": {
         "properties": {
@@ -5258,6 +5618,176 @@
         "title": "EndCard",
         "description": "The last seconds: the video dims and a call to action pops in."
       },
+      "EntryCreate": {
+        "properties": {
+          "short_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Short Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "default": "UTC"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform",
+            "default": "youtube"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          }
+        },
+        "type": "object",
+        "required": ["short_id", "at"],
+        "title": "EntryCreate"
+      },
+      "EntryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "short_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Short Id"
+          },
+          "short_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Short Version Id"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "scheduled_at_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled At Utc"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "caption_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption Text"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScheduleStatus"
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Url"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "short": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShortOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "short_id",
+          "short_version_id",
+          "platform",
+          "scheduled_at_utc",
+          "timezone",
+          "caption_text",
+          "status",
+          "external_url",
+          "error"
+        ],
+        "title": "EntryOut"
+      },
+      "EntryPatch": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          }
+        },
+        "type": "object",
+        "title": "EntryPatch"
+      },
       "FontOut": {
         "properties": {
           "id": {
@@ -6709,6 +7239,23 @@
         "required": ["start", "end"],
         "title": "PartIn"
       },
+      "PlannedSlot": {
+        "properties": {
+          "short_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Short Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": ["short_id", "at"],
+        "title": "PlannedSlot"
+      },
       "Platform": {
         "type": "string",
         "enum": [
@@ -7651,6 +8198,32 @@
         },
         "type": "object",
         "title": "Scene"
+      },
+      "ScheduleStatus": {
+        "type": "string",
+        "enum": ["planned", "approved", "sending", "sent", "failed", "cancelled"],
+        "title": "ScheduleStatus"
+      },
+      "ScheduleView": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "unscheduled": {
+            "items": {
+              "$ref": "#/components/schemas/ShortOut"
+            },
+            "type": "array",
+            "title": "Unscheduled"
+          }
+        },
+        "type": "object",
+        "required": ["entries", "unscheduled"],
+        "title": "ScheduleView"
       },
       "SegmentOut": {
         "properties": {

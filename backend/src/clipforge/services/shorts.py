@@ -21,15 +21,16 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from sqlalchemy import Select, delete, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from clipforge.core.config import get_settings
-from clipforge.db.enums import JobStatus, QcVerdict, ShortStatus, SourceStatus
+from clipforge.db.enums import JobStatus, QcVerdict, ScheduleStatus, ShortStatus, SourceStatus
 from clipforge.db.models import (
     Job,
     MediaAsset,
     QcReport,
     Run,
+    ScheduleEntry,
     Short,
     ShortPart,
     ShortVersion,
@@ -44,6 +45,7 @@ EDITABLE = {
     ShortStatus.picked,
     ShortStatus.review,
     ShortStatus.approved,
+    ShortStatus.scheduled,
     ShortStatus.rejected,
     ShortStatus.failed,
 }
@@ -129,16 +131,42 @@ def review(short: Short, action: ReviewAction, reason: str | None = None) -> Non
             raise ShortStateError(f"a {short.status.value} Short cannot be approved")
         short.status = ShortStatus.approved
         short.reject_reason = None
+        _sync_schedule(short)  # posts planned before a re-render: scheduled again
     elif action == "reject":
         if short.status in (ShortStatus.rendering, ShortStatus.dropped):
             raise ShortStateError(f"a {short.status.value} Short cannot be rejected")
+        _cancel_posts(short)
         short.status = ShortStatus.rejected
         short.reject_reason = (reason or "").strip()[:500] or None
     else:  # reopen
-        if short.status not in (ShortStatus.approved, ShortStatus.rejected):
-            raise ShortStateError("only approved or rejected Shorts can be re-opened")
+        if short.status not in (ShortStatus.approved, ShortStatus.scheduled, ShortStatus.rejected):
+            raise ShortStateError("only approved, scheduled or rejected Shorts can be re-opened")
+        _cancel_posts(short)
         short.status = ShortStatus.review if has_render else ShortStatus.picked
         short.reject_reason = None
+
+
+def _cancel_posts(short: Short) -> None:
+    """A Short that is no longer approved is taken off the schedule."""
+    db = object_session(short)
+    if db is None:
+        return
+    for e in db.scalars(
+        select(ScheduleEntry).where(
+            ScheduleEntry.short_id == short.id,
+            ScheduleEntry.status.in_([ScheduleStatus.planned, ScheduleStatus.approved]),
+        )
+    ):
+        e.status = ScheduleStatus.cancelled
+
+
+def _sync_schedule(short: Short) -> None:
+    from clipforge.services.schedule import sync_status
+
+    db = object_session(short)
+    if db is not None:
+        db.flush()
+        sync_status(db, short)
 
 
 # ------------------------------------------------------------------ library

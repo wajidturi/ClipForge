@@ -1251,5 +1251,56 @@
       "busy": "The microphone is in use by another app or could not start: close that app and try again.",
       "unsupported": "This browser cannot record audio."
     }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "subtitle": "Plan when each approved Short goes out. Nothing is posted from here: sending needs your confirm for every post.",
+    "prev": "Previous week",
+    "next": "Next week",
+    "thisWeek": "This week",
+    "week": "Posts this week",
+    "timezone": "Times in {{tz}}",
+    "csv": "Export CSV",
+    "dropHere": "Drop a Short here",
+    "untitled": "Untitled Short",
+    "when": "Date and time",
+    "caption": "Caption",
+    "open": "Open in studio",
+    "remove": "Remove",
+    "needsApproval": "Approve again",
+    "needsApprovalHelp": "This Short changed after it was planned. Approve it again in the studio or on the Review page to keep this post.",
+    "platformLabel": "Platform",
+    "platform": {
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "x": "X"
+    },
+    "ready": "Ready to post ({{n}})",
+    "readyEmpty": "No approved Shorts are waiting. Approve Shorts on the Review page and they show up here.",
+    "readyHelp": "Pick a time, or drag a Short onto a day (it goes out at 18:00).",
+    "add": "Add",
+    "auto": {
+      "title": "Auto-plan",
+      "help": "Spread the waiting Shorts over the coming days, best first, at least 30 minutes from any other post.",
+      "start": "From",
+      "perDay": "Posts a day",
+      "first": "First post",
+      "last": "Last post",
+      "days": "Days",
+      "preview": "Preview times for {{n}} Shorts",
+      "nothing": "Nothing to plan.",
+      "confirm": "Add {{n}} to the schedule",
+      "done": "{{n}} posts added to the schedule."
+    },
+    "post": {
+      "title": "Posting",
+      "approveFirst": "Approve this Short to put it on the schedule.",
+      "scheduled": "This Short is on the schedule.",
+      "see": "Open the schedule",
+      "added": "Added to the schedule."
+    },
+    "close": "Close"
   }
 }

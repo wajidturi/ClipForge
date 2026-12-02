@@ -2,9 +2,20 @@
  * Studio tabs. Text edits save straight away (PATCH); anything that changes the
  * picture is applied by a new render, which creates a new version (old ones stay).
  */
-import { Bot, Check, Clapperboard, EyeOff, Loader2, RotateCcw, Sparkles, X } from 'lucide-react'
+import {
+  Bot,
+  CalendarClock,
+  Check,
+  Clapperboard,
+  EyeOff,
+  Loader2,
+  RotateCcw,
+  Sparkles,
+  X,
+} from 'lucide-react'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Badge, Button } from '@/components/ui'
 import type { ShortDetail, StudioWord } from '@/lib/api/client'
 import {
@@ -15,6 +26,8 @@ import {
   useRenderOne,
   useShortWords,
 } from '@/lib/shorts'
+import { addDays, toLocalInput, usePlanPost } from '@/lib/schedule'
+import { toast } from '@/lib/toast'
 import { cn, formatClock } from '@/lib/utils'
 import { TranslateCaptions } from './TranslateCaptions'
 
@@ -123,7 +136,58 @@ export function PostTab({ short }: { short: ShortDetail }) {
         <span className="ml-3 text-xs text-ok">{t('studio.saved')}</span>
       )}
       <RenderHint short={short} show={picture} />
+      <PostSchedule short={short} />
     </form>
+  )
+}
+
+/** Put the Short on the posting schedule (approved), or say where it is (scheduled). */
+function PostSchedule({ short }: { short: ShortDetail }) {
+  const { t } = useTranslation()
+  const plan = usePlanPost()
+  const [when, setWhen] = useState(() => {
+    const d = addDays(new Date(), 1)
+    d.setHours(18, 0, 0, 0)
+    return toLocalInput(d)
+  })
+  return (
+    <section className="mt-6 space-y-2 border-t border-border pt-4 text-sm">
+      <h3 className="font-medium">{t('schedule.post.title')}</h3>
+      {short.status === 'approved' ? (
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="datetime-local"
+            aria-label={t('schedule.when')}
+            value={when}
+            onChange={(e) => setWhen(e.target.value)}
+            className={cn(input, 'w-auto')}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={plan.isPending || !when}
+            onClick={() =>
+              plan.mutate(
+                { short_id: short.id, at: new Date(when) },
+                { onSuccess: () => toast.ok(t('schedule.post.added')) },
+              )
+            }
+          >
+            <CalendarClock size={14} aria-hidden />
+            {t('schedule.add')}
+          </Button>
+        </div>
+      ) : (
+        <p className="text-xs text-muted">
+          {short.status === 'scheduled'
+            ? t('schedule.post.scheduled')
+            : t('schedule.post.approveFirst')}
+        </p>
+      )}
+      <Link to="/schedule" className="inline-block text-xs font-medium text-accent hover:underline">
+        {t('schedule.post.see')}
+      </Link>
+    </section>
   )
 }
 

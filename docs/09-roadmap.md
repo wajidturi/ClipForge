@@ -79,6 +79,7 @@ Each phase ends with a **demo + review gate**: you see it working before the nex
 ### Phase 9 — Scheduling, publishing, automation, insights
 **Tasks:** schedule planner + calendar + CSV; publisher interface + YouTube upload (OAuth) with preview/confirm; integration secrets encryption + test; autopilot scheduler with preview; insights (stats, diagnosis, learning rules).
 **Exit:** scheduled upload to a test channel succeeds only after confirm.
+**Progress:** 9a schedule ✅ (2026-12-02): Schedule page with a week calendar (drag a post to another day, edit time and caption, remove), a ready-to-post list (add with a time and platform, or drag onto a day), auto-plan (posts a day between two times on chosen weekdays, 30 min apart, best first) with a preview before anything is saved, CSV export, and scheduling from the studio Post tab; a Short with an open post is `scheduled`, re-opening or rejecting it cancels its posts (docs/pipeline/schedule.md).
 
 ### Phase 10 — Hardening & optimization
 **Tasks:** profiling & tuning (memory, GPU sharing, caching); light mode; disk/retention policies; error→fix hints & help; security review (deps, input, paths, secrets); accessibility audit; full test sweep; user guide.
