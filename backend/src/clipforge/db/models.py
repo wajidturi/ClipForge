@@ -374,6 +374,9 @@ class AutopilotConfig(IdMixin, TimestampMixin, Base):
     params: Mapped[dict[str, Any]] = mapped_column(default=dict)
     last_run_id: Mapped[uuid.UUID | None] = fk("runs.id", nullable=True, ondelete="SET NULL")
     next_run_at: Mapped[datetime | None]
+    last_run_at: Mapped[datetime | None]
+    # what the current round is doing: {"phase": "finding" | "waiting", ...} or {}
+    state: Mapped[dict[str, Any]] = mapped_column(default=dict, server_default="{}")
 
 
 # --------------------------------------------------------------------- live

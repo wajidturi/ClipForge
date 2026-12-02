@@ -26,7 +26,14 @@ from clipforge.ai.base import AIError, Usage
 from clipforge.ai.registry import make_provider
 from clipforge.core.logging import get_logger
 from clipforge.db.base import utcnow
-from clipforge.db.enums import RunStatus, ShortFormat, ShortStatus, SignalType, SourceStatus
+from clipforge.db.enums import (
+    RunStatus,
+    RunTrigger,
+    ShortFormat,
+    ShortStatus,
+    SignalType,
+    SourceStatus,
+)
 from clipforge.db.models import (
     Candidate as CandidateRow,
 )
@@ -81,6 +88,7 @@ def create_run(
     length: LengthPreset = "short",
     start: str | None = None,
     end: str | None = None,
+    trigger: RunTrigger = RunTrigger.manual,
 ) -> tuple[Run, Job]:
     if not source_ids:
         raise RunInputError("choose at least one source")
@@ -112,6 +120,7 @@ def create_run(
     settings = settings_store.effective(db)
     uses_ai = pick_mode not in ("free", "whole") and settings.ai_provider != "none"
     run = Run(
+        trigger=trigger,
         params={
             "source_ids": [str(s) for s in source_ids],
             "n": n,

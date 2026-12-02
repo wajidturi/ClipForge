@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from clipforge import __version__
 from clipforge.api import (
     routes_audio,
+    routes_autopilot,
     routes_creators,
     routes_formats,
     routes_integrations,
@@ -99,6 +100,25 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
             await asyncio.sleep(every)
             await asyncio.to_thread(_check_creators)
 
+    def _autopilot_tick() -> None:
+        from datetime import UTC, datetime
+
+        from clipforge.services import autopilot
+
+        try:
+            with get_sessionmaker()() as s:
+                autopilot.tick(s, datetime.now(UTC))
+        except Exception as e:
+            log.warning("autopilot.tick_failed", error=str(e)[:200])
+
+    async def _autopilot_watch() -> None:
+        """Starts autopilot rounds when their time comes and finishes waiting ones."""
+        if settings.autopilot_tick_s <= 0:
+            return
+        while True:
+            await asyncio.sleep(settings.autopilot_tick_s)
+            await asyncio.to_thread(_autopilot_tick)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         configure_logging(settings.log_level, settings.log_format)
@@ -109,6 +129,7 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
         hub.start()
         watcher = asyncio.create_task(_lease_watch())
         live_watch = asyncio.create_task(_live_watch())
+        autopilot_watch = asyncio.create_task(_autopilot_watch())
         if settings.live_resume:
             await asyncio.to_thread(_resume_live)
         log.info("api.start", data_dir=str(settings.resolved_data_dir), version=__version__)
@@ -116,7 +137,7 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
         from clipforge.services import live as live_svc
 
         await asyncio.to_thread(live_svc.shutdown)
-        for task in (watcher, live_watch):
+        for task in (watcher, live_watch, autopilot_watch):
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
@@ -156,6 +177,7 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
     api.include_router(routes_translate.router)
     api.include_router(routes_schedule.router)
     api.include_router(routes_integrations.router)
+    api.include_router(routes_autopilot.router)
 
     @api.websocket("/ws")
     async def ws(socket: WebSocket) -> None:

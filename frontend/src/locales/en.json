@@ -1363,5 +1363,50 @@
     "saveClient": "Save client",
     "connect": "Connect YouTube",
     "reconnect": "Connect again"
+  },
+  "autopilot": {
+    "title": "Autopilot",
+    "intro": "On the days and at the time you choose, autopilot takes the newest streams or videos of the creators who allow clipping, downloads and analyses them, and makes Shorts. The Shorts wait in Review: autopilot never schedules or posts anything.",
+    "status": {
+      "on": "On",
+      "off": "Off",
+      "busy": "Working"
+    },
+    "creators_one": "{{count}} creator allows clipping and is used.",
+    "creators_other": "{{count}} creators allow clipping and are used.",
+    "noCreators": "No creator allows clipping yet, so autopilot has nothing to take. Set a creator's clip policy to Allowed.",
+    "skipped_one": "{{count}} more is skipped until its clip policy is Allowed.",
+    "skipped_other": "{{count}} more are skipped until their clip policy is Allowed.",
+    "openCreators": "Creators",
+    "enabled": "Run autopilot on these days",
+    "days": "Days",
+    "time": "Time",
+    "tz": "Times are in your timezone ({{tz}}).",
+    "kind": "Take from",
+    "kinds": {
+      "streams": "Past streams",
+      "videos": "Videos"
+    },
+    "perCreator": "Newest per creator",
+    "maxVideos": "Videos per round (max)",
+    "n": "Shorts per round",
+    "mode": "How to pick",
+    "save": "Save",
+    "saved": "Autopilot saved",
+    "saveFirst": "Save your changes first",
+    "preview": "Preview",
+    "runNow": "Run now",
+    "nextRuns": "Next runs",
+    "noDays": "No day chosen.",
+    "wouldTake_one": "Right now a round would take {{count}} video:",
+    "wouldTake_other": "Right now a round would take {{count}} videos:",
+    "nothingNew": "Nothing new: every recent video is already a source (or still live).",
+    "finding": "Looking for new videos…",
+    "waiting_one": "Waiting for {{count}} new video to be downloaded and analysed.",
+    "waiting_other": "Waiting for {{count}} new videos to be downloaded and analysed.",
+    "openSources": "Sources",
+    "next": "Next run:",
+    "last": "Last round ({{at}}):",
+    "openRun": "Open the run"
   }
 }

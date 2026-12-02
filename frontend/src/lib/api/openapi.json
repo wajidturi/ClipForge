@@ -3865,6 +3865,129 @@
           }
         }
       }
+    },
+    "/api/v1/autopilot": {
+      "get": {
+        "tags": ["autopilot"],
+        "summary": "Get Autopilot",
+        "operationId": "get_autopilot_api_v1_autopilot_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopilotOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["autopilot"],
+        "summary": "Put Autopilot",
+        "operationId": "put_autopilot_api_v1_autopilot_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutopilotIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopilotOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/autopilot/preview": {
+      "post": {
+        "tags": ["autopilot"],
+        "summary": "Preview Autopilot",
+        "description": "Reads the creators' channels; adds nothing. With a body, previews those\nsettings (the form before it is saved).",
+        "operationId": "preview_autopilot_api_v1_autopilot_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AutopilotIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutopilotPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/autopilot/run": {
+      "post": {
+        "tags": ["autopilot"],
+        "summary": "Run Autopilot",
+        "description": "Start a round now, whatever the schedule says.",
+        "operationId": "run_autopilot_api_v1_autopilot_run_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4335,6 +4458,196 @@
         "type": "object",
         "required": ["slots"],
         "title": "AutoPlanOut"
+      },
+      "AutopilotIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Days"
+          },
+          "time_local": {
+            "type": "string",
+            "pattern": "^\\d{1,2}:\\d{2}$",
+            "title": "Time Local"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone"
+          },
+          "params": {
+            "$ref": "#/components/schemas/ParamsModel",
+            "default": {
+              "kind": "streams",
+              "per_creator": 1,
+              "max_videos": 3,
+              "n": 5,
+              "pick_mode": "smart",
+              "length": "short"
+            }
+          }
+        },
+        "type": "object",
+        "required": ["enabled", "days", "time_local", "timezone"],
+        "title": "AutopilotIn"
+      },
+      "AutopilotOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "time_local": {
+            "type": "string",
+            "title": "Time Local"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "params": {
+            "$ref": "#/components/schemas/ParamsModel"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run At"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "last_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Id"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "waiting_for": {
+            "type": "integer",
+            "title": "Waiting For"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastRound"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creators": {
+            "$ref": "#/components/schemas/CreatorCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "days",
+          "time_local",
+          "timezone",
+          "params",
+          "next_run_at",
+          "last_run_at",
+          "last_run_id",
+          "phase",
+          "job_id",
+          "waiting_for",
+          "last",
+          "creators"
+        ],
+        "title": "AutopilotOut"
+      },
+      "AutopilotPreview": {
+        "properties": {
+          "next_runs": {
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "array",
+            "title": "Next Runs"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewVideo"
+            },
+            "type": "array",
+            "title": "Videos"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "creators": {
+            "$ref": "#/components/schemas/CreatorCounts"
+          }
+        },
+        "type": "object",
+        "required": ["next_runs", "videos", "problems", "creators"],
+        "title": "AutopilotPreview"
       },
       "BedOut": {
         "properties": {
@@ -5197,6 +5510,21 @@
         "required": ["count"],
         "title": "CountOut",
         "description": "How many items an action changed."
+      },
+      "CreatorCounts": {
+        "properties": {
+          "allowed": {
+            "type": "integer",
+            "title": "Allowed"
+          },
+          "other": {
+            "type": "integer",
+            "title": "Other"
+          }
+        },
+        "type": "object",
+        "required": ["allowed", "other"],
+        "title": "CreatorCounts"
       },
       "CreatorCreate": {
         "properties": {
@@ -6629,6 +6957,45 @@
         "required": ["code", "name"],
         "title": "LanguageOut"
       },
+      "LastRound": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": ["at", "outcome", "message"],
+        "title": "LastRound"
+      },
       "Layer": {
         "properties": {
           "id": {
@@ -7514,6 +7881,51 @@
         "required": ["id", "label"],
         "title": "OptionOut"
       },
+      "ParamsModel": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["streams", "videos"],
+            "title": "Kind",
+            "default": "streams"
+          },
+          "per_creator": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Per Creator",
+            "default": 1
+          },
+          "max_videos": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Videos",
+            "default": 3
+          },
+          "n": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "N",
+            "default": 5
+          },
+          "pick_mode": {
+            "type": "string",
+            "enum": ["smart", "deep", "free"],
+            "title": "Pick Mode",
+            "default": "smart"
+          },
+          "length": {
+            "type": "string",
+            "enum": ["short", "medium", "long"],
+            "title": "Length",
+            "default": "short"
+          }
+        },
+        "type": "object",
+        "title": "ParamsModel"
+      },
       "PartIn": {
         "properties": {
           "start": {
@@ -7590,6 +8002,36 @@
         "type": "object",
         "required": ["id", "name", "example"],
         "title": "PlatformOut"
+      },
+      "PreviewVideo": {
+        "properties": {
+          "creator": {
+            "type": "string",
+            "title": "Creator"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          }
+        },
+        "type": "object",
+        "required": ["creator", "url", "title", "duration_s"],
+        "title": "PreviewVideo"
       },
       "ProgressBar": {
         "properties": {

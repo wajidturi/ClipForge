@@ -1464,6 +1464,65 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/autopilot': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Autopilot */
+    get: operations['get_autopilot_api_v1_autopilot_get']
+    /** Put Autopilot */
+    put: operations['put_autopilot_api_v1_autopilot_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/autopilot/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Preview Autopilot
+     * @description Reads the creators' channels; adds nothing. With a body, previews those
+     *     settings (the form before it is saved).
+     */
+    post: operations['preview_autopilot_api_v1_autopilot_preview_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/autopilot/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Run Autopilot
+     * @description Start a round now, whatever the schedule says.
+     */
+    post: operations['run_autopilot_api_v1_autopilot_run_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1654,6 +1713,64 @@ export interface components {
       slots: components['schemas']['PlannedSlot'][]
       /** Created */
       created?: components['schemas']['EntryOut'][]
+    }
+    /** AutopilotIn */
+    AutopilotIn: {
+      /** Enabled */
+      enabled: boolean
+      /** Days */
+      days: number[]
+      /** Time Local */
+      time_local: string
+      /** Timezone */
+      timezone: string
+      /**
+       * @default {
+       *       "kind": "streams",
+       *       "per_creator": 1,
+       *       "max_videos": 3,
+       *       "n": 5,
+       *       "pick_mode": "smart",
+       *       "length": "short"
+       *     }
+       */
+      params?: components['schemas']['ParamsModel']
+    }
+    /** AutopilotOut */
+    AutopilotOut: {
+      /** Enabled */
+      enabled: boolean
+      /** Days */
+      days: number[]
+      /** Time Local */
+      time_local: string
+      /** Timezone */
+      timezone: string
+      params: components['schemas']['ParamsModel']
+      /** Next Run At */
+      next_run_at: string | null
+      /** Last Run At */
+      last_run_at: string | null
+      /** Last Run Id */
+      last_run_id: string | null
+      /** Phase */
+      phase: string | null
+      /** Job Id */
+      job_id: string | null
+      /** Waiting For */
+      waiting_for: number
+      last: components['schemas']['LastRound'] | null
+      creators: components['schemas']['CreatorCounts']
+    }
+    /** AutopilotPreview */
+    AutopilotPreview: {
+      /** Next Runs */
+      next_runs: string[]
+      /** Videos */
+      videos: components['schemas']['PreviewVideo'][]
+      /** Problems */
+      problems: string[]
+      creators: components['schemas']['CreatorCounts']
     }
     /** BedOut */
     BedOut: {
@@ -2060,6 +2177,13 @@ export interface components {
     CountOut: {
       /** Count */
       count: number
+    }
+    /** CreatorCounts */
+    CreatorCounts: {
+      /** Allowed */
+      allowed: number
+      /** Other */
+      other: number
     }
     /** CreatorCreate */
     CreatorCreate: {
@@ -2690,6 +2814,25 @@ export interface components {
       /** Name */
       name: string
     }
+    /** LastRound */
+    LastRound: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string
+      /** Outcome */
+      outcome: string
+      /** Message */
+      message: string
+      /** Run Id */
+      run_id?: string | null
+      /**
+       * Problems
+       * @default []
+       */
+      problems?: string[]
+    }
     /** Layer */
     Layer: {
       /** Id */
@@ -3155,6 +3298,42 @@ export interface components {
       /** Label */
       label: string
     }
+    /** ParamsModel */
+    ParamsModel: {
+      /**
+       * Kind
+       * @default streams
+       * @enum {string}
+       */
+      kind?: 'streams' | 'videos'
+      /**
+       * Per Creator
+       * @default 1
+       */
+      per_creator?: number
+      /**
+       * Max Videos
+       * @default 3
+       */
+      max_videos?: number
+      /**
+       * N
+       * @default 5
+       */
+      n?: number
+      /**
+       * Pick Mode
+       * @default smart
+       * @enum {string}
+       */
+      pick_mode?: 'smart' | 'deep' | 'free'
+      /**
+       * Length
+       * @default short
+       * @enum {string}
+       */
+      length?: 'short' | 'medium' | 'long'
+    }
     /** PartIn */
     PartIn: {
       /** Start */
@@ -3205,6 +3384,17 @@ export interface components {
       name: string
       /** Example */
       example: string
+    }
+    /** PreviewVideo */
+    PreviewVideo: {
+      /** Creator */
+      creator: string
+      /** Url */
+      url: string
+      /** Title */
+      title: string
+      /** Duration S */
+      duration_s: number | null
     }
     /**
      * ProgressBar
@@ -7301,6 +7491,112 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['YouTubeOut']
+        }
+      }
+    }
+  }
+  get_autopilot_api_v1_autopilot_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AutopilotOut']
+        }
+      }
+    }
+  }
+  put_autopilot_api_v1_autopilot_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AutopilotIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AutopilotOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  preview_autopilot_api_v1_autopilot_preview_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['AutopilotIn'] | null
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AutopilotPreview']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  run_autopilot_api_v1_autopilot_run_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['JobOut']
         }
       }
     }

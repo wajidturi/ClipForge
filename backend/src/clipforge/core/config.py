@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     job_lease_seconds: int = Field(default=60, ge=5)
     # how often the API asks whether enabled creators are live (0 = never)
     creator_live_check_s: int = Field(default=180, ge=0)
+    autopilot_tick_s: int = Field(default=60, ge=0)  # 0 = autopilot never starts by itself
     # live recording: ring buffer length, streams at once, disk to keep free
     live_buffer_s: int = Field(default=900, ge=60, le=7200)
     live_max_sessions: int = Field(default=1, ge=1, le=4)

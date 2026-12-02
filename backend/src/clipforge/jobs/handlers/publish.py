@@ -1,13 +1,14 @@
-"""Publishing jobs (Phase 9b): upload a confirmed post."""
+"""Publishing jobs (Phase 9b): upload a confirmed post. Autopilot (9c): find new videos."""
 
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from clipforge.db.session import get_sessionmaker
 from clipforge.jobs.registry import JobContext, PermanentJobError, job_handler
-from clipforge.services import publish
+from clipforge.services import autopilot, publish
 
 
 @job_handler(publish.JOB, caps=("net",), description="Post a Short", on_cancel=publish.on_cancel)
@@ -18,3 +19,14 @@ def post(ctx: JobContext, payload: dict[str, Any]) -> dict[str, Any]:
         raise PermanentJobError("payload needs a valid 'entry_id'") from None
     with get_sessionmaker()() as db:
         return publish.run(ctx, db, entry_id)
+
+
+@job_handler(
+    autopilot.JOB,
+    caps=("net",),
+    description="Autopilot: find new videos",
+    on_cancel=autopilot.on_cancel,
+)
+def autopilot_discover(ctx: JobContext, payload: dict[str, Any]) -> dict[str, Any]:
+    with get_sessionmaker()() as db:
+        return autopilot.discover(ctx, db, datetime.now(UTC))
