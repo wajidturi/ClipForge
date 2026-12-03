@@ -2,12 +2,12 @@ import { Check, ChevronLeft, ChevronRight, Download, PartyPopper, Pencil, X } fr
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { Button, Card } from '@/components/ui'
+import { Button, Card, EmptyState, PageHeader, PageSkeleton } from '@/components/ui'
+import { buttonClass } from '@/components/styles'
 import { QcBadge } from '@/features/shorts/ShortTile'
 import { mediaUrl } from '@/lib/api/client'
 import { exportUrl, useReview, useShorts } from '@/lib/shorts'
 import { formatClock } from '@/lib/utils'
-import { PageHeader } from './Dashboard'
 
 const FILTER = { status: ['review' as const] }
 
@@ -75,17 +75,21 @@ export function Review() {
     act('reject', reason.trim())
   }
 
-  if (queue.isLoading) return <p className="px-8 py-8 text-sm text-muted">…</p>
+  if (queue.isLoading) return <PageSkeleton />
   if (!cur)
     return (
-      <div className="mx-auto max-w-5xl px-8 py-8">
+      <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 pb-16">
         <PageHeader title={t('review.title')} subtitle={t('review.subtitle')} />
-        <Card className="flex flex-col items-center gap-3 px-6 py-16 text-center text-sm text-muted">
-          <PartyPopper size={28} aria-hidden />
-          <p>{t('review.empty')}</p>
-          <Link to="/shorts?tab=approved" className="text-accent hover:underline">
-            {t('review.seeApproved')}
-          </Link>
+        <Card>
+          <EmptyState icon={<PartyPopper size={18} aria-hidden />} className="py-16">
+            <p>{t('review.empty')}</p>
+            <Link
+              to="/shorts?tab=approved"
+              className="mt-2 inline-block font-medium text-accent hover:underline"
+            >
+              {t('review.seeApproved')}
+            </Link>
+          </EmptyState>
         </Card>
       </div>
     )
@@ -95,7 +99,7 @@ export function Review() {
   const pos = at + 1
 
   return (
-    <div className="mx-auto max-w-6xl px-8 py-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 pb-16">
       <PageHeader title={t('review.title')} subtitle={t('review.subtitle')} />
       <div className="grid gap-6 md:grid-cols-[minmax(0,22rem)_1fr]">
         <div className="mx-auto w-full max-w-[22rem]">
@@ -142,7 +146,7 @@ export function Review() {
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold tracking-wide">{cur.hook}</h2>
+            <h2 className="text-lg leading-snug font-semibold">{cur.hook}</h2>
             <p className="mt-1 text-sm">{cur.title}</p>
             <p className="mt-1 text-xs text-muted">{cur.hashtags.join(' ')}</p>
           </div>
@@ -167,7 +171,7 @@ export function Review() {
           <div className="space-y-1.5">
             <QcBadge verdict={v?.qc_verdict} />
             {(v?.qc_reasons?.length ?? 0) > 0 && (
-              <ul className="text-xs text-warn">
+              <ul className="space-y-0.5 text-xs text-warn">
                 {v!.qc_reasons!.map((r, i) => (
                   <li key={i}>• {r}</li>
                 ))}
@@ -186,7 +190,7 @@ export function Review() {
                 placeholder={t('review.reasonPh')}
                 aria-label={t('review.reason')}
                 maxLength={500}
-                className="h-9 min-w-60 flex-1 rounded-lg border border-border bg-surface-2 px-3 text-sm"
+                className="field h-9 min-w-60 flex-1 px-3 text-sm"
               />
               <Button type="submit" variant="danger" disabled={review.isPending}>
                 <X size={14} aria-hidden /> {t('review.reject')}
@@ -209,17 +213,11 @@ export function Review() {
                 <X size={15} aria-hidden /> {t('review.reject')}
                 <Kbd>R</Kbd>
               </Button>
-              <Link
-                to={`/shorts/${cur.id}`}
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium hover:bg-border/60"
-              >
+              <Link to={`/shorts/${cur.id}`} className={buttonClass('secondary')}>
                 <Pencil size={14} aria-hidden /> {t('review.edit')}
                 <Kbd>E</Kbd>
               </Link>
-              <a
-                href={exportUrl(cur.id)}
-                className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg"
-              >
+              <a href={exportUrl(cur.id)} className={buttonClass('ghost')}>
                 <Download size={14} aria-hidden /> ZIP
               </a>
             </div>

@@ -16,7 +16,7 @@ import { addDays, userTimezone, weekStart } from '@/lib/schedule'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
-const input = 'h-9 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm'
+const input = 'field h-9 w-full px-3 text-sm'
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] // Monday first
 const MODES = ['smart', 'deep', 'free'] as const
 const LENGTHS = ['short', 'medium', 'long'] as const
@@ -126,7 +126,7 @@ function AutopilotForm({ data }: { data: Autopilot }) {
                       }
                       className={cn(
                         'h-8 rounded-md border px-2.5 text-xs',
-                        on ? 'border-accent bg-accent/15 text-accent' : 'border-border text-muted',
+                        on ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted',
                       )}
                     >
                       {addDays(MONDAY, w).toLocaleDateString(i18n.language, { weekday: 'short' })}

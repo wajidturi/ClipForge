@@ -81,7 +81,7 @@ export function CanvasPicker({
                 )
               }
               className={cn(
-                'flex flex-col items-center gap-0.5 rounded-md border px-1 py-1.5 text-[11px] leading-tight transition',
+                'flex flex-col items-center gap-0.5 rounded-md border px-1 py-1.5 text-2xs leading-tight transition',
                 on ? 'border-accent bg-accent/10' : 'border-border hover:bg-surface-2',
               )}
             >
@@ -107,7 +107,7 @@ export function CanvasPicker({
                 onChange={(e) => typed(e.target.value, h)}
                 aria-label={t('canvas.width')}
                 aria-invalid={!!problem}
-                className="h-8 w-20 rounded-md border border-border bg-surface-2 px-2 tabular-nums"
+                className="h-8 w-20 field px-2 tabular-nums"
               />
             </label>
             <span className="text-muted">×</span>
@@ -123,7 +123,7 @@ export function CanvasPicker({
                 onChange={(e) => typed(w, e.target.value)}
                 aria-label={t('canvas.height')}
                 aria-invalid={!!problem}
-                className="h-8 w-20 rounded-md border border-border bg-surface-2 px-2 tabular-nums"
+                className="h-8 w-20 field px-2 tabular-nums"
               />
             </label>
             <button
@@ -136,7 +136,7 @@ export function CanvasPicker({
               <ArrowLeftRight size={14} />
             </button>
           </div>
-          <p className={cn('text-[11px]', problem ? 'text-danger' : 'text-muted')} role="status">
+          <p className={cn('text-2xs', problem ? 'text-danger' : 'text-muted')} role="status">
             {problem ? t(`canvas.problem.${problem}`, limits) : t('canvas.customHelp', limits)}
           </p>
         </div>

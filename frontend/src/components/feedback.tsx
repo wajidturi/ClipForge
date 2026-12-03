@@ -23,13 +23,13 @@ export function Toaster() {
         return (
           <div
             key={x.id}
-            className="pointer-events-auto flex items-start gap-2.5 rounded-xl border border-border bg-surface px-3.5 py-3 text-sm shadow-lg"
+            className="pointer-events-auto flex items-start gap-2.5 rounded-xl border border-border bg-surface px-3.5 py-3 text-sm shadow-pop"
           >
             <Icon size={16} className={cn('mt-0.5 shrink-0', TONE[x.tone])} aria-hidden />
             <p className="min-w-0 flex-1">{x.text}</p>
             <button
               onClick={() => drop(x.id)}
-              className="text-muted hover:text-fg"
+              className="-m-1 rounded p-1 text-muted hover:bg-surface-2 hover:text-fg"
               aria-label={t('common.dismiss')}
             >
               <X size={14} />
@@ -79,7 +79,7 @@ export function ConfirmDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+        className="w-full max-w-md rounded-xl border border-border bg-surface p-5 shadow-pop"
       >
         <div className="flex gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-danger/12 text-danger">
@@ -97,8 +97,7 @@ export function ConfirmDialog({
             {t('common.cancel')}
           </Button>
           <Button
-            className="bg-danger text-white hover:opacity-90"
-            variant="primary"
+            className="bg-danger text-white hover:bg-danger/90 active:bg-danger/85 dark:text-bg"
             onClick={onConfirm}
             disabled={busy}
           >

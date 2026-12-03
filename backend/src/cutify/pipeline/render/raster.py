@@ -30,6 +30,7 @@ from cutify.pipeline.render.scene import (
     Scene,
     W,
     design_size,
+    frame_rects,
     panels,
 )
 
@@ -314,6 +315,21 @@ def _glow_outline(
         d.rounded_rectangle(box, radius=radius, outline=rgba(color), width=width)
 
 
+RING_W, RING_GLOW, RING_MARGIN = 7, 16, 24
+
+
+def ring_image(scene: Scene, rect: Rect) -> Image.Image:
+    """The ring around the frame of whoever is talking (podcast layouts): a bright
+    outline with a soft glow, on an image RING_MARGIN px bigger than the frame on
+    every side (place it at rect.x - RING_MARGIN, rect.y - RING_MARGIN)."""
+    m = RING_MARGIN
+    img = Image.new("RGBA", (rect.w + 2 * m, rect.h + 2 * m), (0, 0, 0, 0))
+    color = scene.regions.active_color
+    radius = scene.regions.frame.radius if scene.regions.frame.style != "none" else 0
+    _glow_outline(img, Rect(m, m, rect.w, rect.h), radius, color, color, RING_W, RING_GLOW)
+    return img
+
+
 def divider_points(scene: Scene) -> list[tuple[float, float]]:
     """The dual-vision divider band: a slightly tilted quad across the split line
     (horizontal on portrait canvases, vertical on landscape ones)."""
@@ -339,25 +355,26 @@ def divider_points(scene: Scene) -> list[tuple[float, float]]:
     ]
 
 
-def frame_image(scene: Scene) -> Image.Image | None:
+def frame_image(scene: Scene, n: int | None = None) -> Image.Image | None:
     """Background around panels, neon borders, the cam ring, the divider, letterbox
-    bars and the vignette, as one RGBA overlay of the design canvas."""
+    bars and the vignette, as one RGBA overlay of the design canvas. ``n`` = people
+    in the facecam panel (podcast templates have one row each)."""
     r, fx = scene.regions, scene.effects
     fr = r.frame
-    p = panels(scene)
+    p = panels(scene, n)
     W, H = design_size(scene)  # noqa: N806
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    stacked = scene.template in ("streamer_first", "gameplay_first", "dual_vision")
+    pics = frame_rects(scene, n)
+    multi = len(pics) > 1
     drew = False
-    if fr.style != "none" and (stacked or fr.gap > 0 or fr.radius > 0):
-        holes = [(p["game"], fr.radius)] + ([(p["cam"], fr.radius)] if stacked else [])
+    if fr.style != "none" and (multi or fr.gap > 0 or fr.radius > 0):
+        holes = [(q, fr.radius) for q in pics]
         bg = Image.new("RGBA", (W, H), rgba(fr.background))
         bg.putalpha(Image.eval(_rounded_mask((W, H), holes), lambda v: 255 - v))
         img.alpha_composite(bg)
         drew = True
     if fr.style != "none":
-        for key in ("cam", "game") if stacked else ("game",):
-            rect = p[key]
+        for rect in pics:
             glow = fr.glow if fr.style == "neon" else 0
             _glow_outline(img, rect, fr.radius, fr.color, fr.color2, fr.width, glow)
         drew = True

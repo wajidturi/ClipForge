@@ -630,6 +630,10 @@
     "auto": {
       "name": "Automatic",
       "tagline": "Picks the best layout per clip"
+    },
+    "groups": {
+      "gaming": "Gaming",
+      "podcast": "Podcast"
     }
   },
   "cz": {
@@ -693,7 +697,8 @@
       "split": {
         "streamer_first": "Facecam height",
         "gameplay_first": "Gameplay height",
-        "dual_vision": "Top half size"
+        "dual_vision": "Top half size",
+        "pod_double": "Top frame height"
       },
       "cam": "Facecam bubble",
       "camShow": "Show the facecam",
@@ -722,10 +727,25 @@
       "splitWide": {
         "streamer_first": "Facecam width",
         "gameplay_first": "Gameplay width",
-        "dual_vision": "Left side size"
+        "dual_vision": "Left side size",
+        "pod_double": "Left frame width"
       },
       "camX": "Position left–right",
       "camY": "Position up–down"
+    },
+    "pod": {
+      "title": "Speakers",
+      "found_one": "1 person found in this clip.",
+      "found_other": "{{count}} people found in this clip.",
+      "none": "Nobody found in this clip yet: the frames show the whole picture.",
+      "notAnalysed": "This clip was not analysed as a podcast yet. Press “Render final video” once to find who is who and who talks when.",
+      "single": "The picture follows whoever is talking, with smooth camera moves, and stays on them through pauses.",
+      "frame": "Frame {{n}}",
+      "person": "Person {{n}}",
+      "talks": "talks {{s}} s",
+      "few": "This clip has fewer people than frames, so it shows {{count}}.",
+      "ring": "Ring around whoever talks",
+      "ringColor": "Ring colour"
     },
     "shape": {
       "circle": "Circle",
@@ -930,7 +950,9 @@
       "cam": "Facecam {{n}}",
       "zoom": "Zoom",
       "reset": "Reset this frame",
-      "resetAll": "Reset crop & zoom"
+      "resetAll": "Reset crop & zoom",
+      "person": "Person {{n}}",
+      "podHelp": "The frames stay where they are. Drag a person's picture to move it inside the frame, scroll (or use the slider) to zoom. Each person keeps their own setting in every layout."
     },
     "bar": {
       "title": "Bar",
@@ -1187,6 +1209,10 @@
     "memesHelp": "Pick a mood to add its sound and visual hit at the playhead ({{t}}s).",
     "addAt": "Add at {{t}}s",
     "atPeak": "Add {{mood}} at the big moment ({{t}}s)",
+    "mySounds": "My sounds",
+    "mySoundsHelp": "Your own sound files. To add more, put audio files in the data/sounds folder.",
+    "addSound": "Add {{name}} at {{t}}s",
+    "listenTo": "Listen to {{name}}",
     "jump": "Jump to just before it",
     "listen": "Listen",
     "time": "Time",
@@ -1543,5 +1569,16 @@
     "more_other": "and {{count}} more",
     "cleanNow": "Clean up now ({{size}})",
     "cleaned": "Cleaned up: {{size}} freed"
+  },
+  "content": {
+    "label": "Content type",
+    "help": {
+      "gaming": "Picks big moments from gameplay, chat and reactions.",
+      "podcast": "Picks strong hooks, complete thoughts and quotable lines from what is said."
+    },
+    "gaming": "Gaming",
+    "podcast": "Podcast",
+    "badge": "Podcast",
+    "switch": "Change content type"
   }
 }

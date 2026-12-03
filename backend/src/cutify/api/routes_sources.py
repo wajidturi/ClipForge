@@ -21,6 +21,7 @@ from cutify.api.deps import DB, Config
 from cutify.api.schemas import (
     AnalyzeRequest,
     AssetOut,
+    ContentType,
     PlatformOut,
     SegmentOut,
     SourceCreate,
@@ -29,6 +30,7 @@ from cutify.api.schemas import (
     SourceDetail,
     SourceOut,
     SourcePage,
+    SourcePatch,
     TimelineOut,
     TranscriptOut,
 )
@@ -76,7 +78,7 @@ def platforms() -> list[PlatformOut]:
 def add_source(body: SourceCreate, db: DB, response: Response) -> SourceCreated:
     try:
         window = make_window(body.start, body.end)
-        r = svc.create_from_url(db, body.url, window)
+        r = svc.create_from_url(db, body.url, window, body.content_type)
     except (InvalidSourceError, InvalidTimeError) as e:
         raise _bad_request(e) from None
     if not r.created:
@@ -96,11 +98,18 @@ async def upload_source(
     file: Annotated[UploadFile, File(description="video or audio file")],
     start: Annotated[str | None, Form()] = None,
     end: Annotated[str | None, Form()] = None,
+    content_type: Annotated[ContentType | None, Form()] = None,
 ) -> SourceCreated:
     try:
         window = make_window(start, end)
         r = await run_in_threadpool(
-            svc.create_from_upload, db, settings, file.filename or "", file.file, window
+            svc.create_from_upload,
+            db,
+            settings,
+            file.filename or "",
+            file.file,
+            window,
+            content_type,
         )
     except (InvalidSourceError, InvalidTimeError) as e:
         raise _bad_request(e) from None
@@ -190,6 +199,15 @@ def get_timeline(
 ) -> TimelineOut:
     src = _get(db, source_id)
     return TimelineOut(**timeline_svc.build_timeline(db, settings, src, bins))
+
+
+@router.patch("/{source_id}", response_model=SourceOut)
+def update_source(source_id: uuid.UUID, body: SourcePatch, db: DB) -> SourceOut:
+    """Change what the source is (gaming or podcast); used by the next pick."""
+    src = _get(db, source_id)
+    svc.set_content_type(src, body.content_type)
+    db.commit()
+    return SourceOut.model_validate(src)
 
 
 @router.post("/{source_id}/analyze", response_model=SourceCreated)

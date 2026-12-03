@@ -252,6 +252,13 @@ def _rewrite(
 
 
 TEMPLATE_WORDS = (
+    ("single screen", "pod_single"),
+    ("active speaker", "pod_single"),
+    ("whoever is talking", "pod_single"),
+    ("double screen", "pod_double"),
+    ("two people", "pod_double"),
+    ("triple screen", "pod_triple"),
+    ("three people", "pod_triple"),
     ("streamer first", "streamer_first"),
     ("gameplay first", "gameplay_first"),
     ("dual vision", "dual_vision"),

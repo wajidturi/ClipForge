@@ -60,7 +60,7 @@ export function PostHelper({ entry, onBack }: { entry: ScheduleEntry; onBack: ()
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://…"
-            className="h-8 w-full rounded-md border border-border bg-surface px-2 text-xs"
+            className="h-8 w-full field px-2 text-xs"
           />
         </label>
         <div className="flex gap-1.5">

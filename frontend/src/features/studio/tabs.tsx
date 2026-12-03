@@ -31,7 +31,7 @@ import { toast } from '@/lib/toast'
 import { cn, formatClock } from '@/lib/utils'
 import { TranslateCaptions } from './TranslateCaptions'
 
-const input = 'h-9 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm'
+const input = 'field h-9 w-full px-3 text-sm'
 
 function Field({
   label,
@@ -263,14 +263,14 @@ export function TrimTab({ short }: { short: ShortDetail }) {
               <span className="absolute top-1 right-1 hidden gap-1 rounded-md bg-surface p-0.5 shadow-sm group-focus-within:flex group-hover:flex">
                 <button
                   type="button"
-                  className="rounded border border-border px-1.5 py-0.5 text-[11px] hover:bg-surface-2"
+                  className="rounded border border-border px-1.5 py-0.5 text-2xs hover:bg-surface-2"
                   onClick={() => setRange([s.start, Math.max(b, s.end)])}
                 >
                   {t('studio.trim.startHere')}
                 </button>
                 <button
                   type="button"
-                  className="rounded border border-border px-1.5 py-0.5 text-[11px] hover:bg-surface-2"
+                  className="rounded border border-border px-1.5 py-0.5 text-2xs hover:bg-surface-2"
                   onClick={() => setRange([Math.min(a, s.start), s.end])}
                 >
                   {t('studio.trim.endHere')}
@@ -347,7 +347,7 @@ function WordChip({
         }}
         className={cn(
           'rounded px-1 py-0.5 text-sm hover:bg-surface-2',
-          value !== undefined && !hidden && 'bg-accent/15 text-accent',
+          value !== undefined && !hidden && 'bg-accent/10 text-accent',
           hidden && 'text-muted line-through',
         )}
       >
@@ -502,7 +502,7 @@ export function AIEditTab({ short }: { short: ShortDetail }) {
           maxLength={2000}
           placeholder={t('studio.ai.placeholder')}
           aria-label={t('studio.ai.instruction')}
-          className="w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm"
+          className="w-full field px-3 py-2 text-sm"
         />
         <div className="flex flex-wrap gap-1.5">
           {IDEAS.map((k) => (

@@ -2,49 +2,191 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens. Light values here, dark overrides below; components only use tokens. */
+/*
+ * Cutify design tokens.
+ * One accent (the logo's purple), neutral surfaces, three semantic colours.
+ * Light values live in @theme; .dark overrides the same variables, so every
+ * utility (bg-surface, text-muted, border-border, ...) follows the theme.
+ */
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
-  --color-bg: #f7f7fa;
+  --font-sans:
+    'Inter', 'Segoe UI Variable Text', 'Segoe UI', ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+
+  /* Surfaces: page < surface (cards) < surface-2 (wells, inputs, hovers). */
+  --color-bg: #f8f8fa;
   --color-surface: #ffffff;
-  --color-surface-2: #f0f0f5;
-  --color-border: #e3e3ea;
-  --color-fg: #17171c;
-  --color-muted: #64647a;
-  --color-accent: #6d5efc;
+  --color-surface-2: #f3f3f6;
+  --color-border: #e5e5eb;
+  --color-border-strong: #d2d2db;
+  /* Text: fg for content, muted for secondary text (AA on every surface). */
+  --color-fg: #18181f;
+  --color-muted: #5f5f6e;
+  /* The one accent: the purple cut in the logo. White text on it is 5.7:1. */
+  --color-accent: #7c3aed;
   --color-accent-fg: #ffffff;
-  --color-ok: #16a34a;
-  --color-warn: #d97706;
+  /* Semantic colours, used only for state (never decoration). */
+  --color-ok: #15803d;
+  --color-warn: #b45309;
   --color-danger: #dc2626;
-  --color-info: #2563eb;
+  --color-info: #7c3aed;
+
+  /* Type scale (14px body; 11px is the smallest label size). */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  /* Radius: controls use md, cards use xl. */
+  --radius-md: 0.4375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  /* Elevation: flat cards; shadow only on things that float. */
+  --shadow-card: 0 1px 2px rgb(16 16 24 / 0.04);
+  --shadow-pop: 0 8px 24px -6px rgb(16 16 24 / 0.18), 0 2px 6px rgb(16 16 24 / 0.06);
+
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  @keyframes shimmer {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
 }
 
 .dark {
-  --color-bg: #0d0d12;
-  --color-surface: #15151c;
-  --color-surface-2: #1d1d26;
-  --color-border: #2a2a36;
-  --color-fg: #ececf3;
-  --color-muted: #9a9ab0;
-  --color-accent: #8b7fff;
-  --color-accent-fg: #0d0d12;
-  --color-ok: #22c55e;
-  --color-warn: #f59e0b;
+  --color-bg: #0b0b0f;
+  --color-surface: #131318;
+  --color-surface-2: #1b1b22;
+  --color-border: #26262f;
+  --color-border-strong: #363642;
+  --color-fg: #ededf2;
+  --color-muted: #a0a0b0;
+  /* A lighter tint of the same purple so text and outlines read on dark. */
+  --color-accent: #a78bfa;
+  --color-accent-fg: #160a33;
+  --color-ok: #4ade80;
+  --color-warn: #fbbf24;
   --color-danger: #f87171;
-  --color-info: #60a5fa;
+  --color-info: #a78bfa;
+  --shadow-card: 0 0 0 transparent;
+  --shadow-pop: 0 10px 30px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
 }
 
-html,
-body,
-#root {
-  height: 100%;
-}
-
-body {
-  background: var(--color-bg);
+/* Form field: one look for every text input, select and textarea. */
+@utility field {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
   color: var(--color-fg);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+  &::placeholder {
+    color: var(--color-muted);
+    opacity: 0.8;
+  }
+  &:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+  }
+  &:focus-visible {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+/* Loading placeholder that keeps the final layout's size. */
+@utility skeleton {
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-2);
+  animation: var(--animate-shimmer);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  /* Reserve the scrollbar so pages do not shift sideways when content grows. */
+  main {
+    scrollbar-gutter: stable;
+  }
+
+  /* Checkboxes, radios and sliders take the accent. */
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'],
+  progress {
+    accent-color: var(--color-accent);
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+  }
+
+  /* Native selects: own chevron, same height and padding rhythm as inputs. */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2388889a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    background-size: 1rem;
+    padding-right: 2rem !important;
+    cursor: pointer;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    cursor: pointer;
+  }
+
+  /* One visible focus ring for everything a keyboard can reach. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  }
+
+  /* Quiet scrollbars. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

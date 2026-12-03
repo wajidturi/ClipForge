@@ -30,7 +30,7 @@ const POSITIONS = [
   'bounce',
 ] as const
 
-const input = 'h-8 w-full rounded-md border border-border bg-surface-2 px-2 text-xs'
+const input = 'field h-8 w-full px-2 text-xs'
 
 export function BrandControls({
   brand,
@@ -155,7 +155,7 @@ export function BrandControls({
                 ))}
               </div>
             ) : (
-              <p className="text-[11px] text-muted">{t('brand.wm.noLogos')}</p>
+              <p className="text-2xs text-muted">{t('brand.wm.noLogos')}</p>
             )}
           </>
         )}
@@ -194,7 +194,7 @@ export function BrandControls({
               />
             </Row>
             {wm.position === 'bounce' && (
-              <p className="text-[11px] text-muted">{t('brand.wm.bounceHelp')}</p>
+              <p className="text-2xs text-muted">{t('brand.wm.bounceHelp')}</p>
             )}
           </>
         )}
@@ -250,7 +250,7 @@ export function BrandControls({
             </Row>
           </>
         ) : (
-          <p className="text-[11px] text-muted">{t('brand.pb.help')}</p>
+          <p className="text-2xs text-muted">{t('brand.pb.help')}</p>
         )}
       </Section>
 
@@ -332,7 +332,7 @@ export function BrandControls({
             </Row>
           </>
         ) : (
-          <p className="text-[11px] text-muted">{t('brand.ec.help')}</p>
+          <p className="text-2xs text-muted">{t('brand.ec.help')}</p>
         )}
       </Section>
     </>

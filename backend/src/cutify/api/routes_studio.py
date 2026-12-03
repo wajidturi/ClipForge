@@ -16,18 +16,15 @@ from cutify.api.schemas import CutOut, ImageOut, StudioData, TemplateSwitch
 from cutify.db.models import MediaAsset, ShortVersion, Source
 from cutify.pipeline.render import fonts
 from cutify.pipeline.render import scene as sc
-from cutify.services import brand_assets, brand_kit, cuts
+from cutify.services import brand_assets, brand_kit, cuts, sources
 
 router = APIRouter(tags=["studio"])
 
 
-def _ctx(cut: cuts.Cut | None, duration: float) -> sc.Ctx:
+def _ctx(cut: cuts.Cut | None, duration: float, content: str = "gaming") -> sc.Ctx:
     if cut is None:
-        return sc.Ctx(duration, [], has_cam=True)
-    d = cut.data
-    return sc.Ctx(
-        d["duration"], d["zoom_peaks"], has_cam=cuts.has_people(d), cam_kind=cuts.cam_boxes(d)[2]
-    )
+        return sc.Ctx(duration, [], has_cam=True, content=content)
+    return cuts.scene_ctx(cut.data, content)
 
 
 @router.get("/shorts/{short_id}/studio", response_model=StudioData)
@@ -38,14 +35,14 @@ def studio(short_id: uuid.UUID, db: DB) -> StudioData:
     st = (ver.settings or {}) if ver else {}
     cut = cuts.load_cut(short.id, st["cut_key"]) if st.get("cut_key") else None
     rng = st.get("range") or [0, 30]
-    ctx = _ctx(cut, float(rng[1]) - float(rng[0]))
+    src = db.get(Source, short.source_id)
+    ctx = _ctx(cut, float(rng[1]) - float(rng[0]), sources.content_type(src))
     if st.get("scene"):
         scene = sc.Scene.model_validate(st["scene"])
     else:  # never rendered, or rendered before templates existed
-        t, _ = sc.resolve_template(st.get("layout_used") or "auto", ctx.has_cam, ctx.cam_kind)
+        t, _ = ctx.resolve(st.get("layout_used") or "auto")
         scene = sc.default_scene(t, ctx)
         scene.brand = brand_kit.get(db)
-    src = db.get(Source, short.source_id)
     values = {
         "hook": short.hook,
         "title": short.title,
@@ -74,6 +71,7 @@ def studio(short_id: uuid.UUID, db: DB) -> StudioData:
             zoom_peaks=d["zoom_peaks"],
             words=[(a, b, t, k) for a, b, t, k in d["words"]],
             reaction=d.get("reaction"),
+            pod=cut.plan.pod_data(),
         )
     return StudioData(
         version_id=ver.id if ver else None,
@@ -94,8 +92,9 @@ def switch_template(short_id: uuid.UUID, body: TemplateSwitch, db: DB) -> sc.Sce
     st = (ver.settings or {}) if ver else {}
     cut = cuts.load_cut(short.id, st["cut_key"]) if st.get("cut_key") else None
     rng = st.get("range") or [0, 30]
-    ctx = _ctx(cut, float(rng[1]) - float(rng[0]))
-    t, _ = sc.resolve_template(body.template, ctx.has_cam if cut else True, ctx.cam_kind)
+    content = sources.content_type(db.get(Source, short.source_id))
+    ctx = _ctx(cut, float(rng[1]) - float(rng[0]), content)
+    t, _ = ctx.resolve(body.template)
     if body.scene is None:
         scene = sc.default_scene(t, ctx)
         scene.brand = brand_kit.get(db)

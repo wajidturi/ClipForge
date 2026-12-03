@@ -1,6 +1,7 @@
 /** Undo-able scene edits shared by the studio panels and the canvas. */
 import type { Captions, Effects, FontInfo, Layer, Regions, Scene } from '@/lib/api/client'
 import type { AudioPreview } from './audio'
+import type { Pod } from './podcast'
 
 export type Edit = {
   scene: Scene
@@ -19,6 +20,8 @@ export type Edit = {
   canvases: { id: string; label: string; w: number; h: number }[]
   canvasLimits: { min: number; max: number; ratio: number }
   cutOut: boolean
+  /** podcast analysis of the cut: people, who talks when (podcast layouts) */
+  pod?: Pod
   /** crop & zoom: zoom the picture inside a video frame ('game', 'cam0' ...) */
   zoomFrame?: (key: string, zoom: number, transient?: boolean) => void
   /** the cut's big moments and the streamer's reaction phrase (Audio tab) */

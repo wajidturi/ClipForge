@@ -113,7 +113,7 @@ function AIStep() {
                 value={m}
                 onChange={(e) => setM(e.target.value)}
                 list="welcome-models"
-                className="h-9 w-64 rounded-lg border border-border bg-surface-2 px-3 text-sm"
+                className="h-9 w-64 field px-3 text-sm"
               />
               <datalist id="welcome-models">
                 {ai.data?.models.map((x) => (

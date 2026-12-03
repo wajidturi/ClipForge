@@ -76,7 +76,7 @@ export function RenderToolbar({
             {t('render.all', { n: waiting })}
           </Button>
           {opts.data && (
-            <span className="text-[11px] text-muted">
+            <span className="text-2xs text-muted">
               {t('render.encoder', { e: opts.data.encoder })}
             </span>
           )}

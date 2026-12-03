@@ -31,7 +31,7 @@ CTX = sc.Ctx(10.0, [3.0])
 # ------------------------------------------------------------------ catalogue
 def test_catalogue_matches_the_scene_model() -> None:
     assert set(get_args(sc.MoodId)) == set(audiofx.MOODS)
-    assert set(get_args(sc.SfxId)) == set(audiofx.SFX)
+    assert set(get_args(sc.BuiltinSfx)) == set(audiofx.SFX)
     for m in audiofx.MOODS.values():
         assert m.sfx in audiofx.SFX and m.visual in audiofx.VISUALS
     for mood in audiofx.REACTION_MOODS.values():
@@ -206,3 +206,28 @@ def _audio_md5(mp4: Path) -> str:
         capture_output=True, text=True, check=True,
     )  # fmt: skip
     return out.stdout.strip()
+
+
+# ------------------------------------------------------------------ my sounds
+@needs_ffmpeg
+def test_my_sounds_folder_adds_meme_sounds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    folder = tmp_path / "sounds"
+    folder.mkdir()
+    silence = np.zeros(audiofx.SR // 4)
+    audiofx.write_wav(np.concatenate([silence, audiofx.sfx("ding")]), folder / "My Bonk-Sound.wav")
+    (folder / "notes.txt").write_text("not a sound")
+    monkeypatch.setattr(audiofx, "sounds_dir", lambda: folder)
+    audiofx.sfx.cache_clear()
+
+    mine = audiofx.my_sounds()
+    assert list(mine) == ["mine_my_bonk_sound"]
+    assert mine["mine_my_bonk_sound"].name == "My bonk sound"
+    assert audiofx.has_sfx("mine_my_bonk_sound") and not audiofx.has_sfx("mine_nope")
+    x = audiofx.sfx("mine_my_bonk_sound")
+    assert abs(x[: audiofx.SR // 100]).max() > 0.05  # leading silence cut: the hit is at 0
+    assert len(x) < len(audiofx.sfx("ding")) + audiofx.SR // 8
+
+    assert sc.Meme(t=1.0, sfx="mine_my_bonk_sound").sfx == "mine_my_bonk_sound"
+    with pytest.raises(ValueError):
+        sc.Meme(t=1.0, sfx="../etc/passwd")
+    audiofx.sfx.cache_clear()

@@ -62,7 +62,7 @@ from cutify.pipeline.render import scene as sc
 from cutify.pipeline.render.edl import Edl, Span, apply_fixes, map_parts, squeeze_edl
 from cutify.pipeline.signals import chat as chat_sig
 from cutify.pipeline.transcription.sentences import Word
-from cutify.services import brand_assets, brand_kit, cuts, settings_store, voice_takes
+from cutify.services import brand_assets, brand_kit, cuts, settings_store, sources, voice_takes
 from cutify.services.sources import source_dir
 
 log = get_logger(__name__)
@@ -165,6 +165,7 @@ def _load(short_id: uuid.UUID) -> dict[str, Any]:
                 "channel": short.credit or (src.channel_name if src else None),
                 "keywords": list(short.keywords or []),
             },
+            "content": sources.content_type(src),
             "had_render": prev is not None,
             "prev_scene": (prev.settings or {}).get("scene") if prev else None,
             "start": part.start_s,
@@ -310,10 +311,7 @@ def resolve_scene(
 ) -> tuple[sc.Scene, str | None]:
     """Which scene to draw: one sent by the studio, the previous version's (kept on a
     plain re-render), or the template's defaults. Returns (scene, note)."""
-    d = cut.data
-    ctx = sc.Ctx(
-        d["duration"], d["zoom_peaks"], has_cam=cuts.has_people(d), cam_kind=cuts.cam_boxes(d)[2]
-    )
+    ctx = cuts.scene_ctx(cut.data, info.get("content") or "gaming")
     prev = sc.Scene.model_validate(info["prev_scene"]) if info.get("prev_scene") else None
     if opts.get("scene"):
         scene = sc.Scene.model_validate(opts["scene"])
@@ -323,7 +321,7 @@ def resolve_scene(
         if prev is not None and requested in ("auto", prev.template):
             scene = prev
         else:
-            t, _ = sc.resolve_template(requested, ctx.has_cam, ctx.cam_kind)
+            t, _ = ctx.resolve(requested)
             if prev is not None:
                 scene = sc.switch_template(prev, t, ctx)
             else:  # a new Short: start with the brand kit
@@ -334,7 +332,7 @@ def resolve_scene(
             scene.captions = sc.caption_preset(style, y=scene.captions.y)
         if opts.get("canvas"):  # a size chosen on Create / the render request
             scene.canvas = sc.Canvas.model_validate(opts["canvas"])
-    used, note = sc.resolve_template(scene.template, ctx.has_cam, ctx.cam_kind)
+    used, note = ctx.resolve(scene.template)
     if used != scene.template:
         scene = sc.switch_template(scene, used, ctx)
     return scene, note
@@ -355,10 +353,14 @@ def render_version(
 
     played, edls, payoff = play_plan(info, start, end)
     cut = cuts.ensure_cut(job, info, start, end, edls)
-    plan = cut.plan
     job.check_cancelled()
     scene, note = resolve_scene(opts, info, cut)
-    bounds = [(float(a), float(b)) for a, b in cut.data.get("parts") or [[0, plan.duration]]]
+    if scene.template in sc.PODCAST_TEMPLATES:  # a podcast layout on any clip
+        cuts.ensure_pod(job, cut, info)
+    else:  # podcasts skip the HD facecam until a facecam layout is used
+        cuts.ensure_camhd(job, cut)
+    plan = cut.plan
+    bounds = [(float(a), float(b)) for a, b in cut.data.get("parts") or [[0, cut.data["duration"]]]]
     scene = apply_format(scene, info, played, edls, payoff, bounds)
     values = placeholder_values(info, cut)
     words = apply_fixes(cut.keyed(), opts.get("caption_overrides") or {})
@@ -393,7 +395,7 @@ def render_version(
             continue
         w, h, _kind = ASPECTS[aspect]
         job.progress(88, f"rendering {aspect}")
-        blur = scene.regions.fit == "blur" and scene.template in ("cinematic", "floating_facecam")
+        blur = scene.regions.fit == "blur" and scene.template in sc.FIT_TEMPLATES
         eplan = compose.Plan(
             "full" if blur else "crop",
             plan.src_w,

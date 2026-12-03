@@ -10,6 +10,7 @@ greedily (best first), so the candidate list covers different moments.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -117,8 +118,10 @@ def build_candidates(
     exclude: list[tuple[float, float]] | None = None,
     start_id: int = 1,
     quiet_ok: bool = False,
+    scorer: Callable[[list[Sent]], float] | None = None,
 ) -> list[Candidate]:
-    """`sents` must belong to one source, sorted by time."""
+    """`sents` must belong to one source, sorted by time. `scorer` replaces
+    ``window_score`` (podcasts: pipeline/selection/podcast.py)."""
     exclude = exclude or []
     scored: list[tuple[float, int, int]] = []
     for i in range(len(sents)):
@@ -129,7 +132,11 @@ def build_candidates(
             if span < min_len:
                 continue
             win = sents[i : j + 1]
-            s = window_score(win, min_talk=min_talk, target=target, quiet_ok=quiet_ok)
+            s = (
+                scorer(win)
+                if scorer is not None
+                else window_score(win, min_talk=min_talk, target=target, quiet_ok=quiet_ok)
+            )
             if s > 0:
                 scored.append((s, i, j))
     scored.sort(key=lambda x: (-x[0], x[1]))

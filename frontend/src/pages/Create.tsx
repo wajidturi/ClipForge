@@ -12,15 +12,16 @@ import {
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { Badge, Button, Card, CardHeader } from '@/components/ui'
+import { Badge, Button, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui'
+import { segmented } from '@/components/styles'
 import { TemplatePicker } from '@/features/studio/TemplatePicker'
 import { CanvasPicker } from '@/features/studio/CanvasPicker'
 import { limitsOf, type CanvasValue } from '@/features/studio/canvas'
-import type { PickMode, TemplateChoice } from '@/lib/api/client'
+import type { ContentType, PickMode, TemplateChoice } from '@/lib/api/client'
+import { ContentTypePicker } from '@/features/sources/ContentTypePicker'
 import { useAIStatus, useClearRuns, useCreateRun, useRenderOptions, useRuns } from '@/lib/runs'
 import { useSources } from '@/lib/sources'
 import { cn, formatClock } from '@/lib/utils'
-import { PageHeader } from './Dashboard'
 
 const MODES: PickMode[] = ['smart', 'deep', 'custom']
 const LENGTHS = ['short', 'medium', 'long'] as const
@@ -61,6 +62,19 @@ export function Create() {
   const [to, setTo] = useState('')
   const opts = useRenderOptions()
 
+  // what the chosen sources are; changing it here is remembered on them
+  const [contentSet, setContentSet] = useState<ContentType | null>(null)
+  const chosen = ready.filter((s) => picked.includes(s.id))
+  const content: ContentType =
+    contentSet ??
+    (chosen.length > 0 && chosen.every((s) => s.content_type === 'podcast') ? 'podcast' : 'gaming')
+  const setContent = (c: ContentType) => {
+    setContentSet(c)
+    // a template of the other kind does not fit: back to automatic
+    if (template !== 'auto' && template.startsWith('pod_') !== (c === 'podcast'))
+      setTemplate('auto')
+  }
+
   const toggle = (id: string) =>
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
 
@@ -77,13 +91,14 @@ export function Create() {
         render: autoRender ? { template, aspects: [], canvas } : null,
         start: custom ? from.trim() || null : null,
         end: custom ? to.trim() || null : null,
+        content_type: content,
       },
       { onSuccess: (run) => navigate(`/runs/${run.id}`) },
     )
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-8 py-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 pb-16">
       <PageHeader title={t('create.title')} subtitle={t('create.subtitle')} />
       <form onSubmit={submit} className="grid gap-6">
         <Card>
@@ -93,7 +108,7 @@ export function Create() {
               ready.length > 0 && (
                 <button
                   type="button"
-                  className="text-xs text-accent hover:underline"
+                  className="rounded text-xs font-medium text-accent hover:underline"
                   onClick={() => setPicked(picked.length ? [] : ready.map((s) => s.id))}
                 >
                   {picked.length ? t('create.none') : t('create.all')}
@@ -101,7 +116,17 @@ export function Create() {
               )
             }
           />
-          {ready.length === 0 ? (
+          {sources.isLoading ? (
+            <ul className="divide-y divide-border" aria-busy="true">
+              {Array.from({ length: 3 }, (_, i) => (
+                <li key={i} className="flex items-center gap-3 px-5 py-3.5">
+                  <Skeleton className="size-4" />
+                  <Skeleton className="h-4 flex-1" />
+                  <Skeleton className="h-3 w-24" />
+                </li>
+              ))}
+            </ul>
+          ) : ready.length === 0 ? (
             <p className="px-5 py-6 text-sm text-muted">
               {t('create.noSources')}{' '}
               <Link to="/sources" className="text-accent hover:underline">
@@ -112,7 +137,7 @@ export function Create() {
             <ul className="divide-y divide-border">
               {ready.map((s) => (
                 <li key={s.id}>
-                  <label className="flex cursor-pointer items-center gap-3 px-5 py-3 text-sm hover:bg-surface-2">
+                  <label className="flex cursor-pointer items-center gap-3 px-5 py-3 text-sm transition-colors hover:bg-surface-2/60">
                     <input
                       type="checkbox"
                       checked={picked.includes(s.id)}
@@ -120,7 +145,8 @@ export function Create() {
                       className="size-4 accent-accent"
                     />
                     <span className="min-w-0 flex-1 truncate">{s.title ?? s.url}</span>
-                    <span className="text-xs text-muted">
+                    {s.content_type === 'podcast' && <Badge>{t('content.badge')}</Badge>}
+                    <span className="shrink-0 text-xs text-muted tabular-nums">
                       {[s.channel_name, formatClock(s.duration_s)].filter(Boolean).join(' · ')}
                     </span>
                   </label>
@@ -131,6 +157,7 @@ export function Create() {
         </Card>
 
         <Card className="space-y-5 p-5">
+          <ContentTypePicker value={content} onChange={setContent} />
           <div>
             <p className="mb-2 text-sm font-medium">{t('create.mode')}</p>
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
@@ -142,8 +169,10 @@ export function Create() {
                   key={m}
                   onClick={() => setMode(m)}
                   className={cn(
-                    'rounded-lg border p-3 text-left text-sm transition',
-                    mode === m ? 'border-accent bg-accent/8' : 'border-border hover:bg-surface-2',
+                    'rounded-lg border p-3.5 text-left text-sm transition-colors',
+                    mode === m
+                      ? 'border-accent bg-accent/5 ring-1 ring-accent/40'
+                      : 'border-border hover:border-border-strong hover:bg-surface-2/50',
                   )}
                 >
                   <span className="flex items-center gap-2 font-medium">
@@ -180,18 +209,14 @@ export function Create() {
                   onChange={(e) =>
                     setN(Math.max(1, Math.min(MAX_SHORTS, Number(e.target.value) || 1)))
                   }
-                  className="h-9 w-24 rounded-lg border border-border bg-surface-2 px-3"
+                  className="field h-9 w-24 px-3"
                 />
               </label>
             )}
             {mode === 'smart' && (
               <div className="text-sm">
                 <span className="mb-1 block font-medium">{t('create.length')}</span>
-                <div
-                  role="radiogroup"
-                  aria-label={t('create.length')}
-                  className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5"
-                >
+                <div role="radiogroup" aria-label={t('create.length')} className={segmented.group}>
                   {LENGTHS.map((l) => (
                     <button
                       key={l}
@@ -199,10 +224,7 @@ export function Create() {
                       role="radio"
                       aria-checked={length === l}
                       onClick={() => setLength(l)}
-                      className={cn(
-                        'h-8 rounded-md px-3 transition',
-                        length === l ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg',
-                      )}
+                      className={cn(segmented.item(length === l), 'h-8 px-3 text-sm')}
                     >
                       {t(`create.lengths.${l}.name`)}
                     </button>
@@ -221,7 +243,7 @@ export function Create() {
                   onChange={(e) => setTopic(e.target.value)}
                   placeholder={t('create.topicPh')}
                   maxLength={200}
-                  className="h-9 w-full rounded-lg border border-border bg-surface-2 px-3"
+                  className="field h-9 w-full px-3"
                 />
               </label>
             )}
@@ -238,7 +260,7 @@ export function Create() {
                   inputMode="numeric"
                   value={from}
                   onChange={(e) => setFrom(e.target.value)}
-                  className="h-9 w-28 rounded-lg border border-border bg-surface-2 px-3"
+                  className="field h-9 w-28 px-3"
                 />
                 <span className="text-muted">–</span>
                 <input
@@ -247,7 +269,7 @@ export function Create() {
                   inputMode="numeric"
                   value={to}
                   onChange={(e) => setTo(e.target.value)}
-                  className="h-9 w-28 rounded-lg border border-border bg-surface-2 px-3"
+                  className="field h-9 w-28 px-3"
                 />
               </div>
               <span className="mt-1 block text-xs text-muted">{t('create.rangeHelp')}</span>
@@ -272,6 +294,7 @@ export function Create() {
                   onChange={setTemplate}
                   templates={opts.data.templates}
                   withAuto
+                  kind={content}
                 />
                 <div className="pt-2">
                   <p className="mb-1 text-sm font-medium">{t('canvas.label')}</p>
@@ -294,6 +317,7 @@ export function Create() {
           )}
           <Button
             type="submit"
+            className="w-full sm:w-auto"
             disabled={!picked.length || create.isPending || (custom && !(from.trim() && to.trim()))}
           >
             {create.isPending && <Loader2 size={14} className="animate-spin" aria-hidden />}
@@ -342,7 +366,7 @@ export function Create() {
               <li key={r.id} className="flex items-center">
                 <Link
                   to={`/runs/${r.id}`}
-                  className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-5 hover:bg-surface-2"
+                  className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-5 transition-colors hover:bg-surface-2/60"
                 >
                   <span className="flex-1">
                     {t('create.runLine', {
@@ -350,12 +374,12 @@ export function Create() {
                       mode: t(`create.modes.${String(r.params.pick_mode)}.name`),
                     })}
                   </span>
-                  <span className="text-xs text-muted">
+                  <span className="text-xs text-muted tabular-nums">
                     {new Date(r.created_at).toLocaleString()}
                   </span>
                   <Badge
                     tone={
-                      r.status === 'succeeded' ? 'ok' : r.status === 'failed' ? 'danger' : 'info'
+                      r.status === 'succeeded' ? 'ok' : r.status === 'failed' ? 'danger' : 'accent'
                     }
                   >
                     {t(`runs.status.${r.status}`)}
@@ -363,7 +387,7 @@ export function Create() {
                 </Link>
                 <button
                   type="button"
-                  className="mx-3 rounded p-1.5 text-muted hover:bg-surface-2 hover:text-danger disabled:opacity-40"
+                  className="mx-3 flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-40"
                   aria-label={t('create.removeRun')}
                   title={busyRun(r.status) ? t('create.removeBusy') : t('create.removeRun')}
                   disabled={busyRun(r.status) || clearRuns.isPending}

@@ -36,7 +36,7 @@ export function AutoShorts({
           value={template}
           disabled={busy}
           onChange={(e) => onChange(true, e.target.value as TemplateChoice)}
-          className="h-8 rounded-md border border-border bg-surface-2 px-1.5 text-xs"
+          className="h-8 field px-1.5 text-xs"
         >
           <option value="auto">{t('live.auto.automatic')}</option>
           {(opts.data?.templates ?? []).map((tp) => (

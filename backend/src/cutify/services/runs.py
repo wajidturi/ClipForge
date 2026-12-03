@@ -52,7 +52,7 @@ from cutify.db.session import get_sessionmaker
 from cutify.jobs import queue
 from cutify.jobs.registry import JobContext, PermanentJobError
 from cutify.pipeline.ingest.timewin import InvalidTimeError, make_window
-from cutify.pipeline.selection import Candidate, Pick, Sent
+from cutify.pipeline.selection import Candidate, Pick, Sent, podcast
 from cutify.pipeline.selection import scenes as scene_sel
 from cutify.pipeline.selection.ai_picker import ai_picks
 from cutify.pipeline.selection.callbacks import find_callbacks
@@ -60,6 +60,7 @@ from cutify.pipeline.selection.heuristic import heuristic_picks
 from cutify.pipeline.selection.validate import validate
 from cutify.pipeline.selection.windows import LENGTHS, LengthPreset, build_candidates
 from cutify.services import analyze, settings_store, versions
+from cutify.services import sources as sources_svc
 
 log = get_logger(__name__)
 
@@ -69,6 +70,7 @@ PickMode = Literal["free", "smart", "deep", "whole", "custom"]
 OWN_PICKERS = ("deep", "custom")
 CUSTOM_MAX_S = 20 * 60
 SELECT_JOB = "run.select"
+POD_AI_MAX = 14  # podcast candidates the AI reads in full
 INACTIVE = (ShortStatus.rejected, ShortStatus.dropped)
 
 
@@ -89,6 +91,7 @@ def create_run(
     start: str | None = None,
     end: str | None = None,
     trigger: RunTrigger = RunTrigger.manual,
+    content_type: str | None = None,
 ) -> tuple[Run, Job]:
     if not source_ids:
         raise RunInputError("choose at least one source")
@@ -123,6 +126,8 @@ def create_run(
             raise RunInputError(
                 f"the time range is outside the analysed part of: {', '.join(outside[:3])}"
             )
+    for src in srcs:  # chosen on Create: remembered on the source
+        sources_svc.set_content_type(src, content_type)
     settings = settings_store.effective(db)
     uses_ai = pick_mode not in ("free", "whole") and settings.ai_provider != "none"
     run = Run(
@@ -408,6 +413,10 @@ def select_moments(ctx: JobContext, run_id: uuid.UUID) -> dict[str, Any]:
         srcs = {str(x.id): x for x in s.scalars(select(Source).where(Source.id.in_(source_ids)))}
         rng = params.get("range")
         sents = {str(sid): in_range(load_sentences(s, sid), rng) for sid in source_ids}
+        # podcasts: no gameplay signals, so the words decide (selection/podcast.py)
+        podcast_ids = {sid for sid, src in srcs.items() if src.content_type == "podcast"}
+        for sid in podcast_ids:
+            sents[sid] = podcast.rescore(sents.get(sid) or [])
         used = used_ranges(s, source_ids)
         ai_model = run.ai_model
         run_uses_ai = run.ai_provider is not None
@@ -438,6 +447,11 @@ def select_moments(ctx: JobContext, run_id: uuid.UUID) -> dict[str, Any]:
             min_talk=lengths.min_talk,
             target=lengths.target,
             quiet_ok=bool(rng),  # a range the user chose: calm parts are fine too
+            scorer=functools.partial(
+                podcast.window_score, min_talk=lengths.min_talk, target=lengths.target
+            )
+            if sid in podcast_ids
+            else None,
         )
     pool.sort(key=lambda c: -c.score)
     pool = pool[:k]
@@ -500,15 +514,18 @@ def select_moments(ctx: JobContext, run_id: uuid.UUID) -> dict[str, Any]:
         else:
             ctx.progress(25, f"asking {provider.model} to choose")
             try:
+                pod = bool(podcast_ids)
                 picks, usage, notes = ai_picks(
                     provider,
-                    pool,
+                    # podcasts: the model reads the whole text of the best few
+                    pool[: max(POD_AI_MAX, 2 * n)] if pod else pool,
                     n=n,
                     credits=credits,
                     topic=topic,
-                    deep=mode == "deep",
+                    deep=mode == "deep" or pod,
                     timeout=settings.ai_timeout_s,
                     length=(lengths.min_len, lengths.max_len),
+                    podcast=pod,
                 )
                 warnings += notes
             except AIError as e:
@@ -522,6 +539,7 @@ def select_moments(ctx: JobContext, run_id: uuid.UUID) -> dict[str, Any]:
             per_source=per_source,
             min_talk=lengths.min_talk,
             max_span=lengths.max_span,
+            whole_thoughts=bool(podcast_ids),
         )
         accepted, rejected = rules(picks, sents, n=n, used=used)
         if len(accepted) < n:  # top up with the best remaining candidates

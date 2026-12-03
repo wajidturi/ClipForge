@@ -2,7 +2,7 @@ import { CheckCircle2, Loader2, RotateCcw, Save, XCircle } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { Badge, Button, Card, CardHeader } from '@/components/ui'
+import { Badge, Button, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui'
 import { AutopilotCard } from '@/features/settings/AutopilotCard'
 import { StorageCard } from '@/features/settings/StorageCard'
 import { YouTubeCard } from '@/features/settings/YouTubeCard'
@@ -10,7 +10,6 @@ import type { SettingField } from '@/lib/api/client'
 import { useAIStatus } from '@/lib/runs'
 import { useSaveSettings, useSettings } from '@/lib/settings'
 import { cn } from '@/lib/utils'
-import { PageHeader } from './Dashboard'
 
 const SECTIONS = ['ai', 'analysis', 'render', 'sources'] as const
 const AUTO = '__auto__'
@@ -32,7 +31,7 @@ export function SettingInput({
 }) {
   const { t } = useTranslation()
   const id = `set-${field.key}`
-  const cls = 'h-9 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm'
+  const cls = 'field h-9 w-full px-3 text-sm'
   const optLabel = (c: unknown) =>
     t(`settings.choice.${field.key}.${String(c)}`, { defaultValue: String(c) })
 
@@ -43,7 +42,7 @@ export function SettingInput({
         type="checkbox"
         checked={Boolean(value)}
         onChange={(e) => onChange(e.target.checked)}
-        className="size-5 accent-accent"
+        className="size-4.5 accent-accent"
       />
     )
   if (field.kind === 'int' || field.kind === 'float')
@@ -122,8 +121,9 @@ function AIStatusLine() {
   if (!ai.data) return null
   const Icon = ai.data.ok ? CheckCircle2 : XCircle
   return (
-    <p className={cn('flex items-center gap-2 text-xs', ai.data.ok ? 'text-ok' : 'text-warn')}>
-      <Icon size={14} aria-hidden /> {ai.data.detail}
+    <p className="flex items-center gap-2 text-xs text-muted">
+      <Icon size={14} className={ai.data.ok ? 'text-ok' : 'text-warn'} aria-hidden />{' '}
+      {ai.data.detail}
     </p>
   )
 }
@@ -160,9 +160,14 @@ export function Settings() {
   const errKey = (save.error as { message?: string } | null)?.message
 
   return (
-    <div className="mx-auto max-w-4xl px-8 py-8 pb-28">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 pb-28">
       <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
-      {settings.isLoading && <p className="text-sm text-muted">…</p>}
+      {settings.isLoading && (
+        <div className="space-y-6" aria-busy="true">
+          <Skeleton className="h-72 rounded-xl" />
+          <Skeleton className="h-48 rounded-xl" />
+        </div>
+      )}
       <div className="space-y-6">
         {SECTIONS.map((sec) => {
           const list = fields.filter((f) => f.section === sec)
@@ -177,12 +182,15 @@ export function Settings() {
                 {list.map((f) => {
                   const dirty = f.key in draft && !sameValue(draft[f.key], f.value)
                   return (
-                    <div key={f.key} className="grid gap-2 px-5 py-4 sm:grid-cols-[16rem_1fr]">
+                    <div
+                      key={f.key}
+                      className="grid gap-x-8 gap-y-2 px-5 py-4 md:grid-cols-[17rem_1fr]"
+                    >
                       <div>
                         <label htmlFor={`set-${f.key}`} className="text-sm font-medium">
                           {t(`settings.f.${f.key}.label`, { defaultValue: f.key })}
                         </label>
-                        <p className="mt-0.5 text-xs text-muted">
+                        <p className="mt-1 text-xs leading-relaxed text-muted">
                           {t(`settings.f.${f.key}.help`, { defaultValue: '' })}
                         </p>
                       </div>
@@ -193,11 +201,11 @@ export function Settings() {
                           onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
                           models={f.key === 'ollama_model' ? ai.data?.models : undefined}
                         />
-                        {dirty && <Badge tone="info">{t('settings.unsaved')}</Badge>}
+                        {dirty && <Badge tone="accent">{t('settings.unsaved')}</Badge>}
                         {f.overridden && !dirty && (
                           <button
                             onClick={() => reset(f.key)}
-                            className="inline-flex items-center gap-1 text-xs text-muted hover:text-fg"
+                            className="inline-flex items-center gap-1 rounded text-xs text-muted hover:text-fg"
                             title={t('settings.defaultIs', { v: JSON.stringify(f.default) })}
                           >
                             <RotateCcw size={12} aria-hidden /> {t('settings.reset')}
@@ -226,7 +234,7 @@ export function Settings() {
       </div>
 
       {changed.length > 0 && (
-        <div className="fixed right-8 bottom-6 z-20 flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-xl">
+        <div className="fixed right-6 bottom-6 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-pop">
           <span className="text-sm">{t('settings.changes', { n: changed.length })}</span>
           {errKey && <span className="max-w-xs text-xs text-danger">{errKey}</span>}
           <Button variant="ghost" size="sm" onClick={() => setDraft({})}>

@@ -8,7 +8,7 @@ then applies the same rules as for the no-AI picker.
 from __future__ import annotations
 
 from cutify.ai.base import Provider, Usage
-from cutify.ai.prompts import SELECT_SYSTEM, AIPickList, select_user_message
+from cutify.ai.prompts import PODCAST_SYSTEM, SELECT_SYSTEM, AIPickList, select_user_message
 from cutify.pipeline.selection import Candidate, Pick
 
 MAX_NUDGE_S = 10.0
@@ -24,12 +24,14 @@ def ai_picks(
     deep: bool = False,
     timeout: float = 300.0,
     length: tuple[float, float] = (15, 60),
+    podcast: bool = False,
 ) -> tuple[list[Pick], Usage, list[str]]:
     by_id = {c.id: c for c in candidates}
     user = select_user_message(
         candidates, n=n, credits=credits, topic=topic, deep=deep, length=length
     )
-    answer, usage = provider.complete_json(SELECT_SYSTEM, user, AIPickList, timeout=timeout)
+    system = PODCAST_SYSTEM if podcast else SELECT_SYSTEM
+    answer, usage = provider.complete_json(system, user, AIPickList, timeout=timeout)
     notes: list[str] = []
     picks: list[Pick] = []
     seen: set[int] = set()

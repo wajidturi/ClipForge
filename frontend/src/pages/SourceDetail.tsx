@@ -2,7 +2,7 @@ import { AlertTriangle, ArrowLeft, ExternalLink, Loader2, RefreshCw } from 'luci
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { Badge, Button, Card, CardHeader, Progress } from '@/components/ui'
+import { Badge, Button, Card, CardHeader, PageSkeleton, Progress } from '@/components/ui'
 import { TimelineGraph } from '@/features/sources/TimelineGraph'
 import { TranscriptView } from '@/features/sources/TranscriptView'
 import { mediaUrl } from '@/lib/api/client'
@@ -93,13 +93,13 @@ export function SourceDetail() {
 
   if (source.isError)
     return <p className="px-8 py-8 text-sm text-danger">{t('analysis.notFound')}</p>
-  if (!src) return <p className="px-8 py-8 text-sm text-muted">…</p>
+  if (!src) return <PageSkeleton />
 
   const warnings = timeline.data?.warnings ?? []
   const steps = timeline.data?.steps ?? {}
 
   return (
-    <div className="mx-auto max-w-6xl px-8 py-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 pb-16">
       <Link
         to="/sources"
         className="mb-4 inline-flex items-center gap-1 text-xs text-muted hover:text-fg"

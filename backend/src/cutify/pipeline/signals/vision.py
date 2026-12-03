@@ -35,6 +35,11 @@ SEGMENT_MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/image_segmenter/"
     "selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite"
 )
+# OpenCV's SFace face recogniser (Apache-2.0): tells people apart across camera angles
+FACE_ID_MODEL_URL = (
+    "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/"
+    "face_recognition_sface_2021dec.onnx"
+)
 PROXY_FPS = 4
 PROXY_HEIGHT = 360
 
@@ -58,6 +63,13 @@ def _download_once(url: str, dst: Path, min_bytes: int) -> Path:
         if os.path.exists(tmp):
             os.remove(tmp)
     return dst
+
+
+def ensure_face_id_model(models_dir: Path) -> Path:
+    """Download OpenCV's SFace face recogniser (~37 MB) once."""
+    return _download_once(
+        FACE_ID_MODEL_URL, models_dir / "opencv" / "face_recognition_sface_2021dec.onnx", 30_000_000
+    )
 
 
 def ensure_face_model(models_dir: Path) -> Path:

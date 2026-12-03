@@ -2,7 +2,9 @@ import { FileUp, Link2, Loader2 } from 'lucide-react'
 import { useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, Progress } from '@/components/ui'
+import type { ContentType } from '@/lib/api/client'
 import { usePlatforms, useAddSource, useUploadSource } from '@/lib/sources'
+import { ContentTypePicker } from './ContentTypePicker'
 import { cn } from '@/lib/utils'
 
 type Mode = 'link' | 'file'
@@ -43,7 +45,7 @@ function WindowFields({
             placeholder={t('sources.add.startPh')}
             value={start}
             onChange={(e) => setStart(e.target.value)}
-            className="h-8 w-28 rounded-md border border-border bg-surface-2 px-2"
+            className="h-8 w-28 field px-2"
           />
           <span className="text-muted">–</span>
           <input
@@ -51,7 +53,7 @@ function WindowFields({
             placeholder={t('sources.add.endPh')}
             value={end}
             onChange={(e) => setEnd(e.target.value)}
-            className="h-8 w-28 rounded-md border border-border bg-surface-2 px-2"
+            className="h-8 w-28 field px-2"
           />
           <span className="text-xs text-muted">{t('sources.add.timeHelp')}</span>
         </>
@@ -63,6 +65,7 @@ function WindowFields({
 export function AddSource() {
   const { t } = useTranslation()
   const [mode, setMode] = useState<Mode>('link')
+  const [content, setContent] = useState<ContentType>('gaming')
   const [url, setUrl] = useState('')
   const [partOnly, setPartOnly] = useState(false)
   const [start, setStart] = useState('')
@@ -88,14 +91,20 @@ export function AddSource() {
     e.preventDefault()
     setNotice(null)
     if (!url.trim()) return
-    add.mutate({ url: url.trim(), ...win }, { onSuccess: (r) => done(r.created) })
+    add.mutate(
+      { url: url.trim(), ...win, content_type: content },
+      { onSuccess: (r) => done(r.created) },
+    )
   }
 
   const sendFile = (file: File | undefined) => {
     if (!file) return
     setNotice(null)
     setPct(0)
-    upload.mutate({ file, ...win, onProgress: setPct }, { onSuccess: (r) => done(r.created) })
+    upload.mutate(
+      { file, ...win, content_type: content, onProgress: setPct },
+      { onSuccess: (r) => done(r.created) },
+    )
   }
 
   const onDrop = (e: DragEvent) => {
@@ -136,7 +145,7 @@ export function AddSource() {
             onChange={(e) => setUrl(e.target.value)}
             placeholder={t('sources.add.urlPh')}
             aria-label={t('sources.add.url')}
-            className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-3 text-sm"
+            className="h-9 min-w-0 flex-1 field px-3 text-sm"
           />
           <Button type="submit" disabled={add.isPending || !url.trim()}>
             {add.isPending && <Loader2 size={14} className="animate-spin" aria-hidden />}
@@ -187,6 +196,10 @@ export function AddSource() {
           )}
         </div>
       )}
+
+      <div className="mt-4">
+        <ContentTypePicker value={content} onChange={setContent} />
+      </div>
 
       <div className="mt-4">
         <WindowFields

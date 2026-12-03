@@ -15,9 +15,13 @@ function ConnectionDot() {
   const state = useConnection((s) => s.state)
   const color = { open: 'bg-ok', connecting: 'bg-warn', closed: 'bg-danger' }[state]
   return (
-    <div className="flex items-center gap-2 text-xs text-muted" role="status">
-      <span className={cn('size-2 rounded-full', color)} aria-hidden />
-      {t(`conn.${state}`)}
+    <div
+      className="flex items-center gap-2 px-1 text-xs text-muted"
+      role="status"
+      title={t(`conn.${state}`)}
+    >
+      <span className={cn('size-1.5 rounded-full', color)} aria-hidden />
+      <span className="max-md:sr-only">{t(`conn.${state}`)}</span>
     </div>
   )
 }
@@ -35,41 +39,53 @@ export function AppShell() {
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-surface">
-        <div className="flex h-14 items-center gap-2.5 px-5">
-          <CutifyMark className="size-7 text-fg" />
-          <span className="font-semibold tracking-tight">{t('app.name')}</span>
+      <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface max-md:w-16">
+        <div className="flex h-15 items-center gap-2.5 px-5 max-md:justify-center max-md:px-0">
+          <CutifyMark className="size-7 shrink-0 text-fg" />
+          <span className="text-[0.9375rem] font-semibold tracking-tight max-md:sr-only">
+            {t('app.name')}
+          </span>
         </div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Main">
+        <nav className="flex-1 space-y-px overflow-y-auto px-3 py-3 max-md:px-2" aria-label="Main">
           {NAV.map(({ to, key, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
+              title={t(`nav.${key}`)}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition',
+                  'group relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors max-md:justify-center max-md:px-0',
                   isActive
-                    ? 'bg-accent/12 font-medium text-accent'
-                    : 'text-muted hover:bg-surface-2 hover:text-fg',
+                    ? 'bg-surface-2 font-medium text-fg'
+                    : 'text-muted hover:bg-surface-2/70 hover:text-fg',
                 )
               }
             >
-              <Icon size={17} aria-hidden />
-              <span className="flex-1">{t(`nav.${key}`)}</span>
-              {key === 'review' && toReview > 0 && (
-                <span className="rounded-full bg-accent px-1.5 text-[10px] font-semibold text-accent-fg tabular-nums">
-                  {toReview}
-                </span>
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    size={17}
+                    strokeWidth={isActive ? 2.1 : 1.8}
+                    className={cn('shrink-0', isActive && 'text-accent')}
+                    aria-hidden
+                  />
+                  <span className="flex-1 truncate max-md:sr-only">{t(`nav.${key}`)}</span>
+                  {key === 'review' && toReview > 0 && (
+                    <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-2xs leading-5 font-semibold text-accent-fg tabular-nums max-md:absolute max-md:top-0.5 max-md:right-0.5 max-md:min-w-4 max-md:px-1 max-md:leading-4">
+                      {toReview}
+                    </span>
+                  )}
+                </>
               )}
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center justify-between border-t border-border px-5 py-3">
+        <div className="flex h-13 items-center justify-between gap-2 border-t border-border px-4 max-md:flex-col max-md:justify-center max-md:px-0 max-md:h-auto max-md:py-3">
           <ConnectionDot />
           <button
             onClick={toggle}
-            className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg"
+            className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg"
             aria-label={t('theme.toggle')}
             title={t('theme.toggle')}
           >

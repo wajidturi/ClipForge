@@ -109,7 +109,7 @@ export function VoiceSection({ e }: { e: Edit }) {
   const full = audio.voices.length >= MAX_TAKES
   return (
     <Section title={t('audio.voice.title')}>
-      <p className="text-[11px] text-muted">{t('audio.voice.help')}</p>
+      <p className="text-2xs text-muted">{t('audio.voice.help')}</p>
       {rec ? (
         <Button size="sm" variant="danger" onClick={stop}>
           <Square size={13} aria-hidden />
@@ -131,7 +131,7 @@ export function VoiceSection({ e }: { e: Edit }) {
         </Button>
       )}
       {err && (
-        <p role="alert" className="text-[11px] text-danger">
+        <p role="alert" className="text-2xs text-danger">
           {err}
         </p>
       )}
@@ -151,7 +151,7 @@ export function VoiceSection({ e }: { e: Edit }) {
                   >
                     {v.t.toFixed(1)}s
                   </button>
-                  <span className="text-[11px] text-muted">
+                  <span className="text-2xs text-muted">
                     {t('audio.voice.length', { s: v.seconds.toFixed(1) })}
                   </span>
                   <span className="ml-auto flex gap-0.5">
@@ -165,7 +165,7 @@ export function VoiceSection({ e }: { e: Edit }) {
                     </button>
                     <button
                       type="button"
-                      className="rounded p-1 text-danger hover:bg-danger/10"
+                      className="rounded p-1 text-muted hover:bg-danger/8 hover:text-danger"
                       aria-label={t('cz.delete')}
                       onClick={() => setVoices(e, (vs) => vs.filter((x) => x.id !== v.id))}
                     >

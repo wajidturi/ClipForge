@@ -7,6 +7,8 @@ export function TemplateIcon({ id, className }: { id: string; className?: string
   const cam = 'fill-fuchsia-400/90'
   const game = 'fill-sky-500/80'
   const accent = 'fill-yellow-300'
+  const person2 = 'fill-orange-400/85'
+  const person3 = 'fill-emerald-400/80'
   return (
     <svg viewBox="0 0 36 64" className={cn('h-14 w-8 shrink-0', className)} aria-hidden>
       <rect width="36" height="64" rx="4" className="fill-slate-900" />
@@ -60,6 +62,55 @@ export function TemplateIcon({ id, className }: { id: string; className?: string
           <rect x="5" y="48" width="26" height="6" rx="1.5" className={accent} />
         </>
       )}
+      {id === 'pod_single' && (
+        <>
+          <rect x="1" y="1" width="34" height="62" rx="3.5" className={cam} />
+          <circle cx="18" cy="22" r="7" className="fill-white/40" />
+          <rect
+            x="1.5"
+            y="1.5"
+            width="33"
+            height="61"
+            rx="3.5"
+            className="fill-none stroke-teal-300"
+            strokeWidth="1.2"
+          />
+          <rect x="7" y="45" width="22" height="4" rx="1.5" className="fill-white" />
+          <rect x="17" y="45" width="8" height="4" rx="1.5" className="fill-amber-400" />
+        </>
+      )}
+      {id === 'pod_double' && (
+        <>
+          <rect x="3" y="3" width="30" height="28" rx="4" className={cam} />
+          <rect x="3" y="33" width="30" height="28" rx="4" className={person2} />
+          <rect
+            x="3.5"
+            y="3.5"
+            width="29"
+            height="27"
+            rx="4"
+            className="fill-none stroke-teal-300"
+            strokeWidth="1.2"
+          />
+          <rect x="7" y="29.5" width="22" height="5" rx="1.5" className="fill-white" />
+        </>
+      )}
+      {id === 'pod_triple' && (
+        <>
+          <rect x="3" y="3" width="30" height="18.5" rx="3" className={cam} />
+          <rect x="3" y="22.75" width="30" height="18.5" rx="3" className={person2} />
+          <rect x="3" y="42.5" width="30" height="18.5" rx="3" className={person3} />
+          <rect
+            x="3.5"
+            y="23.25"
+            width="29"
+            height="17.5"
+            rx="3"
+            className="fill-none stroke-amber-400"
+            strokeWidth="1.2"
+          />
+        </>
+      )}
       {id === 'auto' && (
         <text x="18" y="38" textAnchor="middle" fontSize="16" className="fill-white">
           ✦
@@ -75,24 +126,65 @@ export function TemplatePicker({
   templates,
   withAuto = false,
   compact = false,
+  kind,
 }: {
   value: TemplateChoice
   onChange: (t: TemplateChoice) => void
   templates: TemplateInfo[]
   withAuto?: boolean
   compact?: boolean
+  /** only this group (Create: the chosen content type); unset = every group, titled */
+  kind?: 'gaming' | 'podcast'
 }) {
   const { t } = useTranslation()
-  const items: { id: TemplateChoice; name: string; tagline: string }[] = [
-    ...(withAuto
-      ? [{ id: 'auto' as const, name: t('tpl.auto.name'), tagline: t('tpl.auto.tagline') }]
-      : []),
-    ...templates.map((x) => ({ id: x.id as TemplateChoice, name: x.name, tagline: x.tagline })),
-  ]
+  type Item = { id: TemplateChoice; name: string; tagline: string }
+  const auto: Item[] = withAuto
+    ? [{ id: 'auto', name: t('tpl.auto.name'), tagline: t('tpl.auto.tagline') }]
+    : []
+  const item = (x: TemplateInfo): Item => ({
+    id: x.id as TemplateChoice,
+    name: x.name,
+    tagline: x.tagline,
+  })
+  const of = (k: string) => templates.filter((x) => (x.kind ?? 'gaming') === k).map(item)
+  const groups: { key: string; title: string | null; items: Item[] }[] = kind
+    ? [{ key: kind, title: null, items: [...auto, ...of(kind)] }]
+    : (['gaming', 'podcast'] as const)
+        .map((k, i) => ({
+          key: k,
+          title: of('podcast').length ? t(`tpl.groups.${k}`) : null,
+          items: [...(i === 0 ? auto : []), ...of(k)],
+        }))
+        .filter((g) => g.items.length > 0)
+  return (
+    <div role="radiogroup" aria-label={t('tpl.label')} className="space-y-3">
+      {groups.map((g) => (
+        <div key={g.key}>
+          {g.title && (
+            <p className="mb-1.5 text-2xs font-semibold tracking-wide text-muted uppercase">
+              {g.title}
+            </p>
+          )}
+          <TemplateGrid items={g.items} value={value} onChange={onChange} compact={compact} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TemplateGrid({
+  items,
+  value,
+  onChange,
+  compact,
+}: {
+  items: { id: TemplateChoice; name: string; tagline: string }[]
+  value: TemplateChoice
+  onChange: (t: TemplateChoice) => void
+  compact: boolean
+}) {
   return (
     <div
-      role="radiogroup"
-      aria-label={t('tpl.label')}
       className={cn(
         'grid gap-2',
         compact ? 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-5' : 'grid-cols-2 md:grid-cols-3',
@@ -117,7 +209,7 @@ export function TemplatePicker({
           <span className="min-w-0">
             <span className="block text-xs font-semibold">{x.name}</span>
             {!compact && (
-              <span className="mt-0.5 block text-[11px] leading-tight text-muted">{x.tagline}</span>
+              <span className="mt-0.5 block text-2xs leading-tight text-muted">{x.tagline}</span>
             )}
           </span>
         </button>

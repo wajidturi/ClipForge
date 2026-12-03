@@ -13,6 +13,7 @@ import bisect
 import re
 
 from cutify.pipeline.selection import Pick, Sent
+from cutify.pipeline.selection.podcast import complete
 from cutify.pipeline.selection.windows import BAD_OPENERS, talk_time
 
 MIN_TALK_S = 12.0
@@ -55,6 +56,26 @@ def clean_hashtags(tags: list[str]) -> list[str]:
     return out[:5]
 
 
+def _opens_mid(text: str) -> bool:
+    t = text.strip()
+    return bool(BAD_OPENERS.match(t)) or t[:1].islower()
+
+
+def _whole(sents: list[Sent], i: int, j: int, max_span: float) -> tuple[int, int]:
+    """Grow [i, j] to a complete thought, within max_span."""
+    for _ in range(2):
+        if i > 0 and _opens_mid(sents[i].text) and sents[j].end - sents[i - 1].start <= max_span:
+            i -= 1
+    for _ in range(2):
+        if (
+            j < len(sents) - 1
+            and not complete(sents[j].text)
+            and sents[j + 1].end - sents[i].start <= max_span
+        ):
+            j += 1
+    return i, j
+
+
 def validate(
     picks: list[Pick],
     sents_by_source: dict[str, list[Sent]],
@@ -64,8 +85,11 @@ def validate(
     used: dict[str, list[tuple[float, float]]] | None = None,
     min_talk: float = MIN_TALK_S,
     max_span: float = MAX_SPAN_S,
+    whole_thoughts: bool = False,
 ) -> tuple[list[Pick], list[Pick]]:
-    """Returns (accepted, rejected). Rejected picks carry the reasons in `issues`."""
+    """Returns (accepted, rejected). Rejected picks carry the reasons in `issues`.
+    ``whole_thoughts`` (podcasts): a pick that opens mid-thought starts up to two
+    sentences earlier, one that stops mid-sentence ends up to two sentences later."""
     used = used or {}
     accepted: list[Pick] = []
     rejected: list[Pick] = []
@@ -78,6 +102,8 @@ def validate(
             rejected.append(p)
             continue
         i, j = ij
+        if whole_thoughts:
+            i, j = _whole(sents, i, j, max_span)
         win = sents[i : j + 1]
         p.start, p.end = win[0].start, win[-1].end
         if talk_time(win) < min_talk:

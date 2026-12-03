@@ -2,26 +2,22 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { Badge, Card, CardHeader } from '@/components/ui'
+import { Badge, Card, CardHeader, Page, PageHeader, Skeleton } from '@/components/ui'
 import { api, unwrap } from '@/lib/api/client'
 import { splitJobs, useJobs } from '@/lib/jobs'
 import { useStats } from '@/lib/shorts'
 import { ActiveJobs } from './Jobs'
 
-export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <header className="mb-6">
-      <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-      {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
-    </header>
-  )
-}
-
 function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className={warn ? 'mt-0.5 text-sm font-medium text-warn' : 'mt-0.5 text-sm font-medium'}>
+      <dd
+        className={
+          warn ? 'mt-1 truncate text-sm font-medium text-warn' : 'mt-1 truncate text-sm font-medium'
+        }
+        title={value}
+      >
         {value}
       </dd>
     </div>
@@ -58,8 +54,18 @@ function SystemCard() {
       />
       <div className="p-5">
         {sys.isError && <p className="text-sm text-danger">{t('error.generic')}</p>}
+        {!s && !sys.isError && (
+          <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3" aria-busy="true">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i}>
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="mt-2 h-4 w-32" />
+              </div>
+            ))}
+          </div>
+        )}
         {s && (
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
             <Stat
               label={t('system.gpu')}
               value={s.gpus.length ? s.gpus.map((g) => g.name).join(', ') : t('system.noGpu')}
@@ -112,7 +118,7 @@ function JobsCard() {
       footer={
         <Link
           to="/jobs"
-          className="flex items-center justify-between border-t border-border px-5 py-2.5 text-xs text-muted hover:text-fg"
+          className="flex items-center justify-between rounded-b-xl border-t border-border px-5 py-3 text-xs text-muted transition-colors hover:bg-surface-2/60 hover:text-fg"
         >
           {t('jobs.viewAll', { count: finished.length })}
           <ArrowRight size={14} aria-hidden />
@@ -136,10 +142,12 @@ function Tile({
   return (
     <Link
       to={to}
-      className="rounded-xl border border-border bg-surface px-4 py-3.5 transition hover:border-muted"
+      className="group rounded-xl border border-border bg-surface px-4 py-4 shadow-card transition-colors hover:border-border-strong hover:bg-surface-2/50"
     >
-      <p className="text-xs text-muted">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone ?? ''}`}>{value}</p>
+      <p className="truncate text-xs text-muted">{label}</p>
+      <p className={`mt-2 text-2xl leading-none font-semibold tabular-nums ${tone ?? ''}`}>
+        {value}
+      </p>
     </Link>
   )
 }
@@ -148,7 +156,17 @@ function Overview() {
   const { t } = useTranslation()
   const stats = useStats()
   const d = stats.data
-  if (!d) return null
+  if (!d)
+    return (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" aria-busy="true">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className="rounded-xl border border-border bg-surface px-4 py-4">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="mt-3 h-6 w-10" />
+          </div>
+        ))}
+      </div>
+    )
   const sh = d.shorts
   return (
     <div
@@ -171,7 +189,6 @@ function Overview() {
         to="/shorts?tab=approved"
         label={t('dashboard.tiles.approved')}
         value={sh.approved ?? 0}
-        tone="text-ok"
       />
       <Tile
         to="/shorts?qc=fail"
@@ -186,13 +203,13 @@ function Overview() {
 export function Dashboard() {
   const { t } = useTranslation()
   return (
-    <div className="mx-auto max-w-5xl px-8 py-8">
+    <Page>
       <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
       <div className="grid grid-cols-1 gap-6">
         <Overview />
         <SystemCard />
         <JobsCard />
       </div>
-    </div>
+    </Page>
   )
 }

@@ -25,6 +25,8 @@ import {
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent,
@@ -49,6 +51,7 @@ import { useHistory, useStudio, useSwitchTemplate } from '@/lib/studio'
 import { cn, formatClock } from '@/lib/utils'
 import { Compositor } from './compositor'
 import { Segmented } from './controls'
+import { SectionFolding } from './folding'
 import { designSize, loadFonts, setEmScales, type View } from './draw'
 import { limitsOf } from './canvas'
 import { removeLayer, setLayer, type Edit } from './edit'
@@ -81,7 +84,7 @@ function RenderProgress({ short }: { short: ShortDetail }) {
   return (
     <div className="flex min-w-48 flex-col gap-1">
       <Progress value={job.data?.progress ?? 0} />
-      <span className="text-[11px] text-muted">{job.data?.step ?? t('render.queued')}</span>
+      <span className="text-2xs text-muted">{job.data?.step ?? t('render.queued')}</span>
     </div>
   )
 }
@@ -176,6 +179,16 @@ function Editor({
   const scene = hist.value
   const [W, H] = designSize(scene) // drawing units of this video size
   const [tab, setTab] = useState<Tab>('template')
+  // Panel sections fold away; the open ones are remembered while you switch tabs.
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({})
+  const folding = useMemo(
+    () => ({
+      isOpen: (title: string) => !!openSections[title],
+      toggle: (title: string) => setOpenSections((o) => ({ ...o, [title]: !o[title] })),
+    }),
+    [openSections],
+  )
+  const panelRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -191,6 +204,14 @@ function Editor({
   const imagesRef = useRef(new Map<string, HTMLImageElement>())
   const [imgTick, setImgTick] = useState(0)
   const catalog = useAudioCatalog()
+  // A tab with nothing open shows its first section, so it never looks empty.
+  useLayoutEffect(() => {
+    const root = panelRef.current
+    if (!root || root.querySelector('[data-open="true"]')) return
+    const first = root.querySelector<HTMLElement>('[data-section]')?.dataset.section
+    if (first) setOpenSections((o) => ({ ...o, [first]: true }))
+    root.scrollTop = 0
+  }, [tab, catalog.data])
   const [player] = useState(() => new AudioPreview())
   const sceneRef = useRef(scene)
   useEffect(() => {
@@ -356,6 +377,7 @@ function Editor({
     canvases,
     canvasLimits,
     cutOut: !!cut.matte_asset_id && (cut.cam_kind === 'overlay' || cut.cam_kind === 'camera'),
+    pod: cut.pod,
     zoomFrame: (key, zoom, transient) => zoomFrame(key, zoom, undefined, undefined, transient),
     peaks: cut.zoom_peaks,
     reaction: cut.reaction,
@@ -385,6 +407,7 @@ function Editor({
   const viewOf = (key: string): View | null => {
     const f = comp.current?.frameOf(key, videoRef.current?.currentTime ?? time)
     if (!f) return null
+    if (f.view) return f.view // podcast frames: an offset from the automatic framing
     const [x, y, w, h] = f.crop
     return { x: (x + w / 2) / cut.src_w, y: (y + h / 2) / cut.src_h, zoom: f.w0 / w }
   }
@@ -397,8 +420,13 @@ function Editor({
     let { x, y } = cur
     if (px !== undefined && py !== undefined) {
       const [cx, cy, cw, ch] = f.crop
-      const sx = (cx + ((px - f.panel.x) / f.panel.w) * cw) / cut.src_w
-      const sy = (cy + ((py - f.panel.y) / f.panel.h) * ch) / cut.src_h
+      let sx = (cx + ((px - f.panel.x) / f.panel.w) * cw) / cut.src_w
+      let sy = (cy + ((py - f.panel.y) / f.panel.h) * ch) / cut.src_h
+      if (f.origin) {
+        // podcast frames: the view is an offset from the automatic framing
+        sx += 0.5 - f.origin[0]
+        sy += 0.5 - f.origin[1]
+      }
       const k = cur.zoom / z
       x = sx + (x - sx) * k
       y = sy + (y - sy) * k
@@ -695,8 +723,11 @@ function Editor({
 
       <div className="grid gap-4 md:grid-cols-[19rem_minmax(0,1fr)] 2xl:grid-cols-[18rem_minmax(0,1fr)_20rem]">
         {/* left: panels */}
-        <Card className="order-2 max-h-[80vh] overflow-y-auto md:order-1">
-          <div className="sticky top-0 z-10 flex border-b border-border bg-surface" role="tablist">
+        <Card className="order-2 flex max-h-[80vh] flex-col overflow-hidden md:order-1">
+          <div
+            className="grid shrink-0 grid-cols-4 gap-1 border-b border-border bg-surface p-1.5"
+            role="tablist"
+          >
             {TABS.map(({ id, icon: Icon }) => (
               <button
                 key={id}
@@ -705,39 +736,53 @@ function Editor({
                 title={t(`cz.tabs.${id}`)}
                 onClick={() => setTab(id)}
                 className={cn(
-                  'flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition',
-                  tab === id ? 'text-accent' : 'text-muted hover:text-fg',
+                  'flex h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 text-2xs font-medium transition-colors',
+                  tab === id
+                    ? 'bg-accent/10 text-accent'
+                    : 'text-muted hover:bg-surface-2 hover:text-fg',
                 )}
               >
                 <Icon size={16} aria-hidden />
-                {t(`cz.tabs.${id}`)}
+                <span className="w-full truncate text-center">{t(`cz.tabs.${id}`)}</span>
               </button>
             ))}
           </div>
-          {/* medium screens: the selected element's settings sit on top of the panel */}
-          {layer && !wide && (
-            <div className="border-b-4 border-accent/20">
-              <div className="flex items-center justify-between px-4 pt-3 text-[11px] text-accent">
-                <span className="font-semibold tracking-wider uppercase">{t('cz.selected')}</span>
-                <button type="button" onClick={() => setSelected(null)} className="hover:underline">
-                  {t('cz.done')}
-                </button>
-              </div>
-              <Inspector e={edit} layer={layer} />
-            </div>
-          )}
-          {tab === 'template' && (
-            <>
-              {tplInfo && <p className="px-4 pt-3 text-xs text-muted">{tplInfo.description}</p>}
-              <TemplatePanel e={edit} />
-            </>
-          )}
-          {tab === 'elements' && <ElementsPanel e={edit} />}
-          {tab === 'add' && <AddPanel e={edit} />}
-          {tab === 'captions' && <CaptionsPanel e={edit} />}
-          {tab === 'effects' && <EffectsPanel e={edit} />}
-          {tab === 'brand' && <BrandPanel e={edit} />}
-          {tab === 'audio' && catalog.data && <AudioPanel e={edit} catalog={catalog.data} />}
+          <div ref={panelRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+            <SectionFolding.Provider value={folding}>
+              {/* medium screens: the selected element's settings sit on top of the panel */}
+              {layer && !wide && (
+                <div className="border-b-4 border-accent/20">
+                  <div className="flex items-center justify-between px-4 pt-3 text-2xs text-accent">
+                    <span className="font-semibold tracking-wider uppercase">
+                      {t('cz.selected')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelected(null)}
+                      className="hover:underline"
+                    >
+                      {t('cz.done')}
+                    </button>
+                  </div>
+                  <SectionFolding.Provider value={null}>
+                    <Inspector e={edit} layer={layer} />
+                  </SectionFolding.Provider>
+                </div>
+              )}
+              {tab === 'template' && (
+                <>
+                  {tplInfo && <p className="px-4 pt-3 text-xs text-muted">{tplInfo.description}</p>}
+                  <TemplatePanel e={edit} />
+                </>
+              )}
+              {tab === 'elements' && <ElementsPanel e={edit} />}
+              {tab === 'add' && <AddPanel e={edit} />}
+              {tab === 'captions' && <CaptionsPanel e={edit} />}
+              {tab === 'effects' && <EffectsPanel e={edit} />}
+              {tab === 'brand' && <BrandPanel e={edit} />}
+              {tab === 'audio' && catalog.data && <AudioPanel e={edit} catalog={catalog.data} />}
+            </SectionFolding.Provider>
+          </div>
         </Card>
 
         {/* centre: preview */}
@@ -867,7 +912,7 @@ function Editor({
               </Button>
             </div>
           )}
-          <p className="text-center text-[11px] text-muted">{t('cz.hint')}</p>
+          <p className="text-center text-2xs text-muted">{t('cz.hint')}</p>
         </div>
 
         {/* right: inspector */}

@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from cutify.core import ffmpeg
-from cutify.pipeline.render import audiofx, brand, captions, compose, raster
+from cutify.pipeline.render import audiofx, brand, captions, compose, podtrack, raster
 from cutify.pipeline.render.camhd import HDRegion, hd_crop
 from cutify.pipeline.render.edl import CaptionWord
 from cutify.pipeline.render.effects import audio_chain, zoom_expression
@@ -31,15 +31,17 @@ from cutify.pipeline.render.reframe import Box, track_targets, x_expression
 from cutify.pipeline.render.scene import (
     BLUR_BACKGROUNDS,
     CAM_MAX_GROW,
+    FIT_TEMPLATES,
+    PODCAST_TEMPLATES,
     Layer,
     Rect,
     Scene,
     View,
-    cam_tiles,
     cover_crop,
     design_size,
     fill_text,
     panels,
+    tiles,
     view_crop,
 )
 
@@ -73,6 +75,8 @@ class CutPlan:
     extra: dict[str, Any] = field(default_factory=dict)
     cams: list[Box] = field(default_factory=list)  # every facecam / person, left to right
     cam_kind: str = "overlay"
+    # podcast analysis (speakers.py): people, shots, who talks when, what each frame shows
+    pod: dict[str, Any] | None = None
     matte: Path | None = None  # person cut-out video (pipeline/render/matte.py)
     matte_size: tuple[int, int] = (0, 0)
     # per entry of `cams`: the AI-upscaled facecam video and its region (camhd.py)
@@ -86,12 +90,32 @@ class CutPlan:
 
     def cam_list(self, template: str) -> list[Box]:
         """What the facecam panel shows: everyone side by side in stacked templates,
-        the main person in the floating bubble."""
+        the main person in the floating bubble; podcast layouts have their own frames
+        (``pod_frames``), not a facecam panel."""
         cams = self.cams or ([self.cam] if self.cam else [])
         if template == "floating_facecam":
             main = self.cam if self.cam in cams else (cams[0] if cams else None)
             return [main] if main else []
+        if template in PODCAST_TEMPLATES:
+            return []
         return cams
+
+    def pod_data(self) -> dict[str, Any]:
+        """The podcast analysis, or a simple stand-in (one shot, the people found)."""
+        if self.pod:
+            if any(len(pc) < 6 for tr in self.pod.get("tracks", []) for pc in tr):
+                self.pod = {  # made before borrowed footage could come from around the clip
+                    **self.pod,
+                    "tracks": [[[*pc[:4], 0, 0] for pc in tr] for tr in self.pod["tracks"]],
+                }
+            return self.pod
+        from cutify.pipeline.render.speakers import fallback_pod
+
+        primary = self.cams.index(self.cam) if self.cam in self.cams else 0
+        return fallback_pod(self.duration, self.cams, self.cam_kind, primary)
+
+    def pod_frames(self, scene: Scene) -> list[podtrack.FrameSpec]:
+        return podtrack.frame_specs(scene, self.pod_data(), self.src_w, self.src_h)
 
 
 # ------------------------------------------------------------------ animation exprs
@@ -231,6 +255,72 @@ def hide_cams(cams: list[Box], src_w: int, src_h: int, src: str, out: str) -> li
     return g
 
 
+def _pod_panels(
+    scene: Scene,
+    plan: CutPlan,
+    frames: list[Path],
+    add_input: Callable[[list[str]], str],
+    size: tuple[int, int],
+) -> tuple[list[str], str, int]:
+    """Podcast layouts: the background, then each frame's video (podtrack.py) in its
+    place. Single Screen gets the gentle push-in on the loud moments."""
+    specs = plan.pod_frames(scene)
+    if len(frames) != len(specs):
+        raise ValueError("the podcast frames were not rendered")
+    W, H = size  # noqa: N806
+    d, fx = plan.duration, scene.effects
+    bg = scene.regions.frame.background.lstrip("#")[:6]
+    g = [f"color=c=0x{bg}:s={W}x{H}:r={FPS}:d={d:.3f}[pcv]"]
+    base = "[pcv]"
+    z = (
+        zoom_expression(plan.zoom_peaks, amount=fx.zoom_amount)
+        if fx.zoom_punch and scene.template == "pod_single"
+        else "1"
+    )
+    for i, (spec, path) in enumerate(zip(specs, frames, strict=True)):
+        r = spec.rect
+        chain = f"{add_input(['-i', str(path)])}fps={FPS},setpts=PTS-STARTPTS,"
+        chain += f"scale={r.w}:{r.h},setsar=1"
+        if z != "1":
+            chain += (
+                f",scale=w='2*trunc({r.w / 2}*({z}))':h='2*trunc({r.h / 2}*({z}))':"
+                f"eval=frame,crop={r.w}:{r.h}"
+            )
+        g.append(f"{chain}[pf{i}]")
+        g.append(f"{base}[pf{i}]overlay={r.x}:{r.y}:eof_action=repeat[pb{i}]")
+        base = f"[pb{i}]"
+    return g, base, len(specs)
+
+
+def _pod_rings(
+    scene: Scene,
+    plan: CutPlan,
+    base: str,
+    workdir: Path,
+    add_image: Callable[[Path], str],
+) -> tuple[list[str], str]:
+    """A ring lights up around the frame of whoever is talking (2+ frames)."""
+    specs = plan.pod_frames(scene)
+    if not scene.regions.active_ring or len(specs) < 2:
+        return [], base
+    g: list[str] = []
+    m = raster.RING_MARGIN
+    for i, spec in enumerate(specs):
+        spans = podtrack.active_spans(plan.pod_data(), spec.person)
+        if not spans:
+            continue
+        path = workdir / f"ring_{i}.png"
+        raster.ring_image(scene, spec.rect).save(path)
+        on = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in spans)
+        g.append(f"{add_image(path)}format=rgba[rg{i}]")
+        g.append(
+            f"{base}[rg{i}]overlay={spec.rect.x - m}:{spec.rect.y - m}:enable='{on}':"
+            f"shortest=1[pr{i}]"
+        )
+        base = f"[pr{i}]"
+    return g, base
+
+
 def build_graph(
     scene: Scene,
     plan: CutPlan,
@@ -242,7 +332,10 @@ def build_graph(
     image_path: Callable[[str], Path | None],
     voice_path: Callable[[str], Path | None] = lambda _: None,
     mono: bool = False,
+    pod_frames: list[Path] | None = None,
 ) -> Built:
+    """``pod_frames``: the rendered video of each frame of a podcast layout
+    (``podtrack.ensure_frames`` of ``plan.pod_frames(scene)``)."""
     d = plan.duration
     inputs: list[list[str]] = []
 
@@ -257,99 +350,108 @@ def build_graph(
         inputs.append(["-i", str(path)])
         return f"[{len(inputs)}:a]"
 
-    p = panels(scene)
     W, H = design_size(scene)  # noqa: N806  (drawn at this size, scaled to the canvas at the end)
-    fit = scene.regions.fit if scene.template in ("floating_facecam", "cinematic") else "fill"
-    cams = plan.cam_list(scene.template) if "cam" in p else []
-    tiles = cam_tiles(p["cam"], len(cams)) if cams else []
-    g: list[str] = [
-        f"[0:v]fps={FPS},split={1 + len(cams)}[sg]" + "".join(f"[sc{i}]" for i in range(len(cams)))
-    ]
-    game_src = "[sg]"
-    if cams and plan.cam_kind == "overlay":  # the cams have their own panel: blur them here
-        g += hide_cams(plan.cams, plan.src_w, plan.src_h, "[sg]", "[sgh]")
-        game_src = "[sgh]"
     fx = scene.effects
-    gr = p["game"]
-    z = zoom_expression(plan.zoom_peaks, amount=fx.zoom_amount) if fx.zoom_punch else "1"
-    if z != "1":  # punch-in on the gameplay only (frames and the facecam stay put)
-        g += _game_chain(plan, gr, fit, "game0", game_src, scene.regions.views.get("game"))
-        g.append(
-            f"[game0]scale=w='2*trunc({gr.w / 2}*({z}))':h='2*trunc({gr.h / 2}*({z}))':"
-            f"eval=frame,crop={gr.w}:{gr.h}[game]"
-        )
+    pod = scene.template in PODCAST_TEMPLATES
+    if pod:
+        g, base, n_frame = _pod_panels(scene, plan, pod_frames or [], add_input, (W, H))
     else:
-        g += _game_chain(plan, gr, fit, "game", game_src, scene.regions.views.get("game"))
-    full = p["game"] == Rect(0, 0, W, H)
-    if full:
-        base = "[game]"
-    else:
-        bg = scene.regions.frame.background.lstrip("#")[:6]
-        g.append(f"color=c=0x{bg}:s={W}x{H}:r={FPS}:d={d:.3f}[canvas]")
-        g.append(f"[canvas][game]overlay={p['game'].x}:{p['game'].y}:shortest=1[b0]")
-        base = "[b0]"
-    reg = scene.regions
-    swap = (
-        reg.cam_bg != "original"
-        and plan.matte is not None
-        and plan.cam_kind in ("overlay", "camera")
-        and bool(cams)
-    )
-    if swap:
-        assert plan.matte is not None
-        mt = add_input(["-i", str(plan.matte)])
-        labels = "".join(f"[mt{i}]" for i in range(len(cams)))
-        g.append(f"{mt}fps={FPS},format=gray,split={len(cams)}{labels}")
-    for i, (cam, r) in enumerate(zip(cams, tiles, strict=True)):
-        rect = cover_crop(
-            (cam.x, cam.y, cam.w, cam.h), r.w / r.h, plan.src_w, plan.src_h, CAM_MAX_GROW
-        )
-        if (cv := reg.views.get(f"cam{i}")) is not None:  # type: ignore[call-overload]
-            rect = view_crop(rect[2], rect[3], cv, plan.src_w, plan.src_h)
-        x, y, cw, ch = rect
-        hd = plan.hd_for(cam) if reg.cam_enhance else None
-        hq = hd_crop(rect, hd[1]) if hd else None
-        if hd and hq:
-            hd_in = add_input(["-i", str(hd[0])])
-            hx, hy, hw, hh = hq
-            g.append(f"[sc{i}]nullsink")
-            g.append(f"{hd_in}fps={FPS},crop={hw}:{hh}:{hx}:{hy},{hd_look(r.w, r.h)}[cc{i}]")
-        else:
-            look = cam_look(r.w, r.h, reg.cam_enhance)
-            g.append(f"[sc{i}]crop={cw}:{ch}:{x}:{y},{look}[cc{i}]")
-        if swap:
-            qx, qy, qw, qh = matte_crop(rect, plan.src_w, plan.src_h, *plan.matte_size)
+        all_cams = plan.cam_list(scene.template)
+        p = panels(scene, len(all_cams))
+        fit = scene.regions.fit if scene.template in FIT_TEMPLATES else "fill"
+        cams = all_cams if "cam" in p else []
+        cam_rects = tiles(scene, p["cam"], len(cams)) if cams else []
+        g = [
+            f"[0:v]fps={FPS},split={1 + len(cams)}[sg]"
+            + "".join(f"[sc{i}]" for i in range(len(cams)))
+        ]
+        game_src = "[sg]"
+        if cams and plan.cam_kind == "overlay":  # the cams have their own panel: blur them here
+            g += hide_cams(plan.cams, plan.src_w, plan.src_h, "[sg]", "[sgh]")
+            game_src = "[sgh]"
+        gr = p["game"]
+        z = zoom_expression(plan.zoom_peaks, amount=fx.zoom_amount) if fx.zoom_punch else "1"
+        if z != "1":  # punch-in on the gameplay only (frames and the facecam stay put)
+            g += _game_chain(plan, gr, fit, "game0", game_src, scene.regions.views.get("game"))
             g.append(
-                f"[mt{i}]crop={qw}:{qh}:{qx}:{qy},scale={r.w}:{r.h}:flags=bilinear,"
-                f"boxblur=1:1[mk{i}]"
+                f"[game0]scale=w='2*trunc({gr.w / 2}*({z}))':h='2*trunc({gr.h / 2}*({z}))':"
+                f"eval=frame,crop={gr.w}:{gr.h}[game]"
             )
-            if reg.cam_bg in BLUR_BACKGROUNDS:
-                rad = max(2, min(BLUR_BACKGROUNDS[reg.cam_bg] * r.w // 1080, r.w // 8, r.h // 8))
-                g.append(f"[cc{i}]split[cp{i}][cb{i}]")
-                g.append(f"[cb{i}]boxblur={rad}:3,eq=brightness=-0.03[bg{i}]")
-                person = f"[cp{i}]"
+        else:
+            g += _game_chain(plan, gr, fit, "game", game_src, scene.regions.views.get("game"))
+        full = p["game"] == Rect(0, 0, W, H)
+        if full:
+            base = "[game]"
+        else:
+            bg = scene.regions.frame.background.lstrip("#")[:6]
+            g.append(f"color=c=0x{bg}:s={W}x{H}:r={FPS}:d={d:.3f}[canvas]")
+            g.append(f"[canvas][game]overlay={p['game'].x}:{p['game'].y}:shortest=1[b0]")
+            base = "[b0]"
+        reg = scene.regions
+        swap = (
+            reg.cam_bg != "original"
+            and plan.matte is not None
+            and plan.cam_kind in ("overlay", "camera")
+            and bool(cams)
+        )
+        if swap:
+            assert plan.matte is not None
+            mt = add_input(["-i", str(plan.matte)])
+            labels = "".join(f"[mt{i}]" for i in range(len(cams)))
+            g.append(f"{mt}fps={FPS},format=gray,split={len(cams)}{labels}")
+        for i, (cam, r) in enumerate(zip(cams, cam_rects, strict=True)):
+            rect = cover_crop(
+                (cam.x, cam.y, cam.w, cam.h), r.w / r.h, plan.src_w, plan.src_h, CAM_MAX_GROW
+            )
+            if (cv := reg.views.get(f"cam{i}")) is not None:  # type: ignore[call-overload]
+                rect = view_crop(rect[2], rect[3], cv, plan.src_w, plan.src_h)
+            x, y, cw, ch = rect
+            hd = plan.hd_for(cam) if reg.cam_enhance else None
+            hq = hd_crop(rect, hd[1]) if hd else None
+            if hd and hq:
+                hd_in = add_input(["-i", str(hd[0])])
+                hx, hy, hw, hh = hq
+                g.append(f"[sc{i}]nullsink")
+                g.append(f"{hd_in}fps={FPS},crop={hw}:{hh}:{hx}:{hy},{hd_look(r.w, r.h)}[cc{i}]")
             else:
-                pic = workdir / f"cam_bg_{reg.cam_bg}_{r.w}x{r.h}.png"
-                raster.cam_background(reg.cam_bg, r.w, r.h).save(pic)
-                g.append(f"{add_image(pic)}format=yuv420p,setsar=1[bg{i}]")
-                person = f"[cc{i}]"
-            g.append(f"{person}format=rgba[cr{i}]")
-            g.append(f"[cr{i}][mk{i}]alphamerge[pa{i}]")
-            g.append(f"[bg{i}][pa{i}]overlay=0:0:shortest=1,format=yuv420p[camraw{i}]")
-        else:
-            g.append(f"[cc{i}]copy[camraw{i}]")
-        if scene.template == "floating_facecam":
-            mask = workdir / "cam_mask.png"
-            raster.cam_mask(r.w, scene.regions.cam.shape).save(mask)
-            m = add_image(mask)
-            g.append(f"{m}format=gray[cm{i}]")
-            g.append(f"[camraw{i}]format=rgba[camrgba{i}]")
-            g.append(f"[camrgba{i}][cm{i}]alphamerge[cam{i}]")
-        else:
-            g.append(f"[camraw{i}]copy[cam{i}]")
-        g.append(f"{base}[cam{i}]overlay={r.x}:{r.y}:shortest=1[b1_{i}]")
-        base = f"[b1_{i}]"
+                look = cam_look(r.w, r.h, reg.cam_enhance)
+                g.append(f"[sc{i}]crop={cw}:{ch}:{x}:{y},{look}[cc{i}]")
+            if swap:
+                qx, qy, qw, qh = matte_crop(rect, plan.src_w, plan.src_h, *plan.matte_size)
+                g.append(
+                    f"[mt{i}]crop={qw}:{qh}:{qx}:{qy},scale={r.w}:{r.h}:flags=bilinear,"
+                    f"boxblur=1:1[mk{i}]"
+                )
+                if reg.cam_bg in BLUR_BACKGROUNDS:
+                    rad = max(
+                        2, min(BLUR_BACKGROUNDS[reg.cam_bg] * r.w // 1080, r.w // 8, r.h // 8)
+                    )
+                    g.append(f"[cc{i}]split[cp{i}][cb{i}]")
+                    g.append(f"[cb{i}]boxblur={rad}:3,eq=brightness=-0.03[bg{i}]")
+                    person = f"[cp{i}]"
+                else:
+                    pic = workdir / f"cam_bg_{reg.cam_bg}_{r.w}x{r.h}.png"
+                    raster.cam_background(reg.cam_bg, r.w, r.h).save(pic)
+                    g.append(f"{add_image(pic)}format=yuv420p,setsar=1[bg{i}]")
+                    person = f"[cc{i}]"
+                g.append(f"{person}format=rgba[cr{i}]")
+                g.append(f"[cr{i}][mk{i}]alphamerge[pa{i}]")
+                g.append(f"[bg{i}][pa{i}]overlay=0:0:shortest=1,format=yuv420p[camraw{i}]")
+            else:
+                g.append(f"[cc{i}]copy[camraw{i}]")
+            if scene.template == "floating_facecam":
+                mask = workdir / "cam_mask.png"
+                raster.cam_mask(r.w, scene.regions.cam.shape).save(mask)
+                m = add_image(mask)
+                g.append(f"{m}format=gray[cm{i}]")
+                g.append(f"[camraw{i}]format=rgba[camrgba{i}]")
+                g.append(f"[camrgba{i}][cm{i}]alphamerge[cam{i}]")
+            else:
+                g.append(f"[camraw{i}]copy[cam{i}]")
+            g.append(f"{base}[cam{i}]overlay={r.x}:{r.y}:shortest=1[b1_{i}]")
+            base = f"[b1_{i}]"
 
+        n_frame = len(cams)
     moments = [m for m in fx.moments if 0 <= m < d]
     chain = []
     if fx.color == "vivid":
@@ -363,13 +465,16 @@ def build_graph(
         g.append(f"{base}{','.join(chain)}[graded]")
         base = "[graded]"
 
-    frame = raster.frame_image(scene)
+    frame = raster.frame_image(scene, n_frame)
     if frame is not None:
         fpath = workdir / "frame.png"
         frame.save(fpath)
         f = add_image(fpath)
         g.append(f"{base}{f}overlay=0:0:shortest=1[framed]")
         base = "[framed]"
+    if pod:
+        rings, base = _pod_rings(scene, plan, base, workdir, add_image)
+        g += rings
     if fx.speed_lines and moments:
         spath = workdir / "speed_lines.png"
         raster.speed_lines(W, H).save(spath)
@@ -569,7 +674,8 @@ def audio_graph(
     exactly as before."""
     speech = f"[0:a]{audio_chain(plan.measured)}"
     a = scene.audio
-    memes = [m for m in a.memes if 0 <= m.t < d]
+    # a sound file the user has since removed is left out, not a failed render
+    memes = [m for m in a.memes if 0 <= m.t < d and audiofx.has_sfx(m.sfx)]
     voices = [(v, p) for v in a.voices if 0 <= v.t < d and (p := voice_path(v.asset_id))]
     mu = a.music
     if not memes and not voices and mu.bed == "none":
@@ -605,7 +711,7 @@ def audio_graph(
         path = workdir / f"sfx_{m.sfx}.wav"
         if not path.exists():
             audiofx.write_wav(audiofx.sfx(m.sfx), path)
-        hit = audiofx.SFX[m.sfx].hit
+        hit = audiofx.sfx_hit(m.sfx)
         trim = f"atrim=start={hit - m.t:.3f},asetpts=PTS-STARTPTS," if m.t < hit else ""
         ms = max(0, round((m.t - hit) * 1000))
         g.append(
@@ -645,6 +751,14 @@ def render_scene(
     mono = next(
         (s.channels == 1 for s in ffmpeg.probe(edited).streams if s.codec_type == "audio"), False
     )
+    frames = None
+    if scene.template in PODCAST_TEMPLATES:  # each frame's video first (podtrack.py)
+        frames = podtrack.ensure_frames(
+            edited,
+            plan.pod_frames(scene),
+            edited.parent / "frames",
+            is_cancelled=is_cancelled,
+        )
     built = build_graph(
         scene,
         plan,
@@ -655,6 +769,7 @@ def render_scene(
         image_path=image_path,
         voice_path=voice_path,
         mono=mono,
+        pod_frames=frames,
     )
     gfile = workdir / f"{out.stem}.graph.txt"
     gfile.write_text(built.graph, encoding="utf-8")

@@ -2,7 +2,8 @@ import { ArrowLeft, Check, Download, Palette, RotateCcw, Trash2, X } from 'lucid
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { Button, Card, Progress } from '@/components/ui'
+import { Button, Card, PageSkeleton, Progress } from '@/components/ui'
+import { buttonClass } from '@/components/styles'
 import { DeleteShortsDialog } from '@/features/shorts/DeleteShorts'
 import { QcBadge, StatusBadge } from '@/features/shorts/ShortTile'
 import { Customizer } from '@/features/studio/Customizer'
@@ -73,7 +74,7 @@ export function Studio() {
   const [deleting, setDeleting] = useState(false)
 
   if (short.isError) return <p className="px-8 py-8 text-sm text-danger">{t('studio.notFound')}</p>
-  if (!s) return <p className="px-8 py-8 text-sm text-muted">…</p>
+  if (!s) return <PageSkeleton />
 
   const shown =
     (s.versions ?? []).find((v) => v.id === viewing) ??
@@ -82,7 +83,7 @@ export function Studio() {
   const part = s.parts?.[0]
 
   return (
-    <div className={cn('mx-auto px-8 py-8', tab === 'customize' ? 'max-w-[96rem]' : 'max-w-6xl')}>
+    <div className="mx-auto w-full max-w-[96rem] px-5 pt-8 pb-16 sm:px-8 lg:px-10">
       <Link
         to={s.run_id ? `/runs/${s.run_id}` : '/shorts'}
         className="mb-4 inline-flex items-center gap-1 text-xs text-muted hover:text-fg"
@@ -136,10 +137,7 @@ export function Studio() {
           </Button>
         )}
         {s.active?.mp4_asset_id && (
-          <a
-            href={exportUrl(s.id)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-3 text-xs font-medium hover:bg-border/60"
-          >
+          <a href={exportUrl(s.id)} className={buttonClass('secondary', 'sm')}>
             <Download size={14} aria-hidden /> {t('studio.export')}
           </a>
         )}

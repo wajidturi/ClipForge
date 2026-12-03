@@ -39,7 +39,8 @@ import {
   type Edit,
 } from './edit'
 import { canvasOf } from './canvas'
-import { designSize } from './draw'
+import { designSize, FIT_TEMPLATES, isPodcast, POD_PANELS } from './draw'
+import { framePeople } from './podcast'
 import { CanvasPicker } from './CanvasPicker'
 import { BrandControls } from './BrandControls'
 import { EMOJIS, PLACEHOLDERS, STICKERS, newLayer } from './library'
@@ -103,11 +104,17 @@ function CropSection({ e }: { e: Edit }) {
         ) : null
       }
     >
-      <p className="text-xs text-muted">{t('cz.crop.help')}</p>
+      <p className="text-xs text-muted">
+        {t(isPodcast(e.scene.template) ? 'cz.crop.podHelp' : 'cz.crop.help')}
+      </p>
       {key && (
         <>
           <p className="text-xs font-medium">
-            {key === 'game' ? t('cz.crop.game') : t('cz.crop.cam', { n: Number(key.slice(3)) + 1 })}
+            {key === 'game'
+              ? t('cz.crop.game')
+              : t(isPodcast(e.scene.template) ? 'cz.crop.person' : 'cz.crop.cam', {
+                  n: Number(key.slice(3)) + 1,
+                })}
           </p>
           <Row label={t('cz.crop.zoom')}>
             <Slider
@@ -136,12 +143,91 @@ function CropSection({ e }: { e: Edit }) {
   )
 }
 
+// ------------------------------------------------------------------ podcasts
+/** How many frames a Double / Triple Screen shows for this cut (fewer people found:
+ * fewer frames). */
+function podFrames(e: Edit): number {
+  const pod = e.pod
+  if (!pod || e.scene.template === 'pod_single') return 1
+  return Math.max(1, Math.min(POD_PANELS[e.scene.template] ?? 1, pod.people.length))
+}
+
+/** Podcast layouts: who was found, who is in each frame, the ring around whoever
+ * is talking. */
+function PodcastSection({ e }: { e: Edit }) {
+  const { t } = useTranslation()
+  const s = e.scene
+  const pod = e.pod
+  if (!pod) return null
+  const n = pod.people.length
+  const frames = s.template === 'pod_single' ? [] : framePeople(s, pod)
+  const want = POD_PANELS[s.template] ?? 1
+  const setPerson = (i: number, p: number) => {
+    const next = [...frames]
+    const j = next.indexOf(p)
+    if (j >= 0) next[j] = next[i]! // swap: everyone stays on screen once
+    next[i] = p
+    setRegions(e, { people: next })
+  }
+  return (
+    <Section title={t('cz.pod.title')}>
+      <p className="text-xs text-muted">
+        {!pod.ready
+          ? t('cz.pod.notAnalysed')
+          : n === 0
+            ? t('cz.pod.none')
+            : t('cz.pod.found', { count: n })}
+      </p>
+      {s.template === 'pod_single' && <p className="text-2xs text-muted">{t('cz.pod.single')}</p>}
+      {frames.length > 0 && frames.length < want && (
+        <p className="text-2xs text-muted">{t('cz.pod.few', { count: frames.length })}</p>
+      )}
+      {n > 1 &&
+        frames.map((p, i) => (
+          <Row key={i} label={t('cz.pod.frame', { n: i + 1 })}>
+            <Segmented
+              label={t('cz.pod.frame', { n: i + 1 })}
+              value={String(p)}
+              options={pod.people.map((pp, k) => ({
+                id: String(k),
+                label: `${t('cz.pod.person', { n: k + 1 })} · ${t('cz.pod.talks', { s: Math.round(pp.talk) })}`,
+              }))}
+              onChange={(v) => setPerson(i, Number(v))}
+            />
+          </Row>
+        ))}
+      {frames.length > 1 && (
+        <>
+          <Row label={t('cz.pod.ring')}>
+            <Toggle
+              label={t('cz.pod.ring')}
+              checked={s.regions.active_ring}
+              onChange={(v) => setRegions(e, { active_ring: v })}
+            />
+          </Row>
+          {s.regions.active_ring && (
+            <Row label={t('cz.pod.ringColor')}>
+              <ColorField
+                label={t('cz.pod.ringColor')}
+                value={s.regions.active_color}
+                onChange={(v) => setRegions(e, { active_color: v })}
+              />
+            </Row>
+          )}
+        </>
+      )}
+    </Section>
+  )
+}
+
 // ------------------------------------------------------------------ template
 export function TemplatePanel({ e }: { e: Edit }) {
   const { t } = useTranslation()
   const s = e.scene
   const r = s.regions
+  const pod = isPodcast(s.template)
   const stacked = ['streamer_first', 'gameplay_first', 'dual_vision'].includes(s.template)
+  const splits = stacked || (s.template === 'pod_double' && podFrames(e) === 2)
   const [cw, ch] = designSize(s)
   const wide = cw > ch // landscape: the panels sit side by side
   const name = useLayerName()
@@ -156,8 +242,9 @@ export function TemplatePanel({ e }: { e: Edit }) {
           limits={e.canvasLimits}
         />
       </Section>
+      {pod && <PodcastSection e={e} />}
       <CropSection e={e} />
-      {stacked && (
+      {splits && (
         <Section title={t('cz.tpl.layout')}>
           <Row label={t(`cz.tpl.${wide ? 'splitWide' : 'split'}.${s.template}`)}>
             <Slider
@@ -289,7 +376,7 @@ export function TemplatePanel({ e }: { e: Edit }) {
               ))}
             </div>
           ) : (
-            <p className="text-[11px] text-muted">{t('cz.tpl.camBgNone')}</p>
+            <p className="text-2xs text-muted">{t('cz.tpl.camBgNone')}</p>
           )}
           <Row label={t('cz.tpl.camEnhance')}>
             <Toggle
@@ -298,7 +385,7 @@ export function TemplatePanel({ e }: { e: Edit }) {
               onChange={(v) => setRegions(e, { cam_enhance: v })}
             />
           </Row>
-          <p className="text-[11px] text-muted">{t('cz.tpl.camEnhanceHelp')}</p>
+          <p className="text-2xs text-muted">{t('cz.tpl.camEnhanceHelp')}</p>
         </Section>
       )}
       {s.template === 'dual_vision' && (
@@ -350,7 +437,7 @@ export function TemplatePanel({ e }: { e: Edit }) {
           </Row>
         </Section>
       )}
-      {(s.template === 'floating_facecam' || s.template === 'cinematic') && (
+      {FIT_TEMPLATES.includes(s.template) && (
         <Section title={t('cz.tpl.picture')}>
           <Row label={t('cz.tpl.fit')}>
             <Segmented
@@ -468,13 +555,13 @@ export function TemplatePanel({ e }: { e: Edit }) {
                     aria-label={name(l)}
                     onChange={(ev) => setLayer(e, l.id, { text: ev.target.value }, true)}
                     onBlur={e.commit}
-                    className="h-8 w-full rounded-md border border-border bg-surface-2 px-2 text-xs"
+                    className="h-8 w-full field px-2 text-xs"
                   />
                 )}
               </li>
             ))}
           </ul>
-          <p className="text-[11px] text-muted">{t('cz.tpl.placeholderHelp')}</p>
+          <p className="text-2xs text-muted">{t('cz.tpl.placeholderHelp')}</p>
         </Section>
       )}
     </>
@@ -647,7 +734,7 @@ export function AddPanel({ e }: { e: Edit }) {
                   }),
                 )
               }
-              className="truncate rounded-md border border-border px-2 py-1.5 text-[11px] font-bold tracking-wide hover:border-accent hover:bg-accent/8"
+              className="truncate rounded-md border border-border px-2 py-1.5 text-2xs font-bold tracking-wide hover:border-accent hover:bg-accent/8"
               style={{
                 color: st.layer.color && st.layer.shape === 'none' ? st.layer.color : undefined,
               }}
@@ -656,7 +743,7 @@ export function AddPanel({ e }: { e: Edit }) {
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-muted">{t('cz.add.stickerHelp')}</p>
+        <p className="text-2xs text-muted">{t('cz.add.stickerHelp')}</p>
       </Section>
       <Section title={t('cz.add.emoji')}>
         <div className="grid grid-cols-8 gap-1">
@@ -720,7 +807,7 @@ export function CaptionsPanel({ e }: { e: Edit }) {
               aria-pressed={c.preset === id}
               onClick={() => setCaptions(e, { ...p, y: c.y, visible: c.visible })}
               className={cn(
-                'overflow-hidden rounded-md border text-left text-[11px] font-semibold',
+                'overflow-hidden rounded-md border text-left text-2xs font-semibold',
                 c.preset === id
                   ? 'border-accent bg-accent/10 text-accent'
                   : 'border-border hover:bg-surface-2',
@@ -911,7 +998,7 @@ export function CaptionsPanel({ e }: { e: Edit }) {
             />
           )}
         </Row>
-        <p className="text-[11px] text-muted">{t('cz.cap.fixHelp')}</p>
+        <p className="text-2xs text-muted">{t('cz.cap.fixHelp')}</p>
       </Section>
     </>
   )
@@ -948,7 +1035,7 @@ export function EffectsPanel({ e }: { e: Edit }) {
             />
           </Row>
         )}
-        <p className="text-[11px] text-muted">{t('cz.fx.zoomHelp')}</p>
+        <p className="text-2xs text-muted">{t('cz.fx.zoomHelp')}</p>
       </Section>
       <Section title={t('cz.fx.moments')}>
         <ul className="space-y-2">
@@ -967,7 +1054,7 @@ export function EffectsPanel({ e }: { e: Edit }) {
           {fx.moments.map((m, i) => (
             <span
               key={i}
-              className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-[11px] text-accent tabular-nums"
+              className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-2xs text-accent tabular-nums"
             >
               <Sparkles size={10} aria-hidden /> {formatClock(m)} ({m.toFixed(1)}s)
               <button
@@ -1017,7 +1104,7 @@ export function BrandPanel({ e }: { e: Edit }) {
   return (
     <>
       <Section title={t('brand.kit')}>
-        <p className="text-[11px] text-muted">{t('brand.kitHelp')}</p>
+        <p className="text-2xs text-muted">{t('brand.kitHelp')}</p>
         <div className="grid grid-cols-2 gap-2">
           <Button
             size="sm"
@@ -1037,7 +1124,7 @@ export function BrandPanel({ e }: { e: Edit }) {
             {t('brand.saveKit')}
           </Button>
         </div>
-        {same && <p className="text-[11px] text-muted">{t('brand.matchesKit')}</p>}
+        {same && <p className="text-2xs text-muted">{t('brand.matchesKit')}</p>}
         {save.error && <p className="text-xs text-danger">{save.error.message}</p>}
       </Section>
       <BrandControls
@@ -1116,7 +1203,7 @@ export function Inspector({ e, layer }: { e: Edit; layer: Layer }) {
             </button>
             <button
               type="button"
-              className="rounded p-1 text-danger hover:bg-danger/10"
+              className="rounded p-1 text-muted hover:bg-danger/8 hover:text-danger"
               aria-label={t('cz.delete')}
               onClick={() => removeLayer(e, layer.id)}
             >
@@ -1134,7 +1221,7 @@ export function Inspector({ e, layer }: { e: Edit; layer: Layer }) {
               maxLength={160}
               onChange={(ev) => up({ text: ev.target.value }, true)}
               onBlur={e.commit}
-              className="w-full rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm"
+              className="w-full field px-2 py-1.5 text-sm"
             />
             {layer.kind === 'text' && (
               <div className="flex flex-wrap gap-1">
@@ -1288,7 +1375,7 @@ export function Inspector({ e, layer }: { e: Edit; layer: Layer }) {
               onCommit={e.commit}
             />
           </Row>
-          <p className="text-[11px] text-muted">{t('cz.bar.help')}</p>
+          <p className="text-2xs text-muted">{t('cz.bar.help')}</p>
         </Section>
       )}
       <Section title={t('cz.placement')}>

@@ -11,7 +11,7 @@ import {
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { Badge, Button, Card, CardHeader } from '@/components/ui'
+import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, Skeleton } from '@/components/ui'
 import { AutoShorts } from '@/features/live/AutoShorts'
 import type { ClipPolicy, Creator, TemplateChoice } from '@/lib/api/client'
 import {
@@ -25,7 +25,6 @@ import {
 import { useStartLive } from '@/lib/live'
 import { useAddSource } from '@/lib/sources'
 import { cn, formatClock } from '@/lib/utils'
-import { PageHeader } from './Dashboard'
 
 const POLICIES: ClipPolicy[] = ['unknown', 'allowed', 'ask', 'denied']
 const POLICY_TONE = { unknown: 'neutral', allowed: 'ok', ask: 'warn', denied: 'danger' } as const
@@ -46,7 +45,7 @@ export function Creators() {
   const list = creators.data ?? []
   const live = list.filter((c) => c.live?.live)
   return (
-    <div className="mx-auto max-w-5xl px-8 py-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 pb-16">
       <PageHeader title={t('creators.title')} subtitle={t('creators.subtitle')} />
       <div className="grid gap-6">
         <Card className="p-5">
@@ -56,7 +55,7 @@ export function Creators() {
               onChange={(e) => setUrl(e.target.value)}
               placeholder={t('creators.addPh')}
               aria-label={t('creators.addLabel')}
-              className="h-9 min-w-72 flex-1 rounded-lg border border-border bg-surface-2 px-3 text-sm"
+              className="field h-9 min-w-0 flex-1 px-3 text-sm sm:min-w-72"
             />
             <Button type="submit" disabled={!url.trim() || add.isPending}>
               {add.isPending ? (
@@ -88,11 +87,20 @@ export function Creators() {
               </>
             }
           />
-          {list.length === 0 && !creators.isLoading ? (
-            <div className="flex flex-col items-center gap-2 px-5 py-12 text-center text-sm text-muted">
-              <Users size={22} aria-hidden />
-              {t('creators.empty')}
-            </div>
+          {creators.isLoading ? (
+            <ul className="divide-y divide-border" aria-busy="true">
+              {Array.from({ length: 3 }, (_, i) => (
+                <li key={i} className="flex items-center gap-4 px-5 py-4">
+                  <Skeleton className="size-12 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-3 w-64 max-w-full" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : list.length === 0 ? (
+            <EmptyState icon={<Users size={18} aria-hidden />}>{t('creators.empty')}</EmptyState>
           ) : (
             <ul className="divide-y divide-border">
               {[...live, ...list.filter((c) => !c.live?.live)].map((c) => (
@@ -233,7 +241,7 @@ function CreatorRow({ c }: { c: Creator }) {
                     patch: { clip_policy: e.target.value as ClipPolicy },
                   })
                 }
-                className="h-7 rounded-md border border-border bg-surface-2 px-1.5 text-xs text-fg"
+                className="field h-7 px-2 text-xs"
               >
                 {POLICIES.map((p) => (
                   <option key={p} value={p}>
@@ -255,7 +263,7 @@ function CreatorRow({ c }: { c: Creator }) {
               <Button
                 size="sm"
                 variant="ghost"
-                className="text-danger hover:bg-danger/10"
+                className="hover:bg-danger/8 hover:text-danger"
                 onClick={() => setConfirming(true)}
               >
                 <Trash2 size={14} aria-hidden /> {t('creators.remove')}
@@ -319,7 +327,7 @@ function Videos({ c, kind }: { c: Creator; kind: 'streams' | 'videos' }) {
               >
                 {v.title}
               </a>
-              <p className="mt-0.5 text-[11px] text-muted">
+              <p className="mt-0.5 text-2xs text-muted">
                 {[
                   v.live ? t('creators.live') : v.duration_s ? formatClock(v.duration_s) : null,
                   v.views != null ? t('creators.views', { n: compact(v.views) }) : null,
@@ -331,7 +339,7 @@ function Videos({ c, kind }: { c: Creator; kind: 'streams' | 'videos' }) {
                 {v.source_id ? (
                   <Link
                     to={`/sources/${v.source_id}`}
-                    className="text-[11px] text-accent hover:underline"
+                    className="text-2xs text-accent hover:underline"
                   >
                     {t('creators.added')}
                   </Link>

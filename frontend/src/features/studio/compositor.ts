@@ -5,6 +5,7 @@
  * watermark -> end card -> progress bar (brand.ts) -> shake -> flash -> glitch. Layer and frame graphics are rasterised once and cached.
  */
 import type { Captions, Cut, Layer, Scene } from '@/lib/api/client'
+import { mediaUrl } from '@/lib/api/client'
 import {
   H,
   W,
@@ -16,7 +17,9 @@ import {
   frameCanvas,
   panels,
   camList,
-  camTiles,
+  sceneTiles,
+  FIT_TEMPLATES,
+  isPodcast,
   designSize,
   CAM_MAX_GROW,
   hideRects,
@@ -37,6 +40,19 @@ import {
 import { drawBrand } from './brand'
 import { SCRIPT_FALLBACK, isRtl, noSpace } from './scripts'
 import { trackTargets, xAt, zoomAt, type Key } from './track'
+import {
+  cropAt,
+  faceCrop,
+  faceOf,
+  frameSpecs,
+  pieceAt,
+  shotFaceH,
+  sourceAt,
+  talkerAt,
+  type Crop,
+  type FrameSpec,
+  type Piece,
+} from './podcast'
 
 export type Model = {
   scene: Scene
@@ -53,6 +69,10 @@ export type Framed = {
   w0: number
   h0: number
   minZoom: number
+  /** podcast frames: the view is an offset from the automatic framing, centred at
+   * `origin` (fractions of the source); `view` is the current one */
+  origin?: [number, number]
+  view?: { x: number; y: number; zoom: number }
 }
 
 const ALPHA_IN: Record<string, number> = { pop: 0.12, zoom: 0.2, fade: 0.3, none: 0 }
@@ -307,6 +327,7 @@ function drawCaptions(
 // ------------------------------------------------------------------ compositor
 /** Approximations of scene_render.HDR and cam_look (canvas filters cannot sharpen). */
 const HDR_FILTER = 'saturate(1.3) contrast(1.1) brightness(1.02)'
+const PREPARE_S = 1 // a frame's next footage starts loading this long before it shows
 const CAM_ENHANCE = 'contrast(1.06) saturate(1.08)'
 const BLUR_BACKGROUNDS: Record<string, number> = { blur_soft: 10, blur_strong: 26 } // scene.py
 
@@ -329,6 +350,10 @@ export class Compositor {
   private matte: HTMLVideoElement | null = null
   private bgs = new Map<string, HTMLImageElement>()
   private scratches: HTMLCanvasElement[] = []
+  private pod: { key: string; specs: FrameSpec[] } | null = null
+  private aux = new Map<string, HTMLVideoElement>()
+  private held: HTMLCanvasElement[] = []
+  private lastT = 0
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -474,7 +499,7 @@ export class Compositor {
     filter: string,
   ) {
     const ctx = this.ctx
-    if (!ctx || cut.cam_kind !== 'overlay' || !panels(scene).cam) return
+    if (!ctx || cut.cam_kind !== 'overlay' || !this.layout(scene, cut).cam) return
     const v = this.video
     const f = (v.videoWidth || cut.src_w) / cut.src_w
     const cams = cut.cams?.length ? cut.cams : cut.cam ? [cut.cam] : []
@@ -496,6 +521,248 @@ export class Compositor {
     }
   }
 
+  /** Panels for this cut. */
+  private layout(scene: Scene, cut: Cut) {
+    return panels(scene, camList(cut, scene.template).length)
+  }
+
+  // ---------------------------------------------------------------- podcasts
+  /** What each frame of a podcast layout shows (podcast.ts), for this scene. */
+  podSpecs(scene: Scene, cut: Cut): FrameSpec[] {
+    const key = JSON.stringify([scene.template, scene.regions, scene.canvas, cut.key])
+    if (this.pod?.key !== key) {
+      this.pod = { key, specs: frameSpecs(scene, cut.pod, cut.src_w, cut.src_h) }
+      this.held = []
+    }
+    return this.pod.specs
+  }
+
+  /** A hidden copy of the preview for a frame that shows footage from another moment
+   * of the clip, or from around it (pod.ctx): one per frame and file, so switching
+   * between them never reloads a video. */
+  private auxVideo(key: string, other?: string): HTMLVideoElement | null {
+    const src = other ?? (this.video.currentSrc || this.video.src)
+    if (!src || typeof document === 'undefined') return null
+    let a = this.aux.get(key)
+    if (!a) {
+      a = document.createElement('video')
+      a.muted = true
+      a.playsInline = true
+      a.preload = 'auto'
+      a.crossOrigin = this.video.crossOrigin
+      a.oncanplay = () => this.onAsset?.()
+      a.onseeked = () => this.onAsset?.()
+      this.aux.set(key, a)
+    }
+    if (a.src !== src) a.src = src
+    return a
+  }
+
+  private syncAux(a: HTMLVideoElement, ts: number, still = false) {
+    if (a.readyState < 1) return
+    if (this.video.paused || still) {
+      // paused, or a piece playing backwards: shown frame by frame, one seek at a time
+      if (!a.paused) a.pause()
+      if (!a.seeking && Math.abs(a.currentTime - ts) > 0.04) a.currentTime = ts
+    } else {
+      if (a.paused) void a.play().catch(() => undefined)
+      if (!a.seeking && Math.abs(a.currentTime - ts) > 0.25) a.currentTime = ts
+    }
+  }
+
+  /** Which hidden video a piece plays from (null: the preview itself). */
+  private auxFor(i: number, pc: Piece, t: number, cut: Cut): [string, string?] | null {
+    const ctx = pc.file === 1 && cut.pod.ctx?.asset ? mediaUrl(cut.pod.ctx.asset) : undefined
+    if (!ctx && !pc.rev && Math.abs(sourceAt(pc, t) - t) <= 0.05) return null
+    return [`${i}:${pc.file}`, ctx && new URL(ctx, location.href).href]
+  }
+
+  /** The last picture a frame showed, so a hidden video that is still loading or
+   * seeking keeps it on screen instead of falling back to whoever the clip shows. */
+  private holdPanel(i: number, v: CanvasImageSource, crop: Crop, f: number, r: Rect) {
+    if (typeof document === 'undefined') return null
+    let h = this.held[i]
+    const w = Math.max(1, Math.round(r.w * this.resolution))
+    const hh = Math.max(1, Math.round(r.h * this.resolution))
+    if (!h) h = this.held[i] = document.createElement('canvas')
+    if (h.width !== w || h.height !== hh) {
+      h.width = w
+      h.height = hh
+    }
+    const [x, y, cw, ch] = crop
+    h.getContext('2d')?.drawImage(v, x * f, y * f, cw * f, ch * f, 0, 0, w, hh)
+    return h
+  }
+
+  /** Like scene_render._pod_panels: each frame's piece at t, cropped around the face
+   * (Single Screen: eased moves between people, a push-in on the loud moments). */
+  private drawPod(
+    ctx: CanvasRenderingContext2D,
+    scene: Scene,
+    cut: Cut,
+    t: number,
+    filter: string,
+  ) {
+    const fx = scene.effects
+    const z =
+      scene.template === 'pod_single' && fx.zoom_punch
+        ? zoomAt(cut.zoom_peaks, t, fx.zoom_amount)
+        : 1
+    this.podSpecs(scene, cut).forEach((spec, i) => {
+      const pc = pieceAt(spec.pieces, t)
+      if (!pc) return
+      const r = spec.rect
+      const used = this.auxFor(i, pc, t, cut)
+      // the next piece's hidden video gets ready ahead of time
+      const next = spec.pieces[spec.pieces.indexOf(pc) + 1]
+      if (next && next.t0 - t < PREPARE_S) {
+        const nx = this.auxFor(i, next, next.t0, cut)
+        if (nx && nx[0] !== used?.[0]) {
+          const a = this.auxVideo(nx[0], nx[1])
+          if (a) this.syncAux(a, sourceAt(next, next.t0), true)
+        }
+      }
+      let v: HTMLVideoElement | null = this.video
+      if (used) {
+        const a = this.auxVideo(used[0], used[1])
+        if (a) this.syncAux(a, sourceAt(pc, t), pc.rev)
+        // a hidden video that ran past its piece (or has not seeked back yet) would
+        // show whatever comes next in its file, often someone else
+        const lo = pc.src0 - 0.02
+        const hi = pc.src0 + (pc.t1 - pc.t0) - 0.02
+        const inside = !!a && a.currentTime >= lo && a.currentTime <= hi
+        if (a && !pc.rev && !a.paused && a.currentTime > hi) a.pause()
+        v = a && a.readyState >= 2 && inside && !a.seeking ? a : null
+      }
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(r.x, r.y, r.w, r.h)
+      ctx.clip()
+      ctx.filter = filter
+      ctx.translate(r.x + r.w / 2, r.y + r.h / 2)
+      ctx.scale(z, z)
+      ctx.translate(-(r.x + r.w / 2), -(r.y + r.h / 2))
+      const crop = cropAt(pc, t)
+      if (!v) {
+        // its footage is not ready yet: keep the frame's last picture
+        const h = this.held[i]
+        if (h) ctx.drawImage(h, r.x, r.y, r.w, r.h)
+        ctx.restore()
+        return
+      }
+      const f = (v.videoWidth || cut.src_w) / cut.src_w
+      if (crop) {
+        const h = this.holdPanel(i, v, crop, f, r)
+        if (h) ctx.drawImage(h, r.x, r.y, r.w, r.h)
+        else {
+          const [x, y, cw, ch] = crop
+          ctx.drawImage(v, x * f, y * f, cw * f, ch * f, r.x, r.y, r.w, r.h)
+        }
+      } else {
+        // nobody in the shot: the whole picture on a blurred copy
+        const sc = Math.max(r.w / cut.src_w, r.h / cut.src_h)
+        ctx.filter = `${filter === 'none' ? '' : filter} blur(12px) brightness(0.86)`
+        ctx.drawImage(
+          v,
+          r.x + (r.w - cut.src_w * sc) / 2,
+          r.y + (r.h - cut.src_h * sc) / 2,
+          cut.src_w * sc,
+          cut.src_h * sc,
+        )
+        ctx.filter = filter
+        const fs = Math.min(r.w / cut.src_w, r.h / cut.src_h)
+        ctx.drawImage(
+          v,
+          r.x + (r.w - cut.src_w * fs) / 2,
+          r.y + (r.h - cut.src_h * fs) / 2,
+          cut.src_w * fs,
+          cut.src_h * fs,
+        )
+      }
+      ctx.restore()
+    })
+  }
+
+  /** Like raster.ring_image: a glowing ring around the frame of whoever talks. */
+  private drawRing(ctx: CanvasRenderingContext2D, scene: Scene, cut: Cut, t: number) {
+    const specs = this.podSpecs(scene, cut)
+    if (!scene.regions.active_ring || specs.length < 2) return
+    const who = talkerAt(cut.pod, t)
+    const spec = specs.find((s) => s.person === who && who >= 0)
+    if (!spec) return
+    const r = spec.rect
+    const fr = scene.regions.frame
+    const radius = fr.style !== 'none' ? fr.radius : 0
+    ctx.save()
+    ctx.strokeStyle = scene.regions.active_color
+    ctx.lineWidth = 7
+    ctx.shadowColor = scene.regions.active_color
+    ctx.shadowBlur = 16
+    ctx.beginPath()
+    ctx.roundRect(r.x + 3.5, r.y + 3.5, r.w - 7, r.h - 7, Math.max(0, radius - 3.5))
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  /** The podcast frame under a point / of a person, at time t: which person it
+   * shows and its crop with and without the studio adjustment. */
+  private podFrame(person: number, t: number): Framed | null {
+    const m = this.model
+    if (!m) return null
+    const { scene, cut } = m
+    const specs = this.podSpecs(scene, cut)
+    const single = scene.template === 'pod_single'
+    const spec = single ? specs[0] : specs.find((s) => s.person === person)
+    if (!spec) return null
+    let shot = -1
+    let file = 0
+    if (single) {
+      const e = cut.pod.single.find(([a, b]) => a <= t && t < b) ?? cut.pod.single.at(-1)
+      if (!e || e[2] !== person) return null
+      shot = e[3]
+    } else {
+      const e = cut.pod.tracks[person]?.find(([a, b]) => a <= t && t < b)
+      if (!e) return null
+      shot = e[3]
+      file = e[4]
+    }
+    const box = faceOf(cut.pod, shot, person, file)
+    const pc = pieceAt(spec.pieces, t)
+    const crop = pc ? cropAt(pc, t) : null
+    if (!box || !crop) return null
+    const r = spec.rect
+    const base = faceCrop(
+      box,
+      r.w / r.h,
+      cut.src_w,
+      cut.src_h,
+      r.h,
+      null,
+      single ? shotFaceH(cut.pod, shot) : null,
+    )
+    const view = scene.regions.views?.[`cam${person}` as 'cam0'] ?? { x: 0.5, y: 0.5, zoom: 1 }
+    return {
+      panel: r,
+      crop: [crop[0], crop[1], crop[2], crop[3]],
+      w0: base[2],
+      h0: base[3],
+      minZoom: 0.25,
+      origin: [(base[0] + base[2] / 2) / cut.src_w, (base[1] + base[3] / 2) / cut.src_h],
+      view,
+    }
+  }
+
+  /** The person a podcast frame shows at t (Single Screen: whoever it is on). */
+  private podPersonAt(px: number, py: number, t: number): number | null {
+    const m = this.model!
+    const inside = (b: Rect) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h
+    const spec = this.podSpecs(m.scene, m.cut).find((s) => inside(s.rect))
+    if (!spec) return null
+    if (spec.person >= 0) return spec.person
+    const e = m.cut.pod.single.find(([a, b]) => a <= t && t < b) ?? m.cut.pod.single.at(-1)
+    return e && e[2] >= 0 ? e[2] : null
+  }
+
   private camCrop(scene: Scene, cam: number[], r: Rect, i: number) {
     const cut = this.model!.cut
     const base = coverCrop(cam, r.w / r.h, cut.src_w, cut.src_h, CAM_MAX_GROW)
@@ -509,7 +776,11 @@ export class Compositor {
     const m = this.model
     if (!m) return null
     const { scene, cut } = m
-    const p = panels(scene)
+    if (isPodcast(scene.template)) {
+      const person = Number(key.slice(3))
+      return key.startsWith('cam') && !Number.isNaN(person) ? this.podFrame(person, t) : null
+    }
+    const p = this.layout(scene, cut)
     if (key === 'game') {
       const g = p.game!
       const ar = g.w / g.h
@@ -528,7 +799,7 @@ export class Compositor {
     const i = Number(key.slice(3))
     if (!p.cam || Number.isNaN(i)) return null
     const cams = camList(cut, scene.template)
-    const r = camTiles(p.cam, cams.length)[i]
+    const r = sceneTiles(scene, p.cam, cams.length)[i]
     if (!r || !cams[i]) return null
     const base = coverCrop(cams[i]!, r.w / r.h, cut.src_w, cut.src_h, CAM_MAX_GROW)
     return {
@@ -540,14 +811,19 @@ export class Compositor {
     }
   }
 
-  /** Which framed panel is under a point (design units): a facecam tile, else the game. */
+  /** Which framed panel is under a point (design units): a facecam tile, else the
+   * game; podcast layouts: the person in that frame (cam<k>) at the last drawn time. */
   frameAt(px: number, py: number): string | null {
     const m = this.model
     if (!m) return null
-    const p = panels(m.scene)
+    if (isPodcast(m.scene.template)) {
+      const person = this.podPersonAt(px, py, this.lastT)
+      return person === null ? null : `cam${person}`
+    }
+    const p = this.layout(m.scene, m.cut)
     const inside = (b: Rect) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h
     if (p.cam) {
-      const tiles = camTiles(p.cam, camList(m.cut, m.scene.template).length)
+      const tiles = sceneTiles(m.scene, p.cam, camList(m.cut, m.scene.template).length)
       const i = tiles.findIndex(inside)
       if (i >= 0) return `cam${i}`
     }
@@ -570,7 +846,12 @@ export class Compositor {
   }
 
   private frameImage(scene: Scene) {
+    const cut = this.model!.cut
+    const n = isPodcast(scene.template)
+      ? this.podSpecs(scene, cut).length
+      : camList(cut, scene.template).length
     const key = JSON.stringify([
+      n,
       scene.template,
       scene.regions,
       scene.canvas,
@@ -578,7 +859,7 @@ export class Compositor {
       scene.effects.vignette,
     ])
     if (this.frame?.key !== key)
-      this.frame = { key, img: frameCanvas(scene) ?? document.createElement('canvas') }
+      this.frame = { key, img: frameCanvas(scene, n) ?? document.createElement('canvas') }
     return this.frame.img.width > 1 ? this.frame.img : null
   }
 
@@ -644,7 +925,7 @@ export class Compositor {
     ctx.fillRect(0, 0, W, H)
 
     this.syncMatte(t)
-    const p = panels(scene)
+    const p = this.layout(scene, cut)
     const vw = v.videoWidth || cut.src_w
     const f = vw / cut.src_w // preview video is smaller than the source
     const filter =
@@ -656,10 +937,11 @@ export class Compositor {
             ? 'saturate(1.1) contrast(1.12) brightness(0.98)'
             : 'none'
     const ready = v.readyState >= 2
-    const fit = ['floating_facecam', 'cinematic'].includes(scene.template)
-      ? scene.regions.fit
-      : 'fill'
-    if (ready) {
+    const fit = FIT_TEMPLATES.includes(scene.template) ? scene.regions.fit : 'fill'
+    this.lastT = t
+    const pod = isPodcast(scene.template)
+    if (ready && pod) this.drawPod(ctx, scene, cut, t, filter)
+    else if (ready) {
       const g = p.game!
       ctx.save()
       ctx.beginPath()
@@ -717,7 +999,7 @@ export class Compositor {
       }
       ctx.restore()
       const cams = p.cam ? camList(cut, scene.template) : []
-      const tiles = p.cam ? camTiles(p.cam, cams.length) : []
+      const tiles = p.cam ? sceneTiles(scene, p.cam, cams.length) : []
       cams.forEach((cam, i) => {
         const r = tiles[i]!
         const rect = this.camCrop(scene, cam, r, i)
@@ -758,6 +1040,7 @@ export class Compositor {
 
     const frame = this.frameImage(scene)
     if (frame) ctx.drawImage(frame, 0, 0)
+    if (pod) this.drawRing(ctx, scene, cut, t)
     if (fx.speed_lines && within(0.45)) ctx.drawImage(speedLines(W, H), 0, 0)
     if (scene.captions.visible) drawCaptions(ctx, scene.captions, this.groups, this.kw, t, W, H)
 

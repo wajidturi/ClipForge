@@ -244,6 +244,8 @@ describe('Customisation studio', () => {
     )
     // template-aware panel and template elements of the cinematic template
     expect(await screen.findByText('Cinematic Gaming description')).toBeInTheDocument()
+    // panel sections fold; open the template elements one
+    await userEvent.click(screen.getByRole('button', { name: 'Template elements' }))
     expect(screen.getByText('Cinematic title')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /cinematic gaming/i })).toHaveAttribute(
       'aria-checked',
@@ -251,6 +253,7 @@ describe('Customisation studio', () => {
     )
 
     await userEvent.click(screen.getByRole('tab', { name: 'Add' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Gaming stickers' }))
     await userEvent.click(screen.getByRole('button', { name: 'GG' }))
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
     const inspector = screen.getByRole('textbox', { name: 'Text' })
@@ -261,6 +264,7 @@ describe('Customisation studio', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Redo' }))
 
     await userEvent.click(screen.getByRole('tab', { name: 'Effects' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Effect moments' }))
     await userEvent.click(screen.getByRole('switch', { name: 'Cinema bars' }))
 
     await userEvent.click(screen.getByRole('button', { name: /render final video/i }))

@@ -113,6 +113,7 @@ def create_run(body: RunCreate, db: DB) -> RunOut:
             length=body.length,
             start=body.start,
             end=body.end,
+            content_type=body.content_type,
         )
     except runs_svc.RunInputError as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
@@ -266,6 +267,7 @@ async def render_options() -> RenderOptions:
                 description=t.description,
                 needs_cam=t.needs_cam,
                 controls=list(t.controls),
+                kind=t.kind,
             )
             for t in sc.TEMPLATES.values()
         ],

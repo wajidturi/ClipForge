@@ -55,7 +55,7 @@ def _catalog() -> AudioCatalog:
         moods=[MoodOut(**m.__dict__) for m in audiofx.MOODS.values()],
         sfx=[
             SfxOut(id=s.id, name=s.name, hit=s.hit, seconds=len(audiofx.sfx(s.id)) / audiofx.SR)
-            for s in audiofx.SFX.values()
+            for s in audiofx.all_sfx().values()
         ],
         beds=[
             BedOut(id=b.id, name=b.name, seconds=len(audiofx.bed_loop(b.id)) / audiofx.SR)
@@ -73,7 +73,7 @@ async def audio_catalog() -> AudioCatalog:
 
 @router.get("/audio/sfx/{sfx_id}.wav", response_class=Response)
 async def sfx_wav(sfx_id: str) -> Response:
-    if sfx_id not in audiofx.SFX:
+    if not audiofx.has_sfx(sfx_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown sound")
     data = await run_in_threadpool(lambda: audiofx.wav_bytes(audiofx.sfx(sfx_id)))
     return Response(data, media_type="audio/wav", headers=CACHE)

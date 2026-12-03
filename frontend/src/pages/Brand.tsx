@@ -3,7 +3,7 @@
 import { Loader2, Pause, Play, RotateCcw, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, CardHeader } from '@/components/ui'
+import { Button, Card, CardHeader, PageHeader } from '@/components/ui'
 import { mediaUrl, type Brand as BrandKit, type Layer } from '@/lib/api/client'
 import { useRenderOptions } from '@/lib/runs'
 import { useBrandKit, useSaveBrandKit } from '@/lib/studio'
@@ -11,7 +11,6 @@ import { BrandControls } from '@/features/studio/BrandControls'
 import { drawBrand, endCardStart } from '@/features/studio/brand'
 import { fillText } from '@/features/studio/compositor'
 import { loadFonts, renderImageLayer, renderTextLayer } from '@/features/studio/draw'
-import { PageHeader } from './Dashboard'
 
 const W = 1080
 const H = 1920
@@ -108,7 +107,7 @@ function Preview({ kit }: { kit: BrandKit }) {
         width={W}
         height={H}
         aria-label={t('brand.preview')}
-        className="aspect-[9/16] w-full max-w-[19rem] rounded-xl border border-border bg-black shadow-lg"
+        className="aspect-[9/16] w-full max-w-[19rem] rounded-xl border border-border bg-black shadow-pop"
       />
       <div className="flex w-full max-w-[19rem] items-center gap-2">
         <Button
@@ -132,9 +131,7 @@ function Preview({ kit }: { kit: BrandKit }) {
           }}
           className="h-1.5 flex-1 cursor-pointer accent-accent"
         />
-        <span className="w-10 text-right text-[11px] text-muted tabular-nums">
-          {time.toFixed(1)}s
-        </span>
+        <span className="w-10 text-right text-2xs text-muted tabular-nums">{time.toFixed(1)}s</span>
       </div>
       {kit.end_card.visible && (
         <button
@@ -162,7 +159,7 @@ export function Brand() {
   const dirty = draft != null && JSON.stringify(draft) !== JSON.stringify(kit.data)
 
   return (
-    <div className="mx-auto max-w-5xl px-8 py-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 pb-16">
       <PageHeader title={t('nav.brand')} subtitle={t('brand.subtitle')} />
       {kit.error && <p className="text-sm text-danger">{kit.error.message}</p>}
       {!value || !opts.data ? (

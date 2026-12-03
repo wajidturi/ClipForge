@@ -4,6 +4,7 @@ import {
   api,
   unwrap,
   type AnalyzeOptions,
+  type ContentType,
   type Source,
   type SourceCreated,
   type SourceDetail,
@@ -102,16 +103,35 @@ export function applySourceDeleted(qc: QueryClient, id: string) {
 export function useAddSource() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (body: { url: string; start?: string; end?: string }) =>
-      unwrap(await api.POST('/api/v1/sources', { body })),
+    mutationFn: async (body: {
+      url: string
+      start?: string
+      end?: string
+      content_type?: ContentType
+    }) => unwrap(await api.POST('/api/v1/sources', { body })),
     onSuccess: (r) => applySourceEvent(qc, r.source),
+  })
+}
+
+/** Gaming or podcast: decides how the next pick chooses moments. */
+export function useSetContentType() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (args: { id: string; content_type: ContentType }) =>
+      unwrap(
+        await api.PATCH('/api/v1/sources/{source_id}', {
+          params: { path: { source_id: args.id } },
+          body: { content_type: args.content_type },
+        }),
+      ),
+    onSuccess: (src) => applySourceEvent(qc, src),
   })
 }
 
 /** Upload with a progress callback (fetch cannot report upload progress; XHR can). */
 export function uploadSource(
   file: File,
-  window: { start?: string; end?: string },
+  window: { start?: string; end?: string; content_type?: ContentType },
   onProgress: (pct: number) => void,
   signal?: AbortSignal,
 ): Promise<SourceCreated> {
@@ -121,6 +141,7 @@ export function uploadSource(
     form.append('file', file)
     if (window.start) form.append('start', window.start)
     if (window.end) form.append('end', window.end)
+    if (window.content_type) form.append('content_type', window.content_type)
     xhr.open('POST', '/api/v1/sources/upload')
     xhr.responseType = 'json'
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress((e.loaded / e.total) * 100)
@@ -150,8 +171,14 @@ export function useUploadSource() {
       file: File
       start?: string
       end?: string
+      content_type?: ContentType
       onProgress: (pct: number) => void
-    }) => uploadSource(args.file, { start: args.start, end: args.end }, args.onProgress),
+    }) =>
+      uploadSource(
+        args.file,
+        { start: args.start, end: args.end, content_type: args.content_type },
+        args.onProgress,
+      ),
     onSuccess: (r) => applySourceEvent(qc, r.source),
   })
 }

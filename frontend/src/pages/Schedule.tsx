@@ -12,7 +12,8 @@ import {
 import { useState, type DragEvent, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { Badge, Button, Card, CardHeader } from '@/components/ui'
+import { Badge, Button, Card, CardHeader, PageHeader } from '@/components/ui'
+import { buttonClass } from '@/components/styles'
 import { ShortThumb } from '@/features/shorts/ShortTile'
 import type { ShortPick } from '@/lib/api/client'
 import {
@@ -39,9 +40,8 @@ import { cn } from '@/lib/utils'
 import { PostHelper } from '@/features/schedule/PostHelper'
 import { SendPanel, SendState } from '@/features/schedule/SendPanel'
 import type { Tone } from '@/components/ui'
-import { PageHeader } from './Dashboard'
 
-const input = 'h-8 rounded-md border border-border bg-surface-2 px-2 text-xs'
+const input = 'field h-8 px-2 text-xs'
 const DRAG = 'application/x-cutify'
 const STATE_TONE: Partial<Record<ScheduleEntry['status'], Tone>> = {
   approved: 'info',
@@ -79,7 +79,7 @@ export function Schedule() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 pb-16">
       <PageHeader title={t('schedule.title')} subtitle={t('schedule.subtitle')} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button
@@ -106,18 +106,14 @@ export function Schedule() {
         <span className="ml-auto text-xs text-muted">
           {t('schedule.timezone', { tz: userTimezone() })}
         </span>
-        <a
-          href={csvUrl(start, end)}
-          download
-          className="inline-flex h-8 items-center gap-2 rounded-lg border border-border px-3 text-xs font-medium hover:bg-surface-2"
-        >
+        <a href={csvUrl(start, end)} download className={buttonClass('secondary', 'sm')}>
           <Download size={14} aria-hidden />
           {t('schedule.csv')}
         </a>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1fr_20rem]">
-        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-7" aria-label={t('schedule.week')}>
+      <div className="grid gap-6">
+        <ol className="grid gap-2 sm:grid-cols-4 lg:grid-cols-7" aria-label={t('schedule.week')}>
           {days.map((d) => {
             const k = dayKey(d)
             const items = grouped.get(k) ?? []
@@ -128,17 +124,20 @@ export function Schedule() {
                 onDragOver={(e) => !past && e.preventDefault()}
                 onDrop={drop(d)}
                 className={cn(
-                  'flex min-h-40 min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface p-2',
-                  k === today && 'border-accent/60',
-                  past && 'opacity-60',
+                  'flex min-h-52 min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-surface p-1.5 shadow-card',
+                  k === today && 'border-accent/70 ring-1 ring-accent/30',
+                  past && 'bg-surface-2/50 opacity-70',
                 )}
               >
-                <div className="flex items-baseline justify-between px-1">
+                <div className="flex items-baseline justify-between gap-1 px-1.5 pt-1 pb-0.5">
                   <span className="text-xs font-semibold">
                     {d.toLocaleDateString(i18n.language, { weekday: 'short' })}
                   </span>
                   <span
-                    className={cn('text-xs tabular-nums text-muted', k === today && 'text-accent')}
+                    className={cn(
+                      'truncate text-xs text-muted tabular-nums',
+                      k === today && 'font-medium text-accent',
+                    )}
                   >
                     {d.toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' })}
                   </span>
@@ -147,7 +146,7 @@ export function Schedule() {
                   <EntryCard key={e.id} entry={e} />
                 ))}
                 {!items.length && !past && (
-                  <p className="m-auto px-1 text-center text-[11px] text-muted">
+                  <p className="m-auto px-1 text-center text-2xs text-muted/80">
                     {t('schedule.dropHere')}
                   </p>
                 )}
@@ -156,7 +155,7 @@ export function Schedule() {
           })}
         </ol>
 
-        <div className="space-y-6">
+        <div className="grid items-start gap-6 lg:grid-cols-2">
           <ReadyList shorts={ready} />
           <AutoPlan shorts={ready} />
         </div>
@@ -198,20 +197,20 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
     <div
       draggable={!open && editable}
       onDragStart={(e) => e.dataTransfer.setData(DRAG, `entry|${entry.id}|${at.toISOString()}`)}
-      className="rounded-lg border border-border bg-surface-2 text-xs"
+      className="rounded-lg border border-border bg-surface-2/60 text-xs transition-colors hover:border-border-strong"
     >
       <button
         type="button"
         onClick={edit}
         aria-haspopup="dialog"
         aria-label={`${timeOf(at)} · ${title} · ${t(`schedule.platform.${entry.platform}`)}`}
-        className="flex w-full cursor-grab gap-2 p-1.5 text-left active:cursor-grabbing"
+        className="flex w-full cursor-grab gap-2 rounded-lg p-2 text-left active:cursor-grabbing"
       >
         <span className="min-w-0 flex-1 space-y-1">
           <span className="block font-semibold tabular-nums">{timeOf(at)}</span>
           <span className="line-clamp-3 block leading-snug break-words">{title}</span>
           <span className="flex flex-wrap gap-1">
-            <Badge tone="info">{t(`schedule.platform.${entry.platform}`)}</Badge>
+            <Badge>{t(`schedule.platform.${entry.platform}`)}</Badge>
             {entry.status !== 'planned' && (
               <Badge tone={STATE_TONE[entry.status] ?? 'neutral'}>
                 {t(`schedule.state.${entry.status}`)}
@@ -236,13 +235,13 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="w-full max-w-md space-y-3 rounded-2xl border border-border bg-surface p-4 text-xs shadow-2xl"
+            className="w-full max-w-md space-y-3 rounded-xl border border-border bg-surface p-5 text-xs shadow-pop"
           >
             <div className="flex items-start gap-3">
               {short && <ShortThumb short={short} className="w-12 shrink-0 rounded" />}
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-sm font-semibold">{title}</p>
-                <Badge tone="info">{t(`schedule.platform.${entry.platform}`)}</Badge>
+                <Badge>{t(`schedule.platform.${entry.platform}`)}</Badge>
               </div>
               <button
                 type="button"
@@ -276,7 +275,7 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
                     onChange={(e) => setCaption(e.target.value)}
                     rows={4}
                     maxLength={5000}
-                    className="w-full rounded-md border border-border bg-surface p-2 text-xs"
+                    className="field w-full p-2 text-xs"
                   />
                 </label>
                 {waiting && <p className="text-warn">{t('schedule.needsApprovalHelp')}</p>}
@@ -298,10 +297,7 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
                         : t('schedule.send.button')}
                   </Button>
                   {short && (
-                    <Link
-                      to={`/shorts/${short.id}`}
-                      className="inline-flex h-8 items-center rounded-lg px-2 font-medium hover:bg-surface"
-                    >
+                    <Link to={`/shorts/${short.id}`} className={buttonClass('ghost', 'sm')}>
                       {t('schedule.open')}
                     </Link>
                   )}
@@ -367,9 +363,9 @@ function ReadyRow({ short }: { short: ShortPick }) {
     <div
       draggable
       onDragStart={(e) => e.dataTransfer.setData(DRAG, `short|${short.id}`)}
-      className="flex cursor-grab gap-2 rounded-lg border border-border p-2 active:cursor-grabbing"
+      className="flex cursor-grab gap-3 rounded-lg border border-border p-2.5 transition-colors hover:border-border-strong active:cursor-grabbing"
     >
-      <ShortThumb short={short} className="w-10 shrink-0 rounded" />
+      <ShortThumb short={short} className="w-11 shrink-0 rounded-md" />
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="line-clamp-2 text-xs font-medium">
           {short.title || short.hook || t('schedule.untitled')}
@@ -500,8 +496,10 @@ function AutoPlan({ shorts }: { shorts: ShortPick[] }) {
                     setWeekdays(on ? weekdays.filter((x) => x !== w) : [...weekdays, w].sort())
                   }
                   className={cn(
-                    'h-7 rounded-md border px-2',
-                    on ? 'border-accent bg-accent/15 text-accent' : 'border-border text-muted',
+                    'h-7 rounded-md border px-2.5 font-medium transition-colors',
+                    on
+                      ? 'border-accent/60 bg-accent/10 text-accent'
+                      : 'border-border text-muted hover:border-border-strong hover:text-fg',
                   )}
                 >
                   {addDays(monday, w).toLocaleDateString(i18n.language, { weekday: 'short' })}

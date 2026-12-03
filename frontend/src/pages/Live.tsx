@@ -2,7 +2,16 @@ import { CircleStop, Loader2, MessageSquare, Radio, Scissors, Trash2, Zap } from
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { Badge, Button, Card, CardHeader, type Tone } from '@/components/ui'
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  PageHeader,
+  Skeleton,
+  type Tone,
+} from '@/components/ui'
 import { AutoShorts } from '@/features/live/AutoShorts'
 import { ChatGraph } from '@/features/live/ChatGraph'
 import type { ChatSpike, LiveChat, LiveSession, TemplateChoice } from '@/lib/api/client'
@@ -18,7 +27,6 @@ import {
   useStopLive,
 } from '@/lib/live'
 import { formatBytes, formatClock } from '@/lib/utils'
-import { PageHeader } from './Dashboard'
 
 const BUFFERS = [5, 15, 30, 60]
 const CLIP_LENGTHS = [15, 30, 60, 120]
@@ -47,7 +55,7 @@ export function Live() {
     )
   }
   return (
-    <div className="mx-auto max-w-5xl px-8 py-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 pb-16">
       <PageHeader title={t('live.title')} subtitle={t('live.subtitle')} />
       <div className="grid gap-6">
         <Card className="p-5">
@@ -57,7 +65,7 @@ export function Live() {
                 aria-label={t('live.creator')}
                 value={creatorId}
                 onChange={(e) => setCreatorId(e.target.value)}
-                className="h-9 rounded-lg border border-border bg-surface-2 px-2 text-sm"
+                className="field h-9 px-3 text-sm"
               >
                 <option value="">{t('live.byLink')}</option>
                 {choices.map((c) => (
@@ -72,7 +80,7 @@ export function Live() {
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder={t('live.urlPh')}
                   aria-label={t('live.url')}
-                  className="h-9 min-w-64 flex-1 rounded-lg border border-border bg-surface-2 px-3 text-sm"
+                  className="field h-9 min-w-0 flex-1 px-3 text-sm sm:min-w-64"
                 />
               )}
               <label className="flex items-center gap-1.5 text-xs text-muted">
@@ -80,7 +88,7 @@ export function Live() {
                 <select
                   value={buffer}
                   onChange={(e) => setBuffer(Number(e.target.value))}
-                  className="h-9 rounded-lg border border-border bg-surface-2 px-2 text-sm text-fg"
+                  className="field h-9 px-3 text-sm"
                 >
                   {BUFFERS.map((m) => (
                     <option key={m} value={m}>
@@ -117,8 +125,13 @@ export function Live() {
 
         <Card>
           <CardHeader title={t('live.sessions', { n: list.length })} />
-          {list.length === 0 && !sessions.isLoading ? (
-            <p className="px-5 py-10 text-center text-sm text-muted">{t('live.empty')}</p>
+          {sessions.isLoading ? (
+            <div className="space-y-2 px-5 py-5" aria-busy="true">
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3 w-1/3" />
+            </div>
+          ) : list.length === 0 ? (
+            <EmptyState icon={<Radio size={18} aria-hidden />}>{t('live.empty')}</EmptyState>
           ) : (
             <ul className="divide-y divide-border">
               {list.map((s) => (
@@ -188,7 +201,7 @@ function SessionRow({ s }: { s: LiveSession }) {
             aria-label={t('live.clipLength')}
             value={len}
             onChange={(e) => setLen(Number(e.target.value))}
-            className="h-8 rounded-md border border-border bg-surface-2 px-1.5 text-xs text-fg"
+            className="field h-8 px-2.5 text-xs"
           >
             {CLIP_LENGTHS.map((n) => (
               <option key={n} value={n}>
@@ -218,7 +231,7 @@ function SessionRow({ s }: { s: LiveSession }) {
           <Button
             size="sm"
             variant="ghost"
-            className="text-danger hover:bg-danger/10"
+            className="hover:bg-danger/8 hover:text-danger"
             onClick={() => setConfirming(true)}
           >
             <Trash2 size={14} aria-hidden /> {t('live.delete')}
@@ -297,7 +310,7 @@ function Spikes({ sessionId, count }: { sessionId: string; count: number }) {
       <h4 className="flex items-center gap-1.5 text-xs font-medium">
         <Zap size={12} className="text-warn" aria-hidden /> {t('live.spikes', { n: count })}
       </h4>
-      <p className="mt-0.5 text-[11px] text-muted">{t('live.spikesHelp')}</p>
+      <p className="mt-0.5 text-2xs text-muted">{t('live.spikesHelp')}</p>
       <ul className="mt-2 grid gap-2">
         {(spikes.data ?? []).map((sp) => (
           <li

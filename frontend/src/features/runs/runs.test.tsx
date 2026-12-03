@@ -142,6 +142,7 @@ describe('Create page', () => {
       },
       start: null,
       end: null,
+      content_type: 'gaming',
     })
   })
 
@@ -166,7 +167,13 @@ describe('Create page', () => {
     ])
     renderAt('/create')
     await userEvent.click(await screen.findByRole('checkbox', { name: /huge reaction/i }))
-    const group = screen.getAllByRole('radiogroup')[0]!
+    // [0] is Gaming / Podcast
+    expect(
+      within(screen.getByRole('radiogroup', { name: 'Content type' }))
+        .getAllByRole('radio')
+        .map((r) => r.textContent),
+    ).toEqual(['Gaming', 'Podcast'])
+    const group = screen.getAllByRole('radiogroup')[1]!
     expect(
       within(group)
         .getAllByRole('radio')

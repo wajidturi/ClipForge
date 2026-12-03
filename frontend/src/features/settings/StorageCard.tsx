@@ -80,7 +80,7 @@ export function StorageCard() {
             value={d.retention_days}
             onChange={(e) => setDays(Number(e.target.value))}
             disabled={save.isPending}
-            className="h-9 rounded-lg border border-border bg-surface-2 px-3 text-sm"
+            className="h-9 field px-3 text-sm"
           >
             {DAYS.map((n) => (
               <option key={n} value={n}>

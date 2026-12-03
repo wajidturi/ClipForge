@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '@/components/feedback'
 import { toast } from '@/lib/toast'
 import { JobRow } from '@/components/JobRow'
-import { Button, Card, CardHeader } from '@/components/ui'
+import { Button, Card, CardHeader, EmptyState, Page, PageHeader } from '@/components/ui'
 import type { Job } from '@/lib/api/client'
 import {
   splitJobs,
@@ -14,14 +14,12 @@ import {
   useStopAllJobs,
 } from '@/lib/jobs'
 import { useNow } from '@/lib/useNow'
-import { PageHeader } from './Dashboard'
 
 function Empty({ text }: { text: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-5 py-10 text-center text-sm text-muted">
-      <CheckCircle2 size={22} aria-hidden />
+    <EmptyState icon={<CheckCircle2 size={18} aria-hidden />} className="py-10">
       {text}
-    </div>
+    </EmptyState>
   )
 }
 
@@ -56,7 +54,7 @@ export function ActiveJobs({ jobs, footer }: { jobs: Job[]; footer?: ReactNode }
           <span className="flex items-center gap-2">
             {t('jobs.active')}
             {jobs.length > 0 && (
-              <span className="rounded-full bg-accent/15 px-1.5 text-xs text-accent tabular-nums">
+              <span className="rounded-full bg-surface-2 px-1.5 text-2xs leading-5 font-medium text-muted tabular-nums ring-1 ring-border">
                 {jobs.length}
               </span>
             )}
@@ -158,24 +156,27 @@ export function Jobs() {
   const selftest = useStartSelftest()
   const { active, finished } = splitJobs(jobs.data?.items ?? [])
   return (
-    <div className="mx-auto max-w-4xl px-8 py-8">
-      <div className="flex items-start justify-between gap-4">
-        <PageHeader title={t('jobs.title')} subtitle={t('jobs.subtitle')} />
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => selftest.mutate()}
-          disabled={selftest.isPending}
-          title={t('dashboard.selftestHelp')}
-        >
-          <FlaskConical size={14} aria-hidden /> {t('dashboard.selftest')}
-        </Button>
-      </div>
+    <Page>
+      <PageHeader
+        title={t('jobs.title')}
+        subtitle={t('jobs.subtitle')}
+        actions={
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => selftest.mutate()}
+            disabled={selftest.isPending}
+            title={t('dashboard.selftestHelp')}
+          >
+            <FlaskConical size={14} aria-hidden /> {t('dashboard.selftest')}
+          </Button>
+        }
+      />
       {jobs.isError && <p className="mb-4 text-sm text-danger">{t('error.generic')}</p>}
       <div className="grid grid-cols-1 gap-6">
         <ActiveJobs jobs={active} />
         <JobHistory jobs={finished} />
       </div>
-    </div>
+    </Page>
   )
 }

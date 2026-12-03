@@ -114,12 +114,22 @@ class JobEvent(BaseModel):
 
 
 # ------------------------------------------------------------------ sources
+ContentType = Literal["gaming", "podcast"]
+
+
 class SourceCreate(BaseModel):
     url: str = Field(
         min_length=4, max_length=2000, examples=["https://www.youtube.com/watch?v=..."]
     )
     start: str | None = Field(default=None, examples=["1:00:00"], description="window start")
     end: str | None = Field(default=None, examples=["1:30:00"], description="window end")
+    content_type: ContentType | None = Field(
+        default=None, description="gaming (default) or podcast: how moments are picked"
+    )
+
+
+class SourcePatch(BaseModel):
+    content_type: ContentType
 
 
 class AssetOut(BaseModel):
@@ -150,6 +160,7 @@ class SourceOut(BaseModel):
     window_start_s: float | None
     window_end_s: float | None
     status: SourceStatus
+    content_type: ContentType = "gaming"
     skip_reason: str | None
     error: str | None
     error_hint: str | None
@@ -276,6 +287,9 @@ class RunCreate(BaseModel):
     )
     topic: str | None = Field(default=None, max_length=200, description="e.g. a game or a name")
     ai_model: str | None = Field(default=None, max_length=100)
+    content_type: ContentType | None = Field(
+        default=None, description="set the sources' content type (podcast: picks by what is said)"
+    )
     length: Literal["short", "medium", "long"] = Field(
         default="short",
         description="short 15-60 s, medium 30-90 s, long = whole scenes up to 3 min",
@@ -366,8 +380,11 @@ class ShortDetail(ShortOut):
 
 
 TemplateChoice = Literal[
-    "auto", "streamer_first", "gameplay_first", "dual_vision", "floating_facecam", "cinematic"
-]
+    "auto", "streamer_first", "gameplay_first", "dual_vision", "floating_facecam", "cinematic",
+    "pod_single", "pod_double", "pod_triple",
+    # the first podcast templates, still accepted (-> the three layouts above)
+    "pod_split", "pod_solo", "pod_trio", "pod_boxed", "pod_guest", "pod_multicam",
+]  # fmt: skip
 
 
 class RenderRequest(BaseModel):
@@ -428,6 +445,7 @@ class TemplateOut(BaseModel):
     description: str
     needs_cam: bool
     controls: list[str]
+    kind: Literal["gaming", "podcast"] = "gaming"
 
 
 class FontOut(BaseModel):
@@ -453,6 +471,41 @@ class RenderOptions(BaseModel):
         default_factory=dict, description="min/max side in px and the largest side ratio"
     )
     encoder: str
+
+
+class PodPerson(BaseModel):
+    talk: float = Field(description="seconds this person talks in the clip")
+    seen: float = Field(description="seconds this person is on screen")
+
+
+class PodContext(BaseModel):
+    """Footage around the clip, where people are seen listening."""
+
+    asset: uuid.UUID | None = Field(None, description="its preview video")
+    shots: list[tuple[float, float]]
+    faces: list[tuple[int, int, float, float, float, float]]
+
+
+class PodData(BaseModel):
+    """Podcast analysis of a clip (pipeline/render/speakers.py); person 0 talks most."""
+
+    ready: bool = Field(False, description="false: not analysed yet, a simple stand-in")
+    people: list[PodPerson]
+    shots: list[tuple[float, float]]
+    faces: list[tuple[int, int, float, float, float, float]] = Field(
+        description="shot, person, face box x, y, w, h (fractions)"
+    )
+    turns: list[tuple[float, float, int]] = Field(description="t0, t1, who talks (-1 nobody)")
+    single: list[tuple[float, float, int, int]] = Field(
+        description="Single Screen: t0, t1, person shown (-1: whole picture), shot"
+    )
+    tracks: list[list[tuple[float, float, float, int, int, int]]] = Field(
+        description=(
+            "per person: t0, t1, source time at t0, shot, file (0: the clip, 1: the "
+            "footage around it), backwards (1: plays from source time + length back)"
+        )
+    )
+    ctx: PodContext | None = Field(None, description="the footage around the clip")
 
 
 class CutOut(BaseModel):
@@ -485,6 +538,7 @@ class CutOut(BaseModel):
         description="caption words: start, end (output s), text, key"
     )
     reaction: str | None
+    pod: PodData = Field(description="podcast layouts: people, who talks when, what frames show")
 
 
 class StudioData(BaseModel):

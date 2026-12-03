@@ -23,7 +23,14 @@ import uuid
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from cutify.pipeline.render.captions import STYLES
 from cutify.pipeline.render.fonts import DEFAULT_FONT, FONTS
@@ -32,20 +39,37 @@ W, H = 1080, 1920
 SCENE_VERSION = 1
 Color = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")]
 TemplateId = Literal[
-    "streamer_first", "gameplay_first", "dual_vision", "floating_facecam", "cinematic"
-]
+    "streamer_first", "gameplay_first", "dual_vision", "floating_facecam", "cinematic",
+    "pod_single", "pod_double", "pod_triple",
+]  # fmt: skip
 TEMPLATE_IDS: tuple[str, ...] = (
     "streamer_first",
     "gameplay_first",
     "dual_vision",
     "floating_facecam",
     "cinematic",
+    "pod_single",
+    "pod_double",
+    "pod_triple",
 )
+# podcast layouts (speakers.py / podtrack.py): Single Screen follows whoever talks,
+# Double and Triple Screen show two or three people at once, one per frame
+PODCAST_TEMPLATES: tuple[str, ...] = TEMPLATE_IDS[5:]
+POD_PANELS = {"pod_single": 1, "pod_double": 2, "pod_triple": 3}
+# templates where the main picture may be cropped (fill) or shown whole on a blur
+FIT_TEMPLATES = ("floating_facecam", "cinematic")
 LEGACY_LAYOUT = {  # Phase 5 layouts -> templates (old versions, old API calls)
     "stack": "streamer_first",
     "bubble": "floating_facecam",
     "crop": "cinematic",
     "full": "cinematic",
+    # the first podcast templates -> the three podcast layouts
+    "pod_solo": "pod_single",
+    "pod_split": "pod_double",
+    "pod_boxed": "pod_double",
+    "pod_guest": "pod_double",
+    "pod_multicam": "pod_double",
+    "pod_trio": "pod_triple",
 }
 Anim = Literal["none", "fade", "pop", "zoom", "slide_up", "slide_down", "slide_left", "slide_right"]
 Loop = Literal["none", "pulse", "shake", "float"]
@@ -128,7 +152,7 @@ class View(_M):
     zoom: float = Field(1.0, ge=0.25, le=6.0)
 
 
-ViewKey = Literal["game", "cam0", "cam1", "cam2"]
+ViewKey = Literal["game", "cam0", "cam1", "cam2"]  # podcasts: cam<k> = person k
 
 
 class Regions(_M):
@@ -142,6 +166,11 @@ class Regions(_M):
     fit: Literal["fill", "blur"] = "fill"  # full-screen templates: crop or whole picture
     cam_bg: CamBackground = "blur_soft"  # behind the streamer (needs the person cut-out)
     cam_enhance: bool = True  # denoise + sharpen + clarity on the (small, upscaled) facecam
+    # podcast layouts: who is in each frame (person numbers, empty = automatic: the
+    # people who talk most) and a ring around whoever is talking
+    people: list[Annotated[int, Field(ge=0, le=2)]] = Field(default_factory=list, max_length=3)
+    active_ring: bool = True
+    active_color: Color = "#2DE1C2"
 
 
 class Captions(_M):
@@ -297,10 +326,13 @@ class Brand(_M):
 MoodId = Literal[
     "shock", "hype", "win", "fail", "embarrassing", "awkward", "cringe", "funny", "suspense"
 ]
-SfxId = Literal[
+BuiltinSfx = Literal[
     "boom", "airhorn", "sad_trombone", "record_scratch", "whoosh", "ding", "crickets",
     "drumroll", "fanfare", "boing",
 ]  # fmt: skip
+# or one of the user's own sound files (audiofx.my_sounds)
+MySfx = Annotated[str, StringConstraints(pattern=r"^mine_[a-z0-9_]{1,48}$")]
+SfxId = BuiltinSfx | MySfx
 
 
 class Meme(_M):
@@ -369,6 +401,12 @@ class Canvas(_M):
 class Scene(_M):
     v: int = SCENE_VERSION
     template: TemplateId = "streamer_first"
+
+    @field_validator("template", mode="before")
+    @classmethod
+    def _renamed(cls, v: Any) -> Any:  # scenes saved with the first podcast templates
+        return LEGACY_LAYOUT.get(v, v) if isinstance(v, str) and v.startswith("pod_") else v
+
     regions: Regions = Field(default_factory=Regions)
     captions: Captions = Field(default_factory=Captions)
     effects: Effects = Field(default_factory=Effects)
@@ -401,6 +439,7 @@ class TemplateInfo:
     description: str
     needs_cam: bool
     controls: tuple[str, ...]  # which template settings the studio shows
+    kind: str = "gaming"  # gaming | podcast (the studio groups them)
 
 
 TEMPLATES: dict[str, TemplateInfo] = {
@@ -444,6 +483,36 @@ TEMPLATES: dict[str, TemplateInfo] = {
         False,
         ("fit", "effects"),
     ),
+    "pod_single": TemplateInfo(
+        "pod_single",
+        "Single Screen",
+        "Follows whoever is talking",
+        "One person full screen at a time: the picture moves to whoever speaks, with "
+        "smooth camera moves, and holds on them through pauses.",
+        False,
+        ("speaker",),
+        "podcast",
+    ),
+    "pod_double": TemplateInfo(
+        "pod_double",
+        "Double Screen",
+        "Two people, one frame each",
+        "Two people on screen the whole time, one frame each; a ring lights up around "
+        "whoever is talking.",
+        True,
+        ("split", "frame", "speaker", "people"),
+        "podcast",
+    ),
+    "pod_triple": TemplateInfo(
+        "pod_triple",
+        "Triple Screen",
+        "Three people, three frames",
+        "All three people on screen the whole time in three even frames; a ring lights "
+        "up around whoever is talking.",
+        True,
+        ("frame", "speaker", "people"),
+        "podcast",
+    ),
 }
 
 
@@ -455,6 +524,13 @@ class Ctx:
     peaks: list[float]
     has_cam: bool = True  # a facecam or people were found (else the panel shows the action)
     cam_kind: str = "overlay"  # overlay | camera | action (see cuts.cam_boxes)
+    people: int = 1  # how many facecams / people were found
+    content: str = "gaming"  # gaming | podcast (the source's content type)
+
+    def resolve(self, requested: str | None) -> tuple[str, str | None]:
+        return resolve_template(
+            requested, self.has_cam, self.cam_kind, content=self.content, people=self.people
+        )
 
 
 def _peak(ctx: Ctx, i: int = 0, fallback: float = 1.5) -> float:
@@ -783,6 +859,8 @@ def default_scene(template: str, ctx: Ctx) -> Scene:
                 ),
             ],
         )
+    if template in PODCAST_TEMPLATES:
+        return _podcast_scene(template, ctx)
     # cinematic
     return Scene(
         template="cinematic",
@@ -852,6 +930,159 @@ def default_scene(template: str, ctx: Ctx) -> Scene:
     )
 
 
+def _pod_name(x: float, y: float, color: str, **kw: Any) -> Layer:
+    return _t(
+        "{channel}",
+        role="name",
+        name="Show name",
+        x=x,
+        y=y,
+        size=34,
+        font="segoe_black",
+        shape="pill",
+        shape_color=color,
+        stroke=0,
+        shadow=False,
+        anim_in="fade",
+        anim_out="none",
+        max_width=0.6,
+        **kw,
+    )
+
+
+def _podcast_scene(template: str, ctx: Ctx) -> Scene:
+    """Podcast looks: calm effects (a gentle push-in, no flashes or shakes), captions
+    where they do not cover faces, the hook as a card that fades after a few seconds."""
+    end = round(ctx.duration, 2)
+    hook = dict(start=0.0, end=min(end, 3.6), anim_in="pop", anim_out="fade")
+    fx = Effects(zoom_punch=True, zoom_amount=0.04, color="hdr", moments=[])
+    if template == "pod_single":
+        return Scene(
+            template="pod_single",
+            regions=Regions(cam_bg="original", frame=Frame(style="none", gap=0, radius=0)),
+            captions=caption_preset(
+                "punch",
+                y=0.72,
+                font="segoe_black",
+                size=80,
+                upper=False,
+                highlight="#FFB020",
+                outline=0,
+                shadow=6,
+                words=3,
+            ),
+            effects=fx,
+            layers=[
+                _t(
+                    "{hook}",
+                    role="hook",
+                    name="Hook",
+                    x=0.5,
+                    y=0.12,
+                    size=62,
+                    font="segoe_black",
+                    color="#111111",
+                    shape="box",
+                    shape_color="#FFFFFF",
+                    stroke=0,
+                    shadow=False,
+                    max_width=0.86,
+                    **hook,
+                ),
+                _pod_name(0.5, 0.93, "#00000099"),
+            ],
+        )
+    if template == "pod_double":
+        return Scene(
+            template="pod_double",
+            regions=Regions(
+                cam_bg="original",
+                split=0.5,
+                active_color="#2DE1C2",
+                frame=Frame(
+                    style="solid",
+                    color="#FFFFFF33",
+                    width=2,
+                    radius=28,
+                    glow=0,
+                    gap=16,
+                    background="#0B0A14",
+                ),
+            ),
+            captions=caption_preset(
+                "esports",
+                y=0.5,
+                animation="pop",
+                spacing=0,
+                font="arial_black",
+                size=74,
+                color="#FFFFFF",
+                highlight="#2DE1C2",
+                outline=7,
+                words=3,
+            ),
+            effects=fx,
+            layers=[
+                _t(
+                    "{hook}",
+                    role="hook",
+                    name="Hook",
+                    x=0.5,
+                    y=0.07,
+                    size=58,
+                    font="segoe_black",
+                    color="#111111",
+                    shape="box",
+                    shape_color="#FFFFFF",
+                    stroke=0,
+                    shadow=False,
+                    max_width=0.86,
+                    **hook,
+                ),
+                _pod_name(0.5, 0.955, "#111111CC"),
+            ],
+        )
+    return Scene(
+        template="pod_triple",
+        regions=Regions(
+            cam_bg="original",
+            active_color="#FFB020",
+            frame=Frame(
+                style="solid",
+                color="#FFFFFF26",
+                width=2,
+                radius=24,
+                glow=0,
+                gap=12,
+                background="#101014",
+            ),
+        ),
+        captions=caption_preset(
+            "bubble", y=0.667, size=58, color="#111111", highlight="#E08A00", words=4
+        ),
+        effects=fx,
+        layers=[
+            _t(
+                "{hook}",
+                role="hook",
+                name="Hook",
+                x=0.5,
+                y=0.055,
+                size=52,
+                font="segoe_black",
+                color="#111111",
+                shape="pill",
+                shape_color="#FFB020",
+                stroke=0,
+                shadow=False,
+                max_width=0.86,
+                **hook,
+            ),
+            _pod_name(0.5, 0.962, "#111111CC"),
+        ],
+    )
+
+
 USER_ROLES = (None, "logo", "user")  # layers that survive a template switch
 
 
@@ -880,12 +1111,20 @@ def switch_template(scene: Scene, template: str, ctx: Ctx) -> Scene:
 
 
 def resolve_template(
-    requested: str | None, has_cam: bool, kind: str = "overlay"
+    requested: str | None,
+    has_cam: bool,
+    kind: str = "overlay",
+    *,
+    content: str = "gaming",
+    people: int = 1,
 ) -> tuple[str, str | None]:
     """(template used, note). The chosen template is always used; ``auto`` picks one:
-    Streamer First for facecam overlays, Cinematic for people on camera or no people.
+    Streamer First for facecam overlays, Cinematic for people on camera or no people;
+    for podcasts Single Screen (it follows whoever talks).
     With no facecam or people, a facecam panel shows a close-up of the action."""
     t = LEGACY_LAYOUT.get(requested or "", requested or "auto")
+    if t not in TEMPLATES and content == "podcast":
+        t = "pod_single"
     if t not in TEMPLATES:
         t = "streamer_first" if has_cam and kind == "overlay" else "cinematic"
     if TEMPLATES[t].needs_cam and not has_cam:
@@ -914,16 +1153,59 @@ def even(v: float) -> int:
     return max(2, round(v) // 2 * 2)
 
 
-def panels(scene: Scene) -> dict[str, Rect]:
+def pod_rects(scene: Scene, n: int | None = None) -> list[Rect]:
+    """The frames of a podcast layout, one per person (``n`` = people found; fewer
+    than the layout has -> fewer frames): top to bottom, side by side on landscape
+    canvases, inset by the frame gap. Single Screen: the whole canvas."""
+    r, t = scene.regions, scene.template
+    W, H = design_size(scene)  # noqa: N806
+    k = POD_PANELS.get(t, 1) if n is None else max(1, min(n, POD_PANELS.get(t, 1)))
+    if t == "pod_single":
+        return [Rect(0, 0, W, H)]
+    g = r.frame.gap if r.frame.style != "none" else 0
+    shares = [r.split, 1 - r.split] if k == 2 else [1 / k] * k
+    land = W > H
+    long, short = (W, H) if land else (H, W)
+    out: list[Rect] = []
+    at = 0.0
+    for i, share in enumerate(shares):
+        a = round(at) // 2 * 2 + (g if i == 0 else g // 2)
+        at += long * share
+        b = long - g if i == len(shares) - 1 else round(at) // 2 * 2 - (g - g // 2)
+        span, size = even(b - a), even(short - 2 * g)
+        out.append(Rect(a, g, span, size) if land else Rect(g, a, size, span))
+    return out
+
+
+def tiles(scene: Scene, cam_panel: Rect, n: int) -> list[Rect]:
+    """Where each person of the facecam panel is drawn (``cam_tiles``)."""
+    return cam_tiles(cam_panel, n)
+
+
+def frame_rects(scene: Scene, n: int | None = None) -> list[Rect]:
+    """The pictures the frame graphics go around (holes in the background, borders)."""
+    t = scene.template
+    if t in PODCAST_TEMPLATES:
+        return pod_rects(scene, n)
+    p = panels(scene, n)
+    if t in ("streamer_first", "gameplay_first", "dual_vision"):
+        return [p["cam"], p["game"]]
+    return [p["game"]]
+
+
+def panels(scene: Scene, n: int | None = None) -> dict[str, Rect]:
     """Where the game and the facecam are drawn (output pixels).
 
     Stacked templates: two panels inset by the frame gap, top/bottom on portrait and
     square canvases, side by side (first one on the left) on landscape ones.
     Full-screen templates: the game fills the frame; the floating cam is a square.
+    Podcast layouts: the whole canvas (``pod_rects`` has each person's frame).
     """
     r, t = scene.regions, scene.template
     W, H = design_size(scene)  # noqa: N806
     g = r.frame.gap if r.frame.style != "none" else 0
+    if t in PODCAST_TEMPLATES:
+        return {"game": Rect(0, 0, W, H)}
     if t in ("streamer_first", "gameplay_first", "dual_vision"):
         if W > H:
             left_w = even(W * r.split)

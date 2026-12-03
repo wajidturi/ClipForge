@@ -82,7 +82,12 @@ describe('Sources page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(await screen.findByText(/download started/i)).toBeInTheDocument()
     const post = api.calls.find((c) => c.method === 'POST')
-    expect(post?.body).toEqual({ url: 'https://youtu.be/dQw4w9WgXcQ', start: '1:00', end: '2:00' })
+    expect(post?.body).toEqual({
+      url: 'https://youtu.be/dQw4w9WgXcQ',
+      start: '1:00',
+      end: '2:00',
+      content_type: 'gaming',
+    })
   })
 
   it('shows the server message for a rejected link', async () => {

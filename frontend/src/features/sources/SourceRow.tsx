@@ -1,11 +1,26 @@
-import { ChevronDown, ExternalLink, FileVideo, Loader2, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  ChevronDown,
+  ExternalLink,
+  FileVideo,
+  Gamepad2,
+  Loader2,
+  Mic,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { Badge, Button, Progress, type Tone } from '@/components/ui'
+import { Badge, Button, Progress, Skeleton, type Tone } from '@/components/ui'
 import { mediaUrl, type Source, type SourceStatus } from '@/lib/api/client'
 import { useJob } from '@/lib/jobs'
-import { IN_PROGRESS, useDeleteSource, useRetrySource, useSource } from '@/lib/sources'
+import {
+  IN_PROGRESS,
+  useDeleteSource,
+  useRetrySource,
+  useSetContentType,
+  useSource,
+} from '@/lib/sources'
 import { cn, formatBytes, formatClock } from '@/lib/utils'
 
 const TONE: Record<SourceStatus, Tone> = {
@@ -41,12 +56,12 @@ function Thumb({ src }: { src: Source }) {
 function Details({ id }: { id: string }) {
   const { t } = useTranslation()
   const { data } = useSource(id)
-  if (!data) return <div className="px-5 pb-4 text-xs text-muted">…</div>
+  if (!data) return <Skeleton className="mx-5 mb-4 h-24 rounded-lg" />
   const assets = data.assets ?? []
   const audio = assets.find((a) => a.kind === 'audio')
   const video = assets.find((a) => a.kind === 'video')
   return (
-    <div className="space-y-3 border-t border-border bg-surface-2/40 px-5 py-4 text-sm">
+    <div className="space-y-3 border-t border-border bg-surface-2/50 px-5 py-4 text-sm">
       {video ? (
         <video
           controls
@@ -102,6 +117,8 @@ export function SourceRow({ src, platformName }: { src: Source; platformName: st
   const job = useJob(busy ? src.latest_job_id : null)
   const retry = useRetrySource()
   const del = useDeleteSource()
+  const setType = useSetContentType()
+  const podcast = src.content_type === 'podcast'
 
   return (
     <li data-testid="source-row">
@@ -113,10 +130,11 @@ export function SourceRow({ src, platformName }: { src: Source; platformName: st
               className="min-w-0 flex-1 truncate text-sm font-medium"
               title={src.title ?? src.url}
             >
-              <Link to={`/sources/${src.id}`} className="hover:text-accent hover:underline">
+              <Link to={`/sources/${src.id}`} className="rounded hover:text-accent">
                 {src.title ?? src.url}
               </Link>
             </h3>
+            {podcast && <Badge>{t('content.badge')}</Badge>}
             <Badge tone={TONE[src.status]}>{t(`sources.status.${src.status}`)}</Badge>
           </div>
           <p className="mt-0.5 truncate text-xs text-muted">
@@ -137,7 +155,7 @@ export function SourceRow({ src, platformName }: { src: Source; platformName: st
             </div>
           )}
           {src.status === 'failed' && src.error && (
-            <div className="mt-2 rounded-md bg-danger/10 p-2 text-xs">
+            <div className="mt-2 rounded-md border border-danger/25 bg-danger/5 p-2.5 text-xs">
               <p className="text-danger">{src.error}</p>
               {src.error_hint && <p className="mt-0.5 text-muted">{src.error_hint}</p>}
             </div>
@@ -165,6 +183,18 @@ export function SourceRow({ src, platformName }: { src: Source; platformName: st
                 {t('sources.actions.details')}
               </Button>
             )}
+            <Button
+              size="sm"
+              variant="ghost"
+              title={t('content.switch')}
+              disabled={setType.isPending}
+              onClick={() =>
+                setType.mutate({ id: src.id, content_type: podcast ? 'gaming' : 'podcast' })
+              }
+            >
+              {podcast ? <Mic size={14} aria-hidden /> : <Gamepad2 size={14} aria-hidden />}
+              {t(podcast ? 'content.podcast' : 'content.gaming')}
+            </Button>
             {(src.status === 'failed' || src.status === 'archived') && (
               <Button
                 size="sm"
@@ -182,7 +212,7 @@ export function SourceRow({ src, platformName }: { src: Source; platformName: st
               <Button
                 size="sm"
                 variant="ghost"
-                className="text-danger hover:bg-danger/10"
+                className="hover:bg-danger/8 hover:text-danger"
                 onClick={() => setConfirming(true)}
                 disabled={busy}
                 title={busy ? t('sources.actions.busy') : undefined}

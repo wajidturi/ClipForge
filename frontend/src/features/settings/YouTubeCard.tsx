@@ -12,7 +12,7 @@ import {
 } from '@/lib/integrations'
 import { toast } from '@/lib/toast'
 
-const input = 'h-9 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm'
+const input = 'field h-9 w-full px-3 text-sm'
 const CONSOLE = 'https://console.cloud.google.com/'
 const STEPS = ['project', 'api', 'consent', 'publish', 'client', 'paste'] as const
 

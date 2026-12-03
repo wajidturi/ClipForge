@@ -46,7 +46,7 @@ export function TranscriptView({
             onChange={(e) => setQ(e.target.value)}
             placeholder={t('transcript.search')}
             aria-label={t('transcript.search')}
-            className="h-7 w-52 rounded-md border border-border bg-surface-2 pr-2 pl-7"
+            className="h-7 w-52 field pr-2 pl-7"
           />
         </label>
         <label className="flex items-center gap-1.5 text-muted">

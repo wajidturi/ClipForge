@@ -51,7 +51,7 @@ export function TranslateCaptions({
           value={chosen}
           onChange={(e) => setTarget(e.target.value)}
           disabled={running || !langs.length}
-          className="h-8 rounded-md border border-border bg-surface-2 px-2 text-xs"
+          className="h-8 field px-2 text-xs"
         >
           {langs.map((l) => (
             <option key={l.code} value={l.code}>
@@ -80,12 +80,12 @@ export function TranslateCaptions({
           </Button>
         )}
       </div>
-      <p className="text-[11px] text-muted">
+      <p className="text-2xs text-muted">
         {t('studio.translate.help')}
         {info.data && !info.data.model_ready && ` ${t('studio.translate.download')}`}
       </p>
       {(start.error || status === 'failed') && (
-        <p role="alert" className="text-[11px] text-danger">
+        <p role="alert" className="text-2xs text-danger">
           {status === 'failed' ? job.data?.error : String(start.error)}
         </p>
       )}

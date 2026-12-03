@@ -39,6 +39,21 @@ export function AudioPanel({ e, catalog }: { e: Edit; catalog: AudioCatalog }) {
     setAudio(e, (a) => ({ ...a, memes: [...a.memes, meme].sort((x, y) => x.t - y.t) }))
     void e.player?.load(sfxUrl(meme.sfx))
   }
+  // the user's own sound files (data/sounds): added as a plain sound, no visual hit
+  const mine = catalog.sfx.filter((x) => x.id.startsWith('mine_'))
+  const soundName = (id: string) => catalog.sfx.find((x) => x.id === id)?.name ?? id
+  const addSound = (sfx: string, at: number) => {
+    const meme: Meme = {
+      id: newId(),
+      t: Math.round(Math.max(0, Math.min(e.duration - 0.1, at)) * 100) / 100,
+      mood: 'funny',
+      sfx: sfx as Meme['sfx'],
+      visual: 'none',
+      volume: 0,
+    }
+    setAudio(e, (a) => ({ ...a, memes: [...a.memes, meme].sort((x, y) => x.t - y.t) }))
+    void e.player?.load(sfxUrl(sfx))
+  }
   const setMeme = (id: string, p: Partial<Meme>, transient = false) =>
     setAudio(
       e,
@@ -52,7 +67,7 @@ export function AudioPanel({ e, catalog }: { e: Edit; catalog: AudioCatalog }) {
   return (
     <>
       <Section title={t('audio.memes')}>
-        <p className="text-[11px] text-muted">{t('audio.memesHelp', { t: e.time.toFixed(1) })}</p>
+        <p className="text-2xs text-muted">{t('audio.memesHelp', { t: e.time.toFixed(1) })}</p>
         <div className="grid grid-cols-3 gap-1.5">
           {catalog.moods.map((m) => (
             <button
@@ -60,7 +75,7 @@ export function AudioPanel({ e, catalog }: { e: Edit; catalog: AudioCatalog }) {
               type="button"
               disabled={full}
               onClick={() => addMeme(m.id, e.time)}
-              className="flex items-center gap-1 rounded-md border border-border px-1.5 py-1 text-[11px] hover:border-accent hover:bg-accent/8 disabled:opacity-40"
+              className="flex items-center gap-1 rounded-md border border-border px-1.5 py-1 text-2xs hover:border-accent hover:bg-accent/8 disabled:opacity-40"
               title={t('audio.addAt', { t: e.time.toFixed(1) })}
             >
               <span aria-hidden>{m.emoji}</span>
@@ -82,15 +97,54 @@ export function AudioPanel({ e, catalog }: { e: Edit; catalog: AudioCatalog }) {
             })}
           </Button>
         )}
+        {mine.length > 0 && (
+          <div className="space-y-1.5 border-t border-border pt-3">
+            <p className="text-xs font-medium">{t('audio.mySounds')}</p>
+            <ul className="grid grid-cols-2 gap-1.5">
+              {mine.map((x) => (
+                <li
+                  key={x.id}
+                  className="flex min-w-0 items-center rounded-md border border-border transition-colors hover:border-accent/60"
+                >
+                  <button
+                    type="button"
+                    className="shrink-0 rounded-l-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg"
+                    aria-label={t('audio.listenTo', { name: x.name })}
+                    onClick={() => void e.player?.audition(sfxUrl(x.id), SFX_DB)}
+                  >
+                    <Play size={12} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={full}
+                    onClick={() => addSound(x.id, e.time)}
+                    title={t('audio.addSound', { name: x.name, t: e.time.toFixed(1) })}
+                    className="flex min-w-0 flex-1 items-center gap-1 rounded-r-md py-1 pr-1.5 text-left text-2xs hover:bg-accent/8 disabled:opacity-40"
+                  >
+                    <span className="truncate">{x.name}</span>
+                    <Plus size={11} className="ml-auto shrink-0 text-muted" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="text-2xs text-muted">{t('audio.mySoundsHelp')}</p>
+          </div>
+        )}
         {audio.memes.length > 0 && (
           <ul className="space-y-2">
             {audio.memes.map((m) => (
               <li key={m.id} className="space-y-1.5 rounded-lg border border-border p-2">
                 <div className="flex items-center gap-2 text-xs">
-                  <span aria-hidden>{moodOf(m.mood)?.emoji}</span>
-                  <span className="font-medium">
-                    {t(`audio.mood.${m.mood}`, { defaultValue: moodOf(m.mood)?.name })}
-                  </span>
+                  {m.sfx.startsWith('mine_') ? (
+                    <span className="truncate font-medium">{soundName(m.sfx)}</span>
+                  ) : (
+                    <>
+                      <span aria-hidden>{moodOf(m.mood)?.emoji}</span>
+                      <span className="font-medium">
+                        {t(`audio.mood.${m.mood}`, { defaultValue: moodOf(m.mood)?.name })}
+                      </span>
+                    </>
+                  )}
                   <button
                     type="button"
                     className="text-accent tabular-nums hover:underline"
@@ -110,7 +164,7 @@ export function AudioPanel({ e, catalog }: { e: Edit; catalog: AudioCatalog }) {
                     </button>
                     <button
                       type="button"
-                      className="rounded p-1 text-danger hover:bg-danger/10"
+                      className="rounded p-1 text-muted hover:bg-danger/8 hover:text-danger"
                       aria-label={t('cz.delete')}
                       onClick={() =>
                         setAudio(e, (a) => ({ ...a, memes: a.memes.filter((x) => x.id !== m.id) }))
@@ -189,7 +243,7 @@ export function AudioPanel({ e, catalog }: { e: Edit; catalog: AudioCatalog }) {
                 if (id !== 'none') void e.player?.load(bedUrl(id))
               }}
               className={cn(
-                'rounded-md border px-1 py-1.5 text-[11px] font-medium transition',
+                'rounded-md border px-1 py-1.5 text-2xs font-medium transition',
                 mu.bed === id
                   ? 'border-accent bg-accent/10 text-fg'
                   : 'border-border text-muted hover:text-fg',
@@ -229,12 +283,12 @@ export function AudioPanel({ e, catalog }: { e: Edit; catalog: AudioCatalog }) {
               >
                 <Play size={13} aria-hidden /> {t('audio.listen')}
               </Button>
-              <span className="text-[11px] text-muted">{t('audio.duckHelp')}</span>
+              <span className="text-2xs text-muted">{t('audio.duckHelp')}</span>
             </div>
           </>
         )}
         {audio.memes.length === 0 && mu.bed === 'none' && (
-          <p className="text-[11px] text-muted">
+          <p className="text-2xs text-muted">
             <Plus size={11} className="inline" aria-hidden /> {t('audio.empty')}
           </p>
         )}

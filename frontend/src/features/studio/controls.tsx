@@ -1,5 +1,7 @@
 /** Small, consistent form controls for the customisation studio panels. */
-import type { ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { useContext, useId, type ReactNode } from 'react'
+import { SectionFolding } from './folding'
 import { cn } from '@/lib/utils'
 
 export function Section({
@@ -11,13 +13,49 @@ export function Section({
   children: ReactNode
   action?: ReactNode
 }) {
+  const fold = useContext(SectionFolding)
+  const bodyId = useId()
+  if (!fold)
+    return (
+      <section className="space-y-3 border-b border-border px-4 py-4 last:border-b-0">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-2xs font-semibold tracking-wider text-muted uppercase">{title}</h3>
+          {action}
+        </div>
+        {children}
+      </section>
+    )
+  const open = fold.isOpen(title)
   return (
-    <section className="space-y-3 border-b border-border px-4 py-4 last:border-b-0">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[11px] font-semibold tracking-wider text-muted uppercase">{title}</h3>
+    <section
+      className="border-b border-border last:border-b-0"
+      data-section={title}
+      data-open={open}
+    >
+      <div className="flex items-center gap-2 pr-3">
+        <h3 className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => fold.toggle(title)}
+            aria-expanded={open}
+            aria-controls={bodyId}
+            className="flex w-full items-center gap-2 rounded-md px-4 py-3 text-left text-xs font-semibold transition-colors hover:text-accent"
+          >
+            <ChevronRight
+              size={14}
+              className={cn('shrink-0 text-muted transition-transform', open && 'rotate-90')}
+              aria-hidden
+            />
+            <span className="truncate">{title}</span>
+          </button>
+        </h3>
         {action}
       </div>
-      {children}
+      {open && (
+        <div id={bodyId} className="space-y-3 px-4 pb-4">
+          {children}
+        </div>
+      )}
     </section>
   )
 }
@@ -74,7 +112,7 @@ export function Slider({
         onKeyUp={onCommit}
         className="h-1.5 min-w-0 flex-1 cursor-pointer accent-accent"
       />
-      <span className="w-12 text-right text-[11px] text-muted tabular-nums">
+      <span className="w-12 text-right text-2xs text-muted tabular-nums">
         {format ? format(value) : value}
       </span>
     </>
@@ -105,7 +143,7 @@ export function ColorField({
           className="absolute inset-0 cursor-pointer opacity-0"
         />
       </span>
-      <span className="font-mono text-[11px] text-muted">{hex.toUpperCase()}</span>
+      <span className="font-mono text-2xs text-muted">{hex.toUpperCase()}</span>
     </label>
   )
 }
@@ -166,7 +204,7 @@ export function Segmented<T extends string>({
           aria-checked={value === o.id}
           onClick={() => onChange(o.id)}
           className={cn(
-            'rounded-md px-2 py-1 text-[11px] font-medium transition',
+            'rounded-md px-2 py-1 text-2xs font-medium transition',
             value === o.id ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg',
           )}
         >
@@ -193,7 +231,7 @@ export function Select<T extends string>({
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
-      className="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface-2 px-2 text-xs"
+      className="h-8 min-w-0 flex-1 field px-2 text-xs"
     >
       {options.map((o) => (
         <option key={o.id} value={o.id}>

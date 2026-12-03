@@ -33,7 +33,8 @@ from cutify.db.enums import AssetKind, AssetOwner
 from cutify.db.models import MediaAsset
 from cutify.db.session import get_sessionmaker
 from cutify.jobs.registry import JobContext
-from cutify.pipeline.render import camhd, compose, matte, reframe
+from cutify.pipeline.render import camhd, compose, matte, podtrack, reframe, speakers
+from cutify.pipeline.render import scene as sc
 from cutify.pipeline.render.edl import (
     CaptionWord,
     Edl,
@@ -94,6 +95,7 @@ class Cut:
             d.get("measured"),
             cams=cams,
             cam_kind=kind,
+            pod=d.get("pod"),
             matte=self.dir / "matte.mp4" if d.get("matte") else None,
             matte_size=tuple(d["matte"]["size"]) if d.get("matte") else (0, 0),
             camhd=[
@@ -123,6 +125,20 @@ def cam_boxes(d: dict[str, Any]) -> tuple[list[Box], int, str]:
 
 def has_people(d: dict[str, Any]) -> bool:
     return cam_boxes(d)[2] != "action"
+
+
+def scene_ctx(d: dict[str, Any], content: str = "gaming") -> sc.Ctx:
+    """Facts about this cut for picking and filling a template."""
+    cams, _, kind = cam_boxes(d)
+    pod = d.get("pod")
+    return sc.Ctx(
+        d["duration"],
+        d["zoom_peaks"],
+        has_cam=kind != "action",
+        cam_kind=kind,
+        people=len(pod["people"]) if pod else 0 if kind == "action" else len(cams),
+        content=content,
+    )
 
 
 def cut_key(source_id: uuid.UUID, start: float, end: float, edl_json: list[Any]) -> str:
@@ -185,7 +201,10 @@ def ensure_cut(
     )
     if (hit := load_cut(short_id, key)) is not None:
         job.progress(40, "reusing the prepared cut")
-        ensure_camhd(job, hit)  # cuts made before the HD facecam get it now
+        if info.get("content") == "podcast":
+            ensure_pod(job, hit, info)
+        else:
+            ensure_camhd(job, hit)  # cuts made before the HD facecam get it now
         return hit
     settings = get_settings()
     d = cuts_root(short_id) / key
@@ -301,8 +320,115 @@ def ensure_cut(
     (d / "cut.json").write_text(json.dumps(data), encoding="utf-8")
     _prune(short_id, keep=key)
     cut = Cut(key, d, edited, preview, data)
-    ensure_camhd(job, cut)
+    if info.get("content") == "podcast":  # podcast layouts frame faces, no facecam
+        ensure_pod(job, cut, info)
+    else:
+        ensure_camhd(job, cut)
     return cut
+
+
+CONTEXT_PART_MIN = 5.0  # seconds: shorter stretches before / after the clip are skipped
+
+
+def _context_video(job: JobContext, info: dict[str, Any], cut: Cut) -> speakers.ContextVideo | None:
+    """The footage around the clip (up to speakers.CONTEXT_S each side, the clip left
+    out), the size of the edited clip: where podcast layouts find people listening
+    when the clip itself never shows them listening."""
+    d = cut.data
+    s0, s1 = (float(x) for x in d["range"])
+    words = info.get("words") or []
+    last = max((w.end for w in words), default=s1)
+    parts = [
+        (a, b)
+        for a, b in (
+            (max(0.0, s0 - speakers.CONTEXT_S), s0),
+            (s1, min(last + 2.0, s1 + speakers.CONTEXT_S)),
+        )
+        if b - a >= CONTEXT_PART_MIN
+    ]
+    if not parts:
+        return None
+    job.progress(41, "finding people listening around the clip")
+    lo, hi = parts[0][0], parts[-1][1]
+    seg = segments.ensure_segment(
+        info["short"]["source_id"], lo, hi, is_cancelled=lambda: job.cancelled
+    )
+    out = cut.dir / podtrack.CONTEXT_NAME
+    g = [
+        f"[0:v]trim=start={a - lo:.3f}:end={b - lo:.3f},setpts=PTS-STARTPTS[c{i}]"
+        for i, (a, b) in enumerate(parts)
+    ]
+    g.append(
+        "".join(f"[c{i}]" for i in range(len(parts)))
+        + f"concat=n={len(parts)}:v=1:a=0,scale={d['src_w']}:{d['src_h']}:flags=lanczos,"
+        "fps=30,format=yuv420p[v]"
+    )
+    gfile = cut.dir / "context.graph.txt"
+    gfile.write_text(";".join(g), encoding="utf-8")
+    tmp = out.with_suffix(".tmp.mp4")
+    ffmpeg.run_ffmpeg(
+        ["-i", str(get_settings().resolved_data_dir / seg.path), "-/filter_complex", str(gfile),
+         "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+         "-g", "15", "-movflags", "+faststart", str(tmp)],
+        duration_s=sum(b - a for a, b in parts),
+        is_cancelled=lambda: job.cancelled,
+    )  # fmt: skip
+    tmp.replace(out)
+    gfile.unlink(missing_ok=True)
+    ctx_words: list[list[Any]] = []
+    joins: list[float] = []
+    at = 0.0
+    for a, b in parts:
+        ctx_words += [[w.start - a + at, w.end - a + at, w.text] for w in words if a <= w.start < b]
+        at += b - a
+        joins.append(at)
+    return speakers.ContextVideo(out, ctx_words, joins[:-1])
+
+
+def ensure_pod(job: JobContext, cut: Cut, info: dict[str, Any] | None = None) -> None:
+    """Podcasts: who is who across the camera angles and who talks when
+    (speakers.py), once per cut. Without it the podcast layouts fall back to the
+    people found on the main camera. ``info`` (render info): lets it look at the
+    footage around the clip for people listening."""
+    d = cut.data
+    if (d.get("pod") or {}).get("v") == speakers.POD_VERSION:
+        return
+    job.progress(41, "finding who talks when")
+    models = get_settings().resolved_data_dir / "models"
+    try:
+        face_model: Path | None = vision_sig.ensure_face_model(models)
+    except Exception:  # like ensure_cut: the simpler face finder
+        face_model = None
+    try:
+        face_id: Path | None = vision_sig.ensure_face_id_model(models)
+    except Exception as e:  # offline: colours alone tell people apart
+        log.warning("cut.face_id_unavailable", error=str(e)[:200])
+        face_id = None
+    try:
+        pod = speakers.run(
+            cut.edited,
+            face_model=face_model,
+            face_id_model=face_id,
+            cuts=d["cuts"],
+            duration=d["duration"],
+            words=d["words"],
+            context=(lambda: _context_video(job, info, cut)) if info else None,
+        )
+    except Exception as e:  # a smarter layout is a nice-to-have, never a failed render
+        if isinstance(e, ffmpeg.FFmpegCancelledError):
+            raise
+        log.warning("cut.pod_failed", error=str(e)[:300])
+        return
+    job.check_cancelled()
+    ctx_file = cut.dir / podtrack.CONTEXT_NAME
+    if info and pod.get("ctx") and ctx_file.exists():
+        pod["ctx"]["asset"] = str(_register_preview(info["short"]["id"], ctx_file, 0.0))
+    else:
+        ctx_file.unlink(missing_ok=True)
+        pod["ctx"] = None
+    d["pod"] = pod
+    log.info("cut.pod", people=len(pod["people"]), turns=len(pod["turns"]))
+    (cut.dir / "cut.json").write_text(json.dumps(d), encoding="utf-8")
 
 
 def _hd_progress(job: JobContext, label: str, pct: float) -> None:

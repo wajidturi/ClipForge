@@ -162,6 +162,12 @@ class Source(IdMixin, TimestampMixin, Base):
     latest_job_id: Mapped[uuid.UUID | None]
     meta: Mapped[dict[str, Any]] = mapped_column(default=dict)
 
+    @property
+    def content_type(self) -> str:
+        """gaming (default) or podcast, kept in ``meta`` (services.sources)."""
+        v = (self.meta or {}).get("content_type")
+        return v if v in ("gaming", "podcast") else "gaming"
+
 
 class MediaAsset(IdMixin, TimestampMixin, Base):
     __tablename__ = "media_assets"

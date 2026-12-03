@@ -12,6 +12,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Badge, Button, Card, Progress, type Tone } from '@/components/ui'
+import { buttonClass } from '@/components/styles'
 import { mediaUrl, type RenderRequest, type ShortPick } from '@/lib/api/client'
 import { useJob } from '@/lib/jobs'
 import { previewUrl, useDropShort, useEditShort, useRenderShort } from '@/lib/runs'
@@ -137,7 +138,7 @@ export function PickCard({
               value={hook}
               onChange={(e) => setHook(e.target.value)}
               aria-label={t('runs.hook')}
-              className="h-8 flex-1 rounded-md border border-border bg-surface-2 px-2 text-sm font-semibold"
+              className="h-8 flex-1 field px-2 text-sm font-semibold"
             />
           ) : (
             <h3 className="flex-1 text-sm font-semibold tracking-wide">{pick.hook}</h3>
@@ -149,7 +150,7 @@ export function PickCard({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             aria-label={t('runs.titleLabel')}
-            className="h-8 w-full rounded-md border border-border bg-surface-2 px-2 text-sm"
+            className="h-8 w-full field px-2 text-sm"
           />
         ) : (
           <p className="text-sm">{pick.title}</p>
@@ -161,14 +162,14 @@ export function PickCard({
                 value={start}
                 onChange={(e) => setStart(e.target.value)}
                 aria-label={t('runs.start')}
-                className="h-7 w-20 rounded-md border border-border bg-surface-2 px-2"
+                className="h-7 w-20 field px-2"
               />
               –
               <input
                 value={end}
                 onChange={(e) => setEnd(e.target.value)}
                 aria-label={t('runs.end')}
-                className="h-7 w-20 rounded-md border border-border bg-surface-2 px-2"
+                className="h-7 w-20 field px-2"
               />
             </>
           ) : (
@@ -219,14 +220,11 @@ export function PickCard({
             <>
               <Link
                 to={`/sources/${pick.source_id}?t=${part.start_s.toFixed(1)}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs text-muted hover:bg-surface-2 hover:text-fg"
+                className={buttonClass('ghost', 'sm')}
               >
                 <ExternalLink size={14} aria-hidden /> {t('runs.watch')}
               </Link>
-              <Link
-                to={`/shorts/${pick.id}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs text-muted hover:bg-surface-2 hover:text-fg"
-              >
+              <Link to={`/shorts/${pick.id}`} className={buttonClass('ghost', 'sm')}>
                 <SlidersHorizontal size={14} aria-hidden /> {t('runs.studio')}
               </Link>
               {editable && (

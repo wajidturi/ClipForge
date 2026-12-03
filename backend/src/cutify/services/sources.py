@@ -7,7 +7,7 @@ import shutil
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO
+from typing import BinaryIO, Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -19,6 +19,21 @@ from cutify.db.models import Job, MediaAsset, Short, ShortVersion, Source
 from cutify.jobs import queue
 from cutify.pipeline.ingest.resolver import InvalidSourceError, resolve_url
 from cutify.pipeline.ingest.timewin import Window
+
+ContentType = Literal["gaming", "podcast"]
+CONTENT_TYPES: tuple[str, ...] = ("gaming", "podcast")
+
+
+def content_type(src: Source | None) -> str:
+    """What the source is (Create / Add source): ``gaming`` (default) or ``podcast``.
+    Podcasts pick moments by what is said and use the podcast templates."""
+    return src.content_type if src is not None else "gaming"
+
+
+def set_content_type(src: Source, value: str | None) -> None:
+    if value in CONTENT_TYPES and value != src.content_type:
+        src.meta = {**(src.meta or {}), "content_type": value}
+
 
 VIDEO_EXT = {".mp4", ".mkv", ".mov", ".webm", ".avi", ".m4v", ".flv", ".ts", ".wmv"}
 AUDIO_EXT = {".mp3", ".m4a", ".wav", ".aac", ".ogg", ".opus", ".flac"}
@@ -95,10 +110,14 @@ def _find(db: Session, platform: Platform, external_id: str) -> Source | None:
     )
 
 
-def create_from_url(db: Session, url: str, window: Window | None) -> CreateResult:
+def create_from_url(
+    db: Session, url: str, window: Window | None, content: str | None = None
+) -> CreateResult:
     r = resolve_url(url)
     existing = _find(db, r.platform, r.external_id)
     if existing is not None:
+        set_content_type(existing, content)
+        db.commit()
         if existing.status == SourceStatus.failed:
             if window:
                 existing.window_start_s, existing.window_end_s = window.start_s, window.end_s
@@ -113,7 +132,9 @@ def create_from_url(db: Session, url: str, window: Window | None) -> CreateResul
         url=r.url,
         window_start_s=window.start_s if window else None,
         window_end_s=window.end_s if window else None,
+        meta={},
     )
+    set_content_type(src, content)
     db.add(src)
     db.flush()
     job = _enqueue_ingest(db, src)
@@ -127,6 +148,7 @@ def create_from_upload(
     filename: str,
     stream: BinaryIO,
     window: Window | None,
+    content: str | None = None,
 ) -> CreateResult:
     ext = Path(filename or "").suffix.lower()
     if ext not in VIDEO_EXT | AUDIO_EXT:
@@ -154,6 +176,8 @@ def create_from_upload(
         existing = _find(db, Platform.file, digest[:32])
         if existing is not None:
             tmp.unlink()
+            set_content_type(existing, content)
+            db.commit()
             return CreateResult(existing, False, None)
         src = Source(
             id=uuid7(),
@@ -165,6 +189,7 @@ def create_from_upload(
             window_end_s=window.end_s if window else None,
             meta={"original_name": Path(filename).name, "sha256": digest, "bytes": size},
         )
+        set_content_type(src, content)
         dest = source_dir(settings, src.id) / f"original{ext}"
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(tmp, dest)

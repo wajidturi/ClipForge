@@ -1,7 +1,8 @@
 import { AlertTriangle, ArrowLeft, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
-import { Badge, Card, CardHeader, Progress } from '@/components/ui'
+import { Badge, Card, CardHeader, PageSkeleton, Progress } from '@/components/ui'
+import { buttonClass } from '@/components/styles'
 import { useState } from 'react'
 import { PickCard } from '@/features/runs/PickCard'
 import { RenderToolbar } from '@/features/runs/RenderToolbar'
@@ -31,7 +32,7 @@ export function RunDetail() {
   const renderBody = renderBodyOf(choice)
 
   if (run.isError) return <p className="px-8 py-8 text-sm text-danger">{t('runs.notFound')}</p>
-  if (!r) return <p className="px-8 py-8 text-sm text-muted">…</p>
+  if (!r) return <PageSkeleton />
 
   const result = r.result as {
     warnings?: string[]
@@ -47,7 +48,7 @@ export function RunDetail() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-8 py-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 pb-16">
       <Link
         to="/create"
         className="mb-4 inline-flex items-center gap-1 text-xs text-muted hover:text-fg"
@@ -74,18 +75,12 @@ export function RunDetail() {
           </p>
         </div>
         {r.shorts.some((s) => s.status === 'approved') && (
-          <a
-            href={runExportUrl(r.id, 'approved')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-3 text-xs font-medium hover:bg-border/60"
-          >
+          <a href={runExportUrl(r.id, 'approved')} className={buttonClass('secondary', 'sm')}>
             <Download size={14} aria-hidden /> {t('runs.exportApproved')}
           </a>
         )}
         {r.shorts.some((s) => s.status === 'review' || s.status === 'approved') && (
-          <a
-            href={runExportUrl(r.id, 'rendered')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs text-muted hover:bg-surface-2 hover:text-fg"
-          >
+          <a href={runExportUrl(r.id, 'rendered')} className={buttonClass('ghost', 'sm')}>
             <Download size={14} aria-hidden /> {t('runs.exportAll')}
           </a>
         )}

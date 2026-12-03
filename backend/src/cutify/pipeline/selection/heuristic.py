@@ -20,6 +20,7 @@ must one all any some more most then than now out up down over about into um uh 
 let's lets im i'm you're it's that's don't doesn't didn't can't won't isn't aren't
 """
 STOP = frozenset(_STOP_WORDS.split())
+PODCAST_TAGS = {"HOOK", "CLAIM", "EMOTION", "FACT", "QUOTE"}  # selection/podcast.py
 WORD = re.compile(r"[A-Za-z][A-Za-z'\-]{2,}")
 
 
@@ -51,10 +52,14 @@ def heuristic_picks(
             continue  # same point twice
         kw = keywords(c.text)
         credit = credit_for.get(c.source_id)
-        hook_core = " ".join(kw[:2]) if kw else "WAIT FOR IT"
-        hook = f"{credit.split()[0]} {hook_core}" if credit else hook_core
         first_sentence = re.split(r"(?<=[.!?])\s", c.text.strip(), maxsplit=1)[0]
-        title = f"{credit}: {first_sentence}" if credit else first_sentence
+        if PODCAST_TAGS & set(c.tags):  # a podcast: its opening line is the hook
+            hook = " ".join(first_sentence.rstrip(".!?").split()[:6])
+            title = first_sentence
+        else:
+            hook_core = " ".join(kw[:2]) if kw else "WAIT FOR IT"
+            hook = f"{credit.split()[0]} {hook_core}" if credit else hook_core
+            title = f"{credit}: {first_sentence}" if credit else first_sentence
         picks.append(
             Pick(
                 source_id=c.source_id,

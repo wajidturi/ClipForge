@@ -103,8 +103,11 @@ class Settings(BaseSettings):
     # Rendering defaults (Phase 6; editable in Settings)
     render_style: str = "template"  # caption preset, or "template" = the template's own
     render_template: Literal[
-        "auto", "streamer_first", "gameplay_first", "dual_vision", "floating_facecam", "cinematic"
-    ] = "auto"
+        "auto", "streamer_first", "gameplay_first", "dual_vision", "floating_facecam", "cinematic",
+        "pod_single", "pod_double", "pod_triple",
+        # the first podcast templates, still accepted (-> the three layouts above)
+        "pod_split", "pod_solo", "pod_trio", "pod_boxed", "pod_guest", "pod_multicam",
+    ] = "auto"  # fmt: skip
     render_aspects: list[Literal["4:5", "1:1"]] = Field(default_factory=list)
     auto_render: bool = False  # render picks as soon as a run finishes
 

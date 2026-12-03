@@ -1,5 +1,8 @@
 """Meme sounds and music beds, synthesised by our own code (no shipped recordings).
 
+"My sounds": audio files the user drops into <data dir>/sounds also become meme
+sounds (ids "mine_<name>"). They stay on this PC, outside the repository.
+
 Every sound is a few lines of numpy: oscillators, filtered noise and envelopes,
 48 kHz mono float in [-1, 1]. Randomness uses fixed seeds, so the same id always
 gives the same audio (tests compare a small fingerprint per sound).
@@ -16,7 +19,7 @@ import io
 import wave
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 import numpy as np
@@ -246,9 +249,80 @@ REACTION_MOODS = {
 }
 
 
+# ------------------------------------------------------------------ my sounds
+MINE_PREFIX = "mine_"
+MINE_EXTS = (".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus")
+MINE_MAX_S = 12.0  # longer files are cut, with a short fade-out
+
+
+def sounds_dir() -> Path:
+    from cutify.core.config import get_settings
+
+    return get_settings().resolved_data_dir / "sounds"
+
+
+def _slug(stem: str) -> str:
+    out = "".join(c if c.isalnum() else "_" for c in stem.lower())
+    return "_".join(p for p in out.split("_") if p)[:48] or "sound"
+
+
+def _decode(path: Path) -> np.ndarray:
+    """Any audio file -> 48 kHz mono float, leading silence cut, peak at -3 dB."""
+    import tempfile
+
+    from cutify.core import ffmpeg
+
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "s.wav"
+        args = [
+            "-i", str(path), "-vn",
+            "-af", "silenceremove=start_periods=1:start_threshold=-45dB",
+            "-t", str(MINE_MAX_S), "-ac", "1", "-ar", str(SR), "-c:a", "pcm_s16le", str(out),
+        ]  # fmt: skip
+        ffmpeg.run_ffmpeg(args)
+        with wave.open(str(out)) as w:
+            raw = w.readframes(w.getnframes())
+    x = np.frombuffer(raw, dtype="<i2").astype(F) / 32768.0
+    if not len(x):
+        raise ValueError(f"no audio in {path.name}")
+    fade = min(len(x), int(SR * 0.08))
+    x[len(x) - fade :] *= np.linspace(1, 0, fade)
+    return _norm(x)
+
+
+def my_sounds() -> dict[str, Sfx]:
+    """The user's own sound files, by id; the name is the file name."""
+    folder = sounds_dir()
+    if not folder.is_dir():
+        return {}
+    out: dict[str, Sfx] = {}
+    for f in sorted(folder.iterdir()):
+        if f.is_file() and f.suffix.lower() in MINE_EXTS:
+            sid = MINE_PREFIX + _slug(f.stem)
+            name = " ".join(f.stem.replace("_", " ").replace("-", " ").split()).capitalize()
+            out.setdefault(sid, Sfx(sid, name, partial(_decode, f), 0.0))
+    return out
+
+
+def all_sfx() -> dict[str, Sfx]:
+    """Built-in sounds first, then the user's own."""
+    return {**SFX, **my_sounds()}
+
+
+def has_sfx(id: str) -> bool:
+    return id in SFX or id in my_sounds()
+
+
+def sfx_hit(id: str) -> float:
+    s = SFX.get(id) or my_sounds().get(id)
+    return s.hit if s else 0.0
+
+
 @lru_cache(maxsize=32)
 def sfx(id: str) -> np.ndarray:
-    return SFX[id].make()
+    if id in SFX:
+        return SFX[id].make()
+    return my_sounds()[id].make()
 
 
 # ------------------------------------------------------------------ music beds

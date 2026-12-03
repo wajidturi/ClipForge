@@ -631,6 +631,56 @@
           }
         }
       },
+      "patch": {
+        "tags": ["sources"],
+        "summary": "Update Source",
+        "description": "Change what the source is (gaming or podcast); used by the next pick.",
+        "operationId": "update_source_api_v1_sources__source_id__patch",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourcePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": ["sources"],
         "summary": "Delete Source",
@@ -5139,6 +5189,18 @@
               }
             ],
             "title": "End"
+          },
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["gaming", "podcast"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Type"
           }
         },
         "type": "object",
@@ -6273,7 +6335,16 @@
                   "gameplay_first",
                   "dual_vision",
                   "floating_facecam",
-                  "cinematic"
+                  "cinematic",
+                  "pod_single",
+                  "pod_double",
+                  "pod_triple",
+                  "pod_split",
+                  "pod_solo",
+                  "pod_trio",
+                  "pod_boxed",
+                  "pod_guest",
+                  "pod_multicam"
                 ]
               },
               {
@@ -6442,6 +6513,10 @@
               }
             ],
             "title": "Reaction"
+          },
+          "pod": {
+            "$ref": "#/components/schemas/PodData",
+            "description": "podcast layouts: people, who talks when, what frames show"
           }
         },
         "type": "object",
@@ -6456,7 +6531,8 @@
           "cuts",
           "zoom_peaks",
           "words",
-          "reaction"
+          "reaction",
+          "pod"
         ],
         "title": "CutOut",
         "description": "What the studio's live preview needs about the prepared cut."
@@ -8154,7 +8230,16 @@
                   "gameplay_first",
                   "dual_vision",
                   "floating_facecam",
-                  "cinematic"
+                  "cinematic",
+                  "pod_single",
+                  "pod_double",
+                  "pod_triple",
+                  "pod_split",
+                  "pod_solo",
+                  "pod_trio",
+                  "pod_boxed",
+                  "pod_guest",
+                  "pod_multicam"
                 ]
               },
               {
@@ -8321,7 +8406,16 @@
               "gameplay_first",
               "dual_vision",
               "floating_facecam",
-              "cinematic"
+              "cinematic",
+              "pod_single",
+              "pod_double",
+              "pod_triple",
+              "pod_split",
+              "pod_solo",
+              "pod_trio",
+              "pod_boxed",
+              "pod_guest",
+              "pod_multicam"
             ],
             "title": "Template",
             "default": "auto"
@@ -8415,7 +8509,16 @@
               "gameplay_first",
               "dual_vision",
               "floating_facecam",
-              "cinematic"
+              "cinematic",
+              "pod_single",
+              "pod_double",
+              "pod_triple",
+              "pod_split",
+              "pod_solo",
+              "pod_trio",
+              "pod_boxed",
+              "pod_guest",
+              "pod_multicam"
             ],
             "title": "Template",
             "default": "auto"
@@ -8491,18 +8594,26 @@
             "default": "shock"
           },
           "sfx": {
-            "type": "string",
-            "enum": [
-              "boom",
-              "airhorn",
-              "sad_trombone",
-              "record_scratch",
-              "whoosh",
-              "ding",
-              "crickets",
-              "drumroll",
-              "fanfare",
-              "boing"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boom",
+                  "airhorn",
+                  "sad_trombone",
+                  "record_scratch",
+                  "whoosh",
+                  "ding",
+                  "crickets",
+                  "drumroll",
+                  "fanfare",
+                  "boing"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^mine_[a-z0-9_]{1,48}$"
+              }
             ],
             "title": "Sfx",
             "default": "boom"
@@ -8792,6 +8903,247 @@
         "type": "object",
         "required": ["id", "name", "example"],
         "title": "PlatformOut"
+      },
+      "PodContext": {
+        "properties": {
+          "asset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset",
+            "description": "its preview video"
+          },
+          "shots": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Shots"
+          },
+          "faces": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 6,
+              "minItems": 6
+            },
+            "type": "array",
+            "title": "Faces"
+          }
+        },
+        "type": "object",
+        "required": ["shots", "faces"],
+        "title": "PodContext",
+        "description": "Footage around the clip, where people are seen listening."
+      },
+      "PodData": {
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "title": "Ready",
+            "description": "false: not analysed yet, a simple stand-in",
+            "default": false
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PodPerson"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "shots": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Shots"
+          },
+          "faces": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 6,
+              "minItems": 6
+            },
+            "type": "array",
+            "title": "Faces",
+            "description": "shot, person, face box x, y, w, h (fractions)"
+          },
+          "turns": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "type": "array",
+            "title": "Turns",
+            "description": "t0, t1, who talks (-1 nobody)"
+          },
+          "single": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4
+            },
+            "type": "array",
+            "title": "Single",
+            "description": "Single Screen: t0, t1, person shown (-1: whole picture), shot"
+          },
+          "tracks": {
+            "items": {
+              "items": {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 6,
+                "minItems": 6
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Tracks",
+            "description": "per person: t0, t1, source time at t0, shot, file (0: the clip, 1: the footage around it), backwards (1: plays from source time + length back)"
+          },
+          "ctx": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PodContext"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the footage around the clip"
+          }
+        },
+        "type": "object",
+        "required": ["people", "shots", "faces", "turns", "single", "tracks"],
+        "title": "PodData",
+        "description": "Podcast analysis of a clip (pipeline/render/speakers.py); person 0 talks most."
+      },
+      "PodPerson": {
+        "properties": {
+          "talk": {
+            "type": "number",
+            "title": "Talk",
+            "description": "seconds this person talks in the clip"
+          },
+          "seen": {
+            "type": "number",
+            "title": "Seen",
+            "description": "seconds this person is on screen"
+          }
+        },
+        "type": "object",
+        "required": ["talk", "seen"],
+        "title": "PodPerson"
       },
       "PostOut": {
         "properties": {
@@ -9114,6 +9466,27 @@
             "type": "boolean",
             "title": "Cam Enhance",
             "default": true
+          },
+          "people": {
+            "items": {
+              "type": "integer",
+              "maximum": 2.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "People"
+          },
+          "active_ring": {
+            "type": "boolean",
+            "title": "Active Ring",
+            "default": true
+          },
+          "active_color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$",
+            "title": "Active Color",
+            "default": "#2DE1C2"
           }
         },
         "type": "object",
@@ -9216,7 +9589,16 @@
                   "gameplay_first",
                   "dual_vision",
                   "floating_facecam",
-                  "cinematic"
+                  "cinematic",
+                  "pod_single",
+                  "pod_double",
+                  "pod_triple",
+                  "pod_split",
+                  "pod_solo",
+                  "pod_trio",
+                  "pod_boxed",
+                  "pod_guest",
+                  "pod_multicam"
                 ]
               },
               {
@@ -9471,6 +9853,19 @@
               }
             ],
             "title": "Ai Model"
+          },
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["gaming", "podcast"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Type",
+            "description": "set the sources' content type (podcast: picks by what is said)"
           },
           "length": {
             "type": "string",
@@ -9771,7 +10166,16 @@
               "gameplay_first",
               "dual_vision",
               "floating_facecam",
-              "cinematic"
+              "cinematic",
+              "pod_single",
+              "pod_double",
+              "pod_triple",
+              "pod_split",
+              "pod_solo",
+              "pod_trio",
+              "pod_boxed",
+              "pod_guest",
+              "pod_multicam"
             ],
             "title": "Template",
             "default": "auto"
@@ -9811,7 +10215,16 @@
                   "gameplay_first",
                   "dual_vision",
                   "floating_facecam",
-                  "cinematic"
+                  "cinematic",
+                  "pod_single",
+                  "pod_double",
+                  "pod_triple",
+                  "pod_split",
+                  "pod_solo",
+                  "pod_trio",
+                  "pod_boxed",
+                  "pod_guest",
+                  "pod_multicam"
                 ]
               },
               {
@@ -9949,7 +10362,10 @@
               "gameplay_first",
               "dual_vision",
               "floating_facecam",
-              "cinematic"
+              "cinematic",
+              "pod_single",
+              "pod_double",
+              "pod_triple"
             ],
             "title": "Template",
             "default": "streamer_first"
@@ -10935,6 +11351,19 @@
             "title": "End",
             "description": "window end",
             "examples": ["1:30:00"]
+          },
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["gaming", "podcast"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Type",
+            "description": "gaming (default) or podcast: how moments are picked"
           }
         },
         "type": "object",
@@ -11065,6 +11494,12 @@
           },
           "status": {
             "$ref": "#/components/schemas/SourceStatus"
+          },
+          "content_type": {
+            "type": "string",
+            "enum": ["gaming", "podcast"],
+            "title": "Content Type",
+            "default": "gaming"
           },
           "skip_reason": {
             "anyOf": [
@@ -11298,6 +11733,12 @@
           "status": {
             "$ref": "#/components/schemas/SourceStatus"
           },
+          "content_type": {
+            "type": "string",
+            "enum": ["gaming", "podcast"],
+            "title": "Content Type",
+            "default": "gaming"
+          },
           "skip_reason": {
             "anyOf": [
               {
@@ -11435,6 +11876,18 @@
         "type": "object",
         "required": ["items", "next_cursor"],
         "title": "SourcePage"
+      },
+      "SourcePatch": {
+        "properties": {
+          "content_type": {
+            "type": "string",
+            "enum": ["gaming", "podcast"],
+            "title": "Content Type"
+          }
+        },
+        "type": "object",
+        "required": ["content_type"],
+        "title": "SourcePatch"
       },
       "SourceStatus": {
         "type": "string",
@@ -11688,6 +12141,12 @@
             },
             "type": "array",
             "title": "Controls"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["gaming", "podcast"],
+            "title": "Kind",
+            "default": "gaming"
           }
         },
         "type": "object",
@@ -11704,7 +12163,16 @@
               "gameplay_first",
               "dual_vision",
               "floating_facecam",
-              "cinematic"
+              "cinematic",
+              "pod_single",
+              "pod_double",
+              "pod_triple",
+              "pod_split",
+              "pod_solo",
+              "pod_trio",
+              "pod_boxed",
+              "pod_guest",
+              "pod_multicam"
             ],
             "title": "Template"
           },

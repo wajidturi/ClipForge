@@ -27,7 +27,7 @@ export function JobRow({ job }: { job: Job }) {
     })
 
   return (
-    <li className="flex flex-col gap-2 px-5 py-3.5" data-testid="job-row">
+    <li className="flex flex-col gap-2.5 px-5 py-3.5" data-testid="job-row">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -75,7 +75,7 @@ export function JobRow({ job }: { job: Job }) {
         <Progress value={job.progress} tone={job.status === 'running' ? 'accent' : 'neutral'} />
       )}
       {job.status === 'failed' && job.error && (
-        <pre className="max-h-24 overflow-auto rounded-md bg-surface-2 p-2 text-xs break-all whitespace-pre-wrap text-danger">
+        <pre className="max-h-24 overflow-auto rounded-md border border-danger/25 bg-danger/5 p-2.5 font-mono text-xs break-all whitespace-pre-wrap text-danger">
           {job.error.split('\n')[0]}
         </pre>
       )}

@@ -28,6 +28,7 @@ export type ShortPick = components['schemas']['ShortOut']
 export type ShortPatch = components['schemas']['ShortPatch']
 export type AIStatus = components['schemas']['AIStatusOut']
 export type PickMode = RunCreate['pick_mode']
+export type ContentType = NonNullable<RunCreate['content_type']>
 export type ActiveVersion = components['schemas']['ActiveVersion']
 export type RenderOptions = components['schemas']['RenderOptions']
 export type RenderRequest = components['schemas']['RenderRequest']

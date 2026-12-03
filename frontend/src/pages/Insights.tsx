@@ -12,7 +12,7 @@ import {
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { Badge, Button, Card, CardHeader } from '@/components/ui'
+import { Badge, Button, Card, CardHeader, PageHeader } from '@/components/ui'
 import {
   useDiagnose,
   useInsights,
@@ -29,9 +29,8 @@ import { POST_PLATFORMS, userTimezone, type PostPlatform } from '@/lib/schedule'
 import { useShorts } from '@/lib/shorts'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import { PageHeader } from './Dashboard'
 
-const input = 'h-9 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm'
+const input = 'field h-9 w-full px-3 text-sm'
 const fmt = (n: number | null | undefined, lang: string) =>
   n == null ? '–' : n.toLocaleString(lang, { maximumFractionDigits: 1 })
 
@@ -42,7 +41,7 @@ export function Insights() {
   const d = q.data
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-8 py-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-8 sm:px-8 lg:px-10 space-y-6 pb-16">
       <PageHeader title={t('insights.title')} subtitle={t('insights.subtitle')} />
       {q.error ? (
         <p className="flex items-start gap-1.5 rounded-lg bg-danger/10 p-3 text-sm text-danger">
@@ -524,7 +523,7 @@ function LinkForm({ onDone }: { onDone: () => void }) {
           <select
             value={shortId}
             onChange={(e) => setShortId(e.target.value)}
-            className="w-full rounded-lg border border-border bg-surface-2 p-1 text-sm"
+            className="w-full field p-1 text-sm"
             required
             size={Math.min(6, Math.max(2, items.length + 1))}
           >

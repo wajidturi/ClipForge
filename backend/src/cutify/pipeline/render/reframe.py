@@ -60,6 +60,8 @@ class Sample:
     motion_x: float | None = None  # horizontal centre of motion (0..1), whole frame
     motion: np.ndarray | None = None  # GRID_H x GRID_W change per cell
     mouths: list[float] = field(default_factory=list)  # mouth opening per face (0..1)
+    looks: list[np.ndarray] = field(default_factory=list)  # colour signature per face
+    ids: list[np.ndarray | None] = field(default_factory=list)  # face embedding per face
 
     def motion_centre(self, exclude: Box | list[Box] | None = None) -> float | None:
         """Centre of motion, optionally ignoring regions (facecams: a talking
@@ -105,9 +107,16 @@ def _tile_starts(size: int, tile: int) -> list[int]:
     return starts
 
 
-def _faces_from(res: Any, ox: float, oy: float, sw: float, sh: float) -> list[tuple[Box, float]]:
-    """Landmarker result -> (box, mouth opening); the image covered (ox, oy, sw, sh) of
-    the frame (fractions)."""
+# MediaPipe landmarks of the five points face recognisers align on: the eye on the
+# image's left, the other eye, the nose tip, the mouth corners (left, right)
+FIVE = ((33, 133), (362, 263), (4,), (61,), (291,))
+
+
+def _faces_from(
+    res: Any, ox: float, oy: float, sw: float, sh: float
+) -> list[tuple[Box, float, np.ndarray | None]]:
+    """Landmarker result -> (box, mouth opening, five alignment points); the image
+    covered (ox, oy, sw, sh) of the frame (fractions)."""
     out = []
     for pts in res.face_landmarks:
         xs = [p.x for p in pts]
@@ -119,7 +128,19 @@ def _faces_from(res: Any, ox: float, oy: float, sw: float, sh: float) -> list[tu
         face_h = max(1e-6, abs(pts[152].y - pts[10].y)) if len(pts) > 152 else 1.0
         gap = abs(pts[14].y - pts[13].y) if len(pts) > 14 else 0.0
         box = Box(ox + x0 * sw, oy + y0 * sh, (x1 - x0) * sw, (y1 - y0) * sh)
-        out.append((box, min(1.0, gap / face_h)))
+        five = None
+        if len(pts) > 362:
+            five = np.array(
+                [
+                    [
+                        ox + np.mean([pts[k].x for k in ks]) * sw,
+                        oy + np.mean([pts[k].y for k in ks]) * sh,
+                    ]
+                    for ks in FIVE
+                ],
+                np.float32,
+            )
+        out.append((box, min(1.0, gap / face_h), five))
     return out
 
 
@@ -151,9 +172,12 @@ class _FaceFinder:
         self.calls = 0
         self.spots: list[tuple[int, int]] = []  # tile corners centred on small faces
 
-    def find(self, bgr: np.ndarray, ts_ms: int) -> tuple[list[Box], list[float]]:
-        """Face boxes and how open each mouth is (lip gap / face height): a mouth that
-        keeps opening and closing tells who is talking."""
+    def find(
+        self, bgr: np.ndarray, ts_ms: int
+    ) -> tuple[list[Box], list[float], list[np.ndarray | None]]:
+        """Face boxes, how open each mouth is (lip gap / face height: a mouth that
+        keeps opening and closing tells who is talking) and five alignment points
+        (fractions of the frame) for a face recogniser."""
         import mediapipe as mp
 
         def image(a: np.ndarray) -> Any:
@@ -172,32 +196,107 @@ class _FaceFinder:
             windows = [(x, y) for y in _tile_starts(h, th) for x in _tile_starts(w, tw)]
         else:  # in between, only look where faces were last seen (facecams stay put)
             windows = self.spots
-        small: list[tuple[Box, float]] = []
+        small: list[tuple[Box, float, np.ndarray | None]] = []
         for x, y in windows:
             res = self.tiles.detect(image(rgb[y : y + th, x : x + tw]))
             small += _faces_from(res, x / w, y / h, tw / w, th / h)
         # overlapping tiles see a face more than once: keep the most complete view
-        kept: list[tuple[Box, float]] = []
-        for box, mouth in sorted(small, key=lambda f: -f[0].area):
-            if not any(_same_face(box, b) for b, _ in found + kept):
-                kept.append((box, mouth))
+        kept: list[tuple[Box, float, np.ndarray | None]] = []
+        for face in sorted(small, key=lambda f: -f[0].area):
+            if not any(_same_face(face[0], b) for b, _, _ in found + kept):
+                kept.append(face)
         if full_scan:
             self.spots = [
                 (
                     min(max(0, round(b.cx * w - tw / 2)), w - tw),
                     min(max(0, round(b.cy * h - th / 2)), h - th),
                 )
-                for b, _ in kept
+                for b, _, _ in kept
             ]
         found += kept
-        return [b for b, _ in found], [m for _, m in found]
+        return [f[0] for f in found], [f[1] for f in found], [f[2] for f in found]
 
     def close(self) -> None:
         self.lm.close()
         self.tiles.close()
 
 
-def analyze(video: Path, *, face_model: Path | None, fps: float = 4.0) -> Analysis:
+SIG_W = 640  # colour signatures are taken on a frame this wide
+SIG_BINS = ((12, 4, 4), (8, 4, 4))  # hue x saturation x value: head + clothes, face
+SIG_WEIGHTS = (0.65, 0.35)
+
+
+def _hist(hsv: np.ndarray, bins: tuple[int, int, int]) -> np.ndarray:
+    h = cv2.calcHist([hsv], [0, 1, 2], None, list(bins), [0, 180, 0, 256, 0, 256]).ravel()
+    total = float(h.sum())
+    return np.sqrt(h / total) if total > 0 else np.zeros(h.size, np.float32)
+
+
+def signature(bgr: np.ndarray, box: Box) -> np.ndarray:
+    """What a person looks like in colour: hair, skin and above all clothes, which stay
+    the same from one camera angle to the next. Unit vector; the dot product of two
+    signatures is their (weighted Bhattacharyya) similarity, 1 = the same colours."""
+    h, w = bgr.shape[:2]
+    if w > SIG_W:
+        bgr = cv2.resize(bgr, (SIG_W, round(h * SIG_W / w)), interpolation=cv2.INTER_AREA)
+        h, w = bgr.shape[:2]
+
+    def region(x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
+        a, b = int(max(0.0, x0) * w), int(min(1.0, x1) * w)
+        c, d = int(max(0.0, y0) * h), int(min(1.0, y1) * h)
+        if b - a < 2 or d - c < 2:
+            return np.zeros((2, 2, 3), np.uint8)
+        return cv2.cvtColor(bgr[c:d, a:b], cv2.COLOR_BGR2HSV)
+
+    body = region(box.cx - 0.85 * box.w, box.y - 0.15 * box.h, box.cx + 0.85 * box.w,
+                  box.y + 2.6 * box.h)  # fmt: skip
+    face = region(box.x, box.y, box.x + box.w, box.y + box.h)
+    parts = [
+        np.sqrt(k) * _hist(r, b)
+        for r, b, k in zip((body, face), SIG_BINS, SIG_WEIGHTS, strict=True)
+    ]
+    return np.concatenate(parts).astype(np.float32)
+
+
+class _FaceId:
+    """OpenCV's SFace: a 128-number fingerprint of a face, the same person from any
+    camera angle gives similar fingerprints (cosine similarity)."""
+
+    TEMPLATE = np.array(
+        [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655],
+         [70.7299, 92.2041]],
+        np.float32,
+    )  # fmt: skip
+
+    def __init__(self, model: Path) -> None:
+        self.net = cv2.FaceRecognizerSF.create(str(model), "")
+
+    def embed(self, bgr: np.ndarray, five: np.ndarray | None) -> np.ndarray | None:
+        if five is None:
+            return None
+        h, w = bgr.shape[:2]
+        pts = five * np.array([w, h], np.float32)
+        m, _ = cv2.estimateAffinePartial2D(pts, self.TEMPLATE, method=cv2.LMEDS)
+        if m is None:
+            return None
+        face = cv2.warpAffine(bgr, m, (112, 112), flags=cv2.INTER_LINEAR)
+        v = self.net.feature(face).ravel().astype(np.float32)
+        n = float(np.linalg.norm(v))
+        return v / n if n > 0 else None
+
+
+def analyze(
+    video: Path,
+    *,
+    face_model: Path | None,
+    fps: float = 4.0,
+    describe: bool = False,
+    face_id_model: Path | None = None,
+    cuts: list[float] | None = None,
+) -> Analysis:
+    """Faces, mouths and motion at ``fps`` samples a second. ``describe``: also a colour
+    signature per face and, with ``face_id_model``, a face fingerprint (podcasts: who
+    is who across camera angles). ``cuts``: scene cuts already known."""
     cap = cv2.VideoCapture(str(video))
     if not cap.isOpened():
         raise RuntimeError(f"cannot open {video.name}")
@@ -207,6 +306,7 @@ def analyze(video: Path, *, face_model: Path | None, fps: float = 4.0) -> Analys
     n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     step = max(1, round(src_fps / fps))
     finder = _FaceFinder(face_model) if face_model else None
+    face_id = _FaceId(face_id_model) if describe and face_id_model else None
     samples: list[Sample] = []
     prev: np.ndarray | None = None
     i = 0
@@ -229,15 +329,22 @@ def analyze(video: Path, *, face_model: Path | None, fps: float = 4.0) -> Analys
                     if col.sum() > MOTION_MIN:  # enough change to locate
                         mx = float((col * np.arange(160)).sum() / col.sum() / 160)
                 prev = small
-                faces, mouths = finder.find(frame, int(t * 1000)) if finder else ([], [])
-                samples.append(Sample(t, faces, mx, grid, mouths))
+                faces, mouths, fives = finder.find(frame, int(t * 1000)) if finder else ([], [], [])
+                looks: list[np.ndarray] = []
+                ids: list[np.ndarray | None] = []
+                if describe and faces:
+                    sw = min(SIG_W, frame.shape[1])
+                    sf = cv2.resize(frame, (sw, round(frame.shape[0] * sw / frame.shape[1])))
+                    looks = [signature(sf, b) for b in faces]
+                    ids = [face_id.embed(frame, f) if face_id else None for f in fives]
+                samples.append(Sample(t, faces, mx, grid, mouths, looks, ids))
             i += 1
     finally:
         cap.release()
         if finder:
             finder.close()
     duration = n / src_fps if n else (samples[-1].t if samples else 0.0)
-    return Analysis(w, h, duration, samples, detect_cuts(video))
+    return Analysis(w, h, duration, samples, detect_cuts(video) if cuts is None else cuts)
 
 
 def detect_cuts(video: Path) -> list[float]:

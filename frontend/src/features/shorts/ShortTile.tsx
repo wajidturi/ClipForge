@@ -65,34 +65,37 @@ export function ShortTile({
   return (
     <div
       className={cn(
-        'group relative overflow-hidden rounded-xl border bg-surface transition',
-        selected ? 'border-accent ring-2 ring-accent/30' : 'border-border hover:border-muted',
+        'group relative overflow-hidden rounded-xl border bg-surface shadow-card transition-colors',
+        selected
+          ? 'border-accent ring-2 ring-accent/30'
+          : 'border-border hover:border-border-strong',
       )}
       data-testid="short-tile"
     >
       <Link
         to={`/shorts/${short.id}`}
-        className="block"
+        className="block rounded-xl"
         aria-label={short.hook ?? short.title ?? ''}
       >
         <ShortThumb short={short} />
-        <div className="space-y-1.5 p-3">
-          <p className="line-clamp-2 text-sm font-semibold leading-snug tracking-wide">
+        <div className="border-t border-border p-3">
+          <p className="line-clamp-2 min-h-[2.5rem] text-sm leading-5 font-medium">
             {short.hook || short.title || t('shorts.untitled')}
           </p>
-          <p className="truncate text-xs text-muted">
+          <p className="mt-1 truncate text-xs text-muted">
             {[short.source_title, secs != null ? `${Math.round(secs)}s` : null]
               .filter(Boolean)
               .join(' · ')}
           </p>
-          <div className="flex flex-wrap gap-1">
+          <div className="mt-2.5 flex flex-wrap gap-1">
             <StatusBadge status={short.status} />
-            <QcBadge verdict={short.active?.qc_verdict} />
+            {/* QC only needs a badge when something is off. */}
+            {short.active?.qc_verdict !== 'pass' && <QcBadge verdict={short.active?.qc_verdict} />}
           </div>
         </div>
       </Link>
       {onToggle && (
-        <label className="absolute top-2 left-2 flex size-7 cursor-pointer items-center justify-center rounded-md bg-black/55 backdrop-blur-sm">
+        <label className="absolute top-2 left-2 flex size-7 cursor-pointer items-center justify-center rounded-md bg-black/45 backdrop-blur-sm">
           <input
             type="checkbox"
             checked={!!selected}

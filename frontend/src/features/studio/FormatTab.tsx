@@ -58,7 +58,7 @@ function TimeInput({
       }}
       onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
       className={cn(
-        'h-8 w-20 rounded-md border bg-surface-2 px-2 text-center text-xs tabular-nums',
+        'field h-8 w-20 px-2 text-center text-xs tabular-nums',
         bad ? 'border-danger' : 'border-border',
       )}
     />
@@ -204,7 +204,7 @@ export function FormatTab({ short }: { short: ShortDetail }) {
                     maxLength={80}
                     placeholder={defaultLabel(draft.format, i, draft.parts.length, t)}
                     onChange={(e) => setPart(i, { label: e.target.value })}
-                    className="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface-2 px-2 text-xs"
+                    className="h-8 min-w-0 flex-1 field px-2 text-xs"
                   />
                 )}
                 {many && (
@@ -229,7 +229,7 @@ export function FormatTab({ short }: { short: ShortDetail }) {
                     </button>
                     <button
                       type="button"
-                      className="rounded p-1 text-danger hover:bg-danger/10 disabled:opacity-30"
+                      className="rounded p-1 text-muted hover:bg-danger/8 hover:text-danger disabled:opacity-30"
                       aria-label={t('format.remove')}
                       disabled={draft.parts.length <= info.min_parts}
                       onClick={() =>

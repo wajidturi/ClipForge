@@ -249,7 +249,11 @@ export interface paths {
     delete: operations['delete_source_api_v1_sources__source_id__delete']
     options?: never
     head?: never
-    patch?: never
+    /**
+     * Update Source
+     * @description Change what the source is (gaming or podcast); used by the next pick.
+     */
+    patch: operations['update_source_api_v1_sources__source_id__patch']
     trace?: never
   }
   '/api/v1/sources/{source_id}/transcript': {
@@ -2015,6 +2019,8 @@ export interface components {
       start?: string | null
       /** End */
       end?: string | null
+      /** Content Type */
+      content_type?: ('gaming' | 'podcast') | null
     }
     /** Body_upload_voice_api_v1_shorts__short_id__voice_post */
     Body_upload_voice_api_v1_shorts__short_id__voice_post: {
@@ -2538,6 +2544,15 @@ export interface components {
             | 'dual_vision'
             | 'floating_facecam'
             | 'cinematic'
+            | 'pod_single'
+            | 'pod_double'
+            | 'pod_triple'
+            | 'pod_split'
+            | 'pod_solo'
+            | 'pod_trio'
+            | 'pod_boxed'
+            | 'pod_guest'
+            | 'pod_multicam'
           )
         | null
     }
@@ -2607,6 +2622,8 @@ export interface components {
       words: [number, number, string, string][]
       /** Reaction */
       reaction: string | null
+      /** @description podcast layouts: people, who talks when, what frames show */
+      pod: components['schemas']['PodData']
     }
     /** DiagnosisOut */
     DiagnosisOut: {
@@ -3402,6 +3419,15 @@ export interface components {
             | 'dual_vision'
             | 'floating_facecam'
             | 'cinematic'
+            | 'pod_single'
+            | 'pod_double'
+            | 'pod_triple'
+            | 'pod_split'
+            | 'pod_solo'
+            | 'pod_trio'
+            | 'pod_boxed'
+            | 'pod_guest'
+            | 'pod_multicam'
           )
         | null
     }
@@ -3464,6 +3490,15 @@ export interface components {
         | 'dual_vision'
         | 'floating_facecam'
         | 'cinematic'
+        | 'pod_single'
+        | 'pod_double'
+        | 'pod_triple'
+        | 'pod_split'
+        | 'pod_solo'
+        | 'pod_trio'
+        | 'pod_boxed'
+        | 'pod_guest'
+        | 'pod_multicam'
       /**
        * Auto Started
        * @description started because the creator went live
@@ -3508,6 +3543,15 @@ export interface components {
         | 'dual_vision'
         | 'floating_facecam'
         | 'cinematic'
+        | 'pod_single'
+        | 'pod_double'
+        | 'pod_triple'
+        | 'pod_split'
+        | 'pod_solo'
+        | 'pod_trio'
+        | 'pod_boxed'
+        | 'pod_guest'
+        | 'pod_multicam'
     }
     /**
      * LiveStatus
@@ -3554,19 +3598,21 @@ export interface components {
       /**
        * Sfx
        * @default boom
-       * @enum {string}
        */
       sfx?:
-        | 'boom'
-        | 'airhorn'
-        | 'sad_trombone'
-        | 'record_scratch'
-        | 'whoosh'
-        | 'ding'
-        | 'crickets'
-        | 'drumroll'
-        | 'fanfare'
-        | 'boing'
+        | (
+            | 'boom'
+            | 'airhorn'
+            | 'sad_trombone'
+            | 'record_scratch'
+            | 'whoosh'
+            | 'ding'
+            | 'crickets'
+            | 'drumroll'
+            | 'fanfare'
+            | 'boing'
+          )
+        | string
       /**
        * Visual
        * @default zoom
@@ -3730,6 +3776,72 @@ export interface components {
       /** Example */
       example: string
     }
+    /**
+     * PodContext
+     * @description Footage around the clip, where people are seen listening.
+     */
+    PodContext: {
+      /**
+       * Asset
+       * @description its preview video
+       */
+      asset?: string | null
+      /** Shots */
+      shots: [number, number][]
+      /** Faces */
+      faces: [number, number, number, number, number, number][]
+    }
+    /**
+     * PodData
+     * @description Podcast analysis of a clip (pipeline/render/speakers.py); person 0 talks most.
+     */
+    PodData: {
+      /**
+       * Ready
+       * @description false: not analysed yet, a simple stand-in
+       * @default false
+       */
+      ready?: boolean
+      /** People */
+      people: components['schemas']['PodPerson'][]
+      /** Shots */
+      shots: [number, number][]
+      /**
+       * Faces
+       * @description shot, person, face box x, y, w, h (fractions)
+       */
+      faces: [number, number, number, number, number, number][]
+      /**
+       * Turns
+       * @description t0, t1, who talks (-1 nobody)
+       */
+      turns: [number, number, number][]
+      /**
+       * Single
+       * @description Single Screen: t0, t1, person shown (-1: whole picture), shot
+       */
+      single: [number, number, number, number][]
+      /**
+       * Tracks
+       * @description per person: t0, t1, source time at t0, shot, file (0: the clip, 1: the footage around it), backwards (1: plays from source time + length back)
+       */
+      tracks: [number, number, number, number, number, number][][]
+      /** @description the footage around the clip */
+      ctx?: components['schemas']['PodContext'] | null
+    }
+    /** PodPerson */
+    PodPerson: {
+      /**
+       * Talk
+       * @description seconds this person talks in the clip
+       */
+      talk: number
+      /**
+       * Seen
+       * @description seconds this person is on screen
+       */
+      seen: number
+    }
     /** PostOut */
     PostOut: {
       /** Entry Id */
@@ -3866,6 +3978,18 @@ export interface components {
        * @default true
        */
       cam_enhance?: boolean
+      /** People */
+      people?: number[]
+      /**
+       * Active Ring
+       * @default true
+       */
+      active_ring?: boolean
+      /**
+       * Active Color
+       * @default #2DE1C2
+       */
+      active_color?: string
     }
     /** RenderOptions */
     RenderOptions: {
@@ -3920,6 +4044,15 @@ export interface components {
             | 'dual_vision'
             | 'floating_facecam'
             | 'cinematic'
+            | 'pod_single'
+            | 'pod_double'
+            | 'pod_triple'
+            | 'pod_split'
+            | 'pod_solo'
+            | 'pod_trio'
+            | 'pod_boxed'
+            | 'pod_guest'
+            | 'pod_multicam'
           )
         | null
       /** @description the full look from the studio (overrides template/style) */
@@ -4015,6 +4148,11 @@ export interface components {
       topic?: string | null
       /** Ai Model */
       ai_model?: string | null
+      /**
+       * Content Type
+       * @description set the sources' content type (podcast: picks by what is said)
+       */
+      content_type?: ('gaming' | 'podcast') | null
       /**
        * Length
        * @description short 15-60 s, medium 30-90 s, long = whole scenes up to 3 min
@@ -4137,6 +4275,15 @@ export interface components {
         | 'dual_vision'
         | 'floating_facecam'
         | 'cinematic'
+        | 'pod_single'
+        | 'pod_double'
+        | 'pod_triple'
+        | 'pod_split'
+        | 'pod_solo'
+        | 'pod_trio'
+        | 'pod_boxed'
+        | 'pod_guest'
+        | 'pod_multicam'
       /** Aspects */
       aspects?: ('4:5' | '1:1')[]
       /** @description video size: a preset or any width x height (default 9:16) */
@@ -4156,6 +4303,15 @@ export interface components {
             | 'dual_vision'
             | 'floating_facecam'
             | 'cinematic'
+            | 'pod_single'
+            | 'pod_double'
+            | 'pod_triple'
+            | 'pod_split'
+            | 'pod_solo'
+            | 'pod_trio'
+            | 'pod_boxed'
+            | 'pod_guest'
+            | 'pod_multicam'
           )
         | null
       /** @description the full look from the studio (overrides template/style) */
@@ -4207,7 +4363,14 @@ export interface components {
        * @enum {string}
        */
       template?:
-        'streamer_first' | 'gameplay_first' | 'dual_vision' | 'floating_facecam' | 'cinematic'
+        | 'streamer_first'
+        | 'gameplay_first'
+        | 'dual_vision'
+        | 'floating_facecam'
+        | 'cinematic'
+        | 'pod_single'
+        | 'pod_double'
+        | 'pod_triple'
       regions?: components['schemas']['Regions']
       captions?: components['schemas']['Captions']
       effects?: components['schemas']['Effects']
@@ -4561,6 +4724,11 @@ export interface components {
        * @example 1:30:00
        */
       end?: string | null
+      /**
+       * Content Type
+       * @description gaming (default) or podcast: how moments are picked
+       */
+      content_type?: ('gaming' | 'podcast') | null
     }
     /** SourceCreated */
     SourceCreated: {
@@ -4597,6 +4765,12 @@ export interface components {
       /** Window End S */
       window_end_s: number | null
       status: components['schemas']['SourceStatus']
+      /**
+       * Content Type
+       * @default gaming
+       * @enum {string}
+       */
+      content_type?: 'gaming' | 'podcast'
       /** Skip Reason */
       skip_reason: string | null
       /** Error */
@@ -4663,6 +4837,12 @@ export interface components {
       /** Window End S */
       window_end_s: number | null
       status: components['schemas']['SourceStatus']
+      /**
+       * Content Type
+       * @default gaming
+       * @enum {string}
+       */
+      content_type?: 'gaming' | 'podcast'
       /** Skip Reason */
       skip_reason: string | null
       /** Error */
@@ -4697,6 +4877,14 @@ export interface components {
       items: components['schemas']['SourceOut'][]
       /** Next Cursor */
       next_cursor: string | null
+    }
+    /** SourcePatch */
+    SourcePatch: {
+      /**
+       * Content Type
+       * @enum {string}
+       */
+      content_type: 'gaming' | 'podcast'
     }
     /**
      * SourceStatus
@@ -4798,6 +4986,12 @@ export interface components {
       needs_cam: boolean
       /** Controls */
       controls: string[]
+      /**
+       * Kind
+       * @default gaming
+       * @enum {string}
+       */
+      kind?: 'gaming' | 'podcast'
     }
     /** TemplateSwitch */
     TemplateSwitch: {
@@ -4812,6 +5006,15 @@ export interface components {
         | 'dual_vision'
         | 'floating_facecam'
         | 'cinematic'
+        | 'pod_single'
+        | 'pod_double'
+        | 'pod_triple'
+        | 'pod_split'
+        | 'pod_solo'
+        | 'pod_trio'
+        | 'pod_boxed'
+        | 'pod_guest'
+        | 'pod_multicam'
       /** @description current scene (user layers are kept) */
       scene?: components['schemas']['Scene'] | null
     }
@@ -5558,6 +5761,41 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_source_api_v1_sources__source_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        source_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SourcePatch']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SourceOut']
+        }
       }
       /** @description Validation Error */
       422: {

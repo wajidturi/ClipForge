@@ -20,6 +20,7 @@ from cutify.db.models import Run, Segment, Short, ShortPart, Source, Transcript
 from cutify.db.session import get_sessionmaker
 from cutify.jobs.worker import Worker
 from cutify.pipeline.render import reframe
+from cutify.pipeline.render import scene as sc
 from cutify.pipeline.render.reframe import Box
 from cutify.pipeline.signals import vision as vision_sig
 from cutify.pipeline.signals.audio import decode_pcm
@@ -219,6 +220,7 @@ def test_render_options(client: TestClient) -> None:
         "dual_vision",
         "floating_facecam",
         "cinematic",
+        *sc.PODCAST_TEMPLATES,
     ]
     assert "impact" in {f["id"] for f in o["fonts"]}
     assert o["caption_presets"]["gaming"]["font"] == "impact"

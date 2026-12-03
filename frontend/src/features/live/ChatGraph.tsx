@@ -87,7 +87,7 @@ export function ChatGraph({ history, threshold, end, spikes }: Props) {
       className="mt-2 rounded-lg border border-border bg-surface-2/40 p-3"
       data-testid="chat-graph"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-muted">
         <span className="font-medium text-fg">{t('live.chat.graph')}</span>
         <span className="flex items-center gap-1.5">
           <span className="h-0.5 w-3 rounded bg-accent" aria-hidden />
@@ -220,7 +220,7 @@ export function ChatGraph({ history, threshold, end, spikes }: Props) {
         {hv && (
           <div
             role="status"
-            className="pointer-events-none absolute top-0 z-10 rounded-md border border-border bg-surface px-2 py-1 text-[11px] shadow-sm"
+            className="pointer-events-none absolute top-0 z-10 rounded-md border border-border bg-surface px-2 py-1 text-2xs shadow-sm"
             style={{
               left: Math.min(Math.max(g.x(hv.i) + 8, 0), w - 150),
             }}

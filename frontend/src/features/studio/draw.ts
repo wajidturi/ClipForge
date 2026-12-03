@@ -53,11 +53,63 @@ export function loadFonts(ids: Iterable<string>): Promise<void> {
 // ------------------------------------------------------------------ geometry
 export const even = (v: number) => Math.max(2, Math.floor(Math.round(v) / 2) * 2)
 
-export function panels(scene: Scene): Record<string, Rect> {
+/** Like scene.POD_PANELS / FIT_TEMPLATES. */
+export const POD_PANELS: Record<string, number> = { pod_single: 1, pod_double: 2, pod_triple: 3 }
+export const isPodcast = (t: string) => t in POD_PANELS
+export const FIT_TEMPLATES = ['floating_facecam', 'cinematic']
+
+const ev0 = (v: number) => Math.floor(Math.round(v) / 2) * 2
+
+/** Like scene.pod_rects: one frame per person (n = people found), top to bottom
+ * (side by side when landscape), inset by the frame gap. Single Screen: the canvas. */
+export function podRects(scene: Scene, n?: number): Rect[] {
+  const r = scene.regions
+  const t = scene.template
+  const [W, H] = designSize(scene)
+  const most = POD_PANELS[t] ?? 1
+  const k = n === undefined ? most : Math.max(1, Math.min(n, most))
+  if (t === 'pod_single') return [{ x: 0, y: 0, w: W, h: H }]
+  const g = r.frame.style !== 'none' ? r.frame.gap : 0
+  const shares = k === 2 ? [r.split, 1 - r.split] : Array<number>(k).fill(1 / k)
+  const land = W > H
+  const long = land ? W : H
+  const short = land ? H : W
+  const out: Rect[] = []
+  let at = 0
+  shares.forEach((share, i) => {
+    const last = i === shares.length - 1
+    const a = ev0(at) + (i === 0 ? g : Math.floor(g / 2))
+    at += long * share
+    const b = last ? long - g : ev0(at) - (g - Math.floor(g / 2))
+    const span = even(b - a)
+    const size = even(short - 2 * g)
+    out.push(land ? { x: a, y: g, w: span, h: size } : { x: g, y: a, w: size, h: span })
+  })
+  return out
+}
+
+/** Like scene.tiles: each person's tile in the facecam panel. */
+export function sceneTiles(_scene: Scene, camPanel: Rect, n: number): Rect[] {
+  return camTiles(camPanel, n)
+}
+
+/** Like scene.frame_rects: the pictures the frame graphics go around. */
+export function frameRects(scene: Scene, n?: number): Rect[] {
+  const t = scene.template
+  if (isPodcast(t)) return podRects(scene, n)
+  const p = panels(scene, n)
+  if (t === 'streamer_first' || t === 'gameplay_first' || t === 'dual_vision')
+    return [p.cam!, p.game!]
+  return [p.game!]
+}
+
+/** Like scene.panels; podcast layouts: the whole canvas (podRects has the frames). */
+export function panels(scene: Scene, _n?: number): Record<string, Rect> {
   const r = scene.regions
   const t = scene.template
   const [W, H] = designSize(scene)
   const g = r.frame.style !== 'none' ? r.frame.gap : 0
+  if (isPodcast(t)) return { game: { x: 0, y: 0, w: W, h: H } }
   if (t === 'streamer_first' || t === 'gameplay_first' || t === 'dual_vision') {
     let first: Rect
     let second: Rect
@@ -137,7 +189,8 @@ export function camTiles(rect: Rect, n: number, gap = TILE_GAP): Rect[] {
   return out
 }
 
-/** Like CutPlan.cam_list: everyone in stacked templates, the main person in the bubble. */
+/** Like CutPlan.cam_list: everyone in stacked templates, the main person in the
+ * bubble; podcast layouts have their own frames (podcast.ts), no facecam panel. */
 export function camList(
   cut: { cam?: number[] | null; cams?: number[][]; primary?: number },
   template: string,
@@ -147,7 +200,7 @@ export function camList(
     const main = cams[cut.primary ?? 0] ?? cams[0]
     return main ? [main] : []
   }
-  return cams
+  return isPodcast(template) ? [] : cams
 }
 
 export const CAM_MAX_GROW = 1.3 // like scene.CAM_MAX_GROW
@@ -526,21 +579,20 @@ function vignette(W: number, H: number): HTMLCanvasElement {
 
 /** Like raster.frame_image: background around panels, neon borders, cam ring,
  * divider, letterbox, vignette. Returns null when there is nothing to draw. */
-export function frameCanvas(scene: Scene): HTMLCanvasElement | null {
+export function frameCanvas(scene: Scene, n?: number): HTMLCanvasElement | null {
   const r = scene.regions
   const fx = scene.effects
   const fr = r.frame
-  const p = panels(scene)
+  const p = panels(scene, n)
   const [W, H] = designSize(scene)
   const [c, ctx] = canvas(W, H)
-  const stacked = ['streamer_first', 'gameplay_first', 'dual_vision'].includes(scene.template)
+  const pics = frameRects(scene, n)
   let drew = false
-  if (fr.style !== 'none' && (stacked || fr.gap > 0 || fr.radius > 0)) {
+  if (fr.style !== 'none' && (pics.length > 1 || fr.gap > 0 || fr.radius > 0)) {
     ctx.fillStyle = fr.background
     ctx.fillRect(0, 0, W, H)
     ctx.globalCompositeOperation = 'destination-out'
-    for (const key of stacked ? ['game', 'cam'] : ['game']) {
-      const q = p[key]!
+    for (const q of pics) {
       roundRectPath(ctx, q.x, q.y, q.w, q.h, fr.radius)
       ctx.fill()
     }
@@ -548,10 +600,10 @@ export function frameCanvas(scene: Scene): HTMLCanvasElement | null {
     drew = true
   }
   if (fr.style !== 'none') {
-    for (const key of stacked ? ['cam', 'game'] : ['game'])
+    for (const q of pics)
       insetStroke(
         ctx,
-        p[key]!,
+        q,
         fr.radius,
         fr.color,
         fr.color2,
