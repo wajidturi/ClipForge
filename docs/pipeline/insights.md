@@ -6,7 +6,7 @@ Insights shows how the posted Shorts did, why, and what to do more of.
 
 | Where | How |
 |---|---|
-| YouTube posts sent by ClipForge | Fetched by themselves every 6 hours (`insights.refresh` job, needs `net`), or with **Fetch numbers**. |
+| YouTube posts sent by Cutify | Fetched by themselves every 6 hours (`insights.refresh` job, needs `net`), or with **Fetch numbers**. |
 | YouTube posts made by hand | **Add a posted link**: pick the Short and paste the link. It becomes a `sent` schedule entry with the video ID, and is fetched like the others. |
 | TikTok, Instagram, Facebook, X | Add the link, then type the numbers in. These rows have `source = "manual"`. |
 

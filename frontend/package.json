@@ -1,5 +1,5 @@
 {
-  "name": "clipforge-frontend",
+  "name": "cutify-frontend",
   "private": true,
   "version": "0.1.0",
   "license": "MIT",
@@ -13,7 +13,7 @@
     "format:check": "prettier --check src",
     "test": "vitest run",
     "test:watch": "vitest",
-    "gen:api": "cd ../backend && uv run clipforge openapi --out ../frontend/src/lib/api/openapi.json && cd ../frontend && npx -y openapi-typescript@7 src/lib/api/openapi.json -o src/lib/api/schema.d.ts --default-non-nullable false && prettier --write src/lib/api/schema.d.ts src/lib/api/openapi.json"
+    "gen:api": "cd ../backend && uv run cutify openapi --out ../frontend/src/lib/api/openapi.json && cd ../frontend && npx -y openapi-typescript@7 src/lib/api/openapi.json -o src/lib/api/schema.d.ts --default-non-nullable false && prettier --write src/lib/api/schema.d.ts src/lib/api/openapi.json"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.2",

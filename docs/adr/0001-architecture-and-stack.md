@@ -7,7 +7,7 @@ The app does heavy local media work (FFmpeg, Whisper, MediaPipe) and must run on
 Windows PC without extra services, yet be deployable as a hosted service later.
 
 ## Decision
-- Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, structlog. Package `clipforge` in `backend/src`.
+- Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, structlog. Package `cutify` in `backend/src`.
 - Frontend: React 19 + TypeScript 7 + Vite 8, Tailwind CSS 4, TanStack Query, Zustand, react-router, i18next.
 - One schema for SQLite (local, WAL mode) and PostgreSQL (server). UUIDv7 primary keys, JSON→JSONB on Postgres,
   timezone-aware UTC timestamps enforced by a `UTCDateTime` type (SQLite drops tzinfo).

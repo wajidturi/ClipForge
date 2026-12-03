@@ -161,6 +161,33 @@ export function useCancelPost() {
   })
 }
 
+/** The post's video as a download (Post helper). */
+export const postVideoUrl = (entryId: string) => `/api/v1/schedule/${entryId}/video`
+
+/** Where each platform's upload page is (Post helper). */
+export const UPLOAD_PAGES: Partial<Record<PostPlatform, string>> = {
+  tiktok: 'https://www.tiktok.com/tiktokstudio/upload',
+  instagram: 'https://www.instagram.com/',
+  facebook: 'https://www.facebook.com/reels/create',
+  x: 'https://x.com/compose/post',
+}
+
+/** Posted by hand: the post counts as sent (with its link, when given). */
+export function useMarkPosted() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async ({ id, url }: { id: string; url: string | null }) =>
+      unwrap(
+        await api.POST('/api/v1/schedule/{entry_id}/posted', {
+          params: { path: { entry_id: id } },
+          body: { url },
+        }),
+      ),
+    onSuccess: (e) => refresh(e.short_id),
+    onError: fail,
+  })
+}
+
 export function useAutoPlan() {
   const refresh = useRefresh()
   return useMutation({

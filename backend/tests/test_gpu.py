@@ -12,10 +12,10 @@ from typing import Any
 import httpx
 import pytest
 
-from clipforge.ai.ollama import OllamaProvider
-from clipforge.core import gpu
-from clipforge.core.config import get_settings
-from clipforge.pipeline.transcription import whisper
+from cutify.ai.ollama import OllamaProvider
+from cutify.core import gpu
+from cutify.core.config import get_settings
+from cutify.pipeline.transcription import whisper
 
 REAL_FREE_OLLAMA = gpu.free_ollama  # the fixture below swaps it out
 
@@ -29,7 +29,7 @@ def turns_on(monkeypatch: pytest.MonkeyPatch) -> None:
 
 HOLD = """
 import sys, time
-from clipforge.core import gpu
+from cutify.core import gpu
 gpu._free_others = lambda who: None
 with gpu.turn(gpu.WHISPER):
     print("held", flush=True)

@@ -24,7 +24,7 @@ if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
   uv sync --python 3.12
 }
 uv run pre-commit install
-uv run clipforge doctor
+uv run cutify doctor
 Pop-Location
 
 Write-Host '> Frontend: npm packages' -ForegroundColor Cyan

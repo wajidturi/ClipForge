@@ -11,15 +11,15 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from clipforge.ai.base import AIError
-from clipforge.ai.prompts import AIPick, AIPickList
-from clipforge.api.app import create_app
-from clipforge.core.config import get_settings
-from clipforge.db.enums import AssetKind, AssetOwner, Platform, SourceStatus
-from clipforge.db.models import MediaAsset, Segment, ShortPart, Source, Transcript
-from clipforge.db.session import get_sessionmaker
-from clipforge.jobs.worker import Worker
-from clipforge.services import runs as runs_svc
+from cutify.ai.base import AIError
+from cutify.ai.prompts import AIPick, AIPickList
+from cutify.api.app import create_app
+from cutify.core.config import get_settings
+from cutify.db.enums import AssetKind, AssetOwner, Platform, SourceStatus
+from cutify.db.models import MediaAsset, Segment, ShortPart, Source, Transcript
+from cutify.db.session import get_sessionmaker
+from cutify.jobs.worker import Worker
+from cutify.services import runs as runs_svc
 
 from .media import make_video, needs_ffmpeg
 from .test_selection_units import FakeProvider, story
@@ -291,7 +291,7 @@ def test_custom_mode_needs_both_times(client: TestClient) -> None:
 def _seed_motion(sid: str, busy: list[tuple[int, int]], length: int = 300) -> None:
     import json
 
-    from clipforge.services.sources import source_dir
+    from cutify.services.sources import source_dir
 
     motion = [0.02] * length
     for a, b in busy:

@@ -14,14 +14,14 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from clipforge.api.app import create_app
-from clipforge.core.config import get_settings
-from clipforge.jobs.worker import Worker
-from clipforge.pipeline.ingest.downloader import RemoteInfo, parse_info
-from clipforge.pipeline.ingest.timewin import Window
-from clipforge.pipeline.signals import vision as vision_sig
-from clipforge.services import analyze as analyze_service
-from clipforge.services import ingest as ingest_service
+from cutify.api.app import create_app
+from cutify.core.config import get_settings
+from cutify.jobs.worker import Worker
+from cutify.pipeline.ingest.downloader import RemoteInfo, parse_info
+from cutify.pipeline.ingest.timewin import Window
+from cutify.pipeline.signals import vision as vision_sig
+from cutify.services import analyze as analyze_service
+from cutify.services import ingest as ingest_service
 
 from .conftest import FakeTranscriber
 from .media import make_audio, make_video, needs_ffmpeg
@@ -51,8 +51,8 @@ def run_all() -> None:
 def skip_backoff() -> None:
     from sqlalchemy import update
 
-    from clipforge.db.models import Job
-    from clipforge.db.session import get_sessionmaker
+    from cutify.db.models import Job
+    from cutify.db.session import get_sessionmaker
 
     with get_sessionmaker()() as s:
         s.execute(update(Job).values(available_at=None))

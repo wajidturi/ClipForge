@@ -10,12 +10,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from clipforge.db.enums import ClipPolicy, JobStatus, Platform, RunTrigger, SourceStatus
-from clipforge.db.models import AutopilotConfig, Creator, Job, Run, Source
-from clipforge.db.session import get_sessionmaker
-from clipforge.pipeline.ingest.channels import ChannelVideo
-from clipforge.services import autopilot as ap
-from clipforge.services import creators as creators_svc
+from cutify.db.enums import ClipPolicy, JobStatus, Platform, RunTrigger, SourceStatus
+from cutify.db.models import AutopilotConfig, Creator, Job, Run, Source
+from cutify.db.session import get_sessionmaker
+from cutify.pipeline.ingest.channels import ChannelVideo
+from cutify.services import autopilot as ap
+from cutify.services import creators as creators_svc
 
 from .test_render_flow import client
 

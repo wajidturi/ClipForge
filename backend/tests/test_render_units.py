@@ -5,11 +5,11 @@ from itertools import pairwise
 
 import pytest
 
-from clipforge.pipeline.render import captions, compose, reframe
-from clipforge.pipeline.render.edl import CaptionWord, build_edl, caption_words
-from clipforge.pipeline.render.effects import audio_chain, pick_peaks, zoom_expression
-from clipforge.pipeline.render.reframe import Analysis, Box, Sample
-from clipforge.pipeline.transcription.sentences import Word
+from cutify.pipeline.render import captions, compose, reframe
+from cutify.pipeline.render.edl import CaptionWord, build_edl, caption_words
+from cutify.pipeline.render.effects import audio_chain, pick_peaks, zoom_expression
+from cutify.pipeline.render.reframe import Analysis, Box, Sample
+from cutify.pipeline.transcription.sentences import Word
 
 
 def wd(s: float, e: float, t: str) -> Word:

@@ -15,9 +15,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from clipforge.pipeline.signals import vision as vision_sig
-from clipforge.pipeline.transcription.sentences import build_sentences
-from clipforge.pipeline.transcription.whisper import Transcriber
+from cutify.pipeline.signals import vision as vision_sig
+from cutify.pipeline.transcription.sentences import build_sentences
+from cutify.pipeline.transcription.whisper import Transcriber
 
 pytestmark = [
     pytest.mark.real_ml,
@@ -61,8 +61,8 @@ def test_real_face_model_loads_and_runs() -> None:
 
 def test_real_translation_to_urdu_and_chinese() -> None:
     """M2M100 (~490 MB, downloaded once): a sentence comes out in the right script."""
-    from clipforge.pipeline import translate as tl
-    from clipforge.pipeline.render import fonts
+    from cutify.pipeline import translate as tl
+    from cutify.pipeline.render import fonts
 
     model = tl.translator(tl.ensure_model(MODELS))
     ur, zh = model.translate([SENTENCE], "en", "ur") + model.translate([SENTENCE], "en", "zh")

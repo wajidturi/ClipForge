@@ -54,15 +54,26 @@ videos stay theirs.
    - **Metadata:** the title (at most 100 characters, `<` and `>` removed) and the post's caption as the description.
    - **Tags:** the hashtags and highlighted words, without `#`, deduplicated, and at most 500 characters in total.
    - **Category:** Gaming (20). Not made for kids.
-   - **When it goes public:** a time more than 2 minutes ahead goes out as `private` with `publishAt`, and YouTube publishes it then, even when ClipForge is closed. Otherwise the video is public right away.
+   - **When it goes public:** a time more than 2 minutes ahead goes out as `private` with `publishAt`, and YouTube publishes it then, even when Cutify is closed. Otherwise the video is public right away.
 4. **Result:**
    - **Sent:** the post becomes `sent` with the video ID and its `youtube.com/shorts/…` link. A Short whose last open post went out becomes `published`.
    - **Failed:** the post becomes `failed` with Google's reason in plain words (quota, upload limit, revoked access, …). It can be sent again or removed, and the Short stays `scheduled`.
    - **No automatic retry:** the job is never retried by itself, because a retried upload could post the video twice.
 
+## Posting by hand (Post helper)
+
+TikTok, Instagram, Facebook and X have no free API that Cutify can use: posting through a paid posting service was ruled out, and X charges per API post. A planned post for one of these platforms gets **Post it…** instead of Send.
+
+1. **Download the video:** `GET /schedule/{id}/video` returns the Short's current MP4, named after its title.
+2. **Copy the caption:** copies the post's caption to the clipboard.
+3. **Open the platform:** opens its upload page (TikTok Studio upload, Instagram, Facebook Reels create, X compose).
+4. **I posted it:** `POST /schedule/{id}/posted {"url": optional}` marks the post `sent`, with its link when given. The link must start with `http(s)://`.
+   - The post then shows up in Insights, where its numbers can be typed in.
+   - A Short whose last open post went out becomes `published`, as with YouTube.
+
 ## Not covered
 
-- TikTok, Instagram, Facebook and X: those posts stay in the plan and in the CSV for posting by hand.
+- Posting to TikTok, Instagram, Facebook and X automatically (see the Post helper above).
 - Several YouTube channels at once.
 
 ## Tests

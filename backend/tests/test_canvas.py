@@ -8,11 +8,11 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from clipforge.core import ffmpeg
-from clipforge.pipeline.render import raster, reframe
-from clipforge.pipeline.render import scene as sc
-from clipforge.pipeline.render.reframe import Box
-from clipforge.pipeline.render.scene_render import CutPlan, build_graph
+from cutify.core import ffmpeg
+from cutify.pipeline.render import raster, reframe
+from cutify.pipeline.render import scene as sc
+from cutify.pipeline.render.reframe import Box
+from cutify.pipeline.render.scene_render import CutPlan, build_graph
 
 from .media import needs_ffmpeg
 from .test_render_flow import client, media_path, offline_faces, render, run_jobs, seed_short

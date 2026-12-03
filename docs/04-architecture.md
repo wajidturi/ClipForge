@@ -29,10 +29,10 @@ flowchart LR
 
 **Event bus:** in local mode an in-process/SQLite-notify channel; in server mode PostgreSQL `LISTEN/NOTIFY` (or Redis pub/sub if scaled out). Workers publish `{job_id, step, pct, message}`; API fans out to WebSocket subscribers.
 
-## 2. Backend module layout (Python package `clipforge`)
+## 2. Backend module layout (Python package `cutify`)
 
 ```
-clipforge/
+cutify/
   api/            routers (v1), websocket, deps, auth, error handlers
   core/           config, logging, security (secret encryption), paths, system profile
   db/             models, session, repositories, alembic/

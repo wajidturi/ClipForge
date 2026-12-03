@@ -4,10 +4,10 @@ from datetime import timedelta
 
 from sqlalchemy.orm import Session
 
-from clipforge.db.base import utcnow
-from clipforge.db.enums import JobStatus
-from clipforge.db.session import get_sessionmaker
-from clipforge.jobs import queue
+from cutify.db.base import utcnow
+from cutify.db.enums import JobStatus
+from cutify.db.session import get_sessionmaker
+from cutify.jobs import queue
 
 LEASE = 30
 

@@ -12,18 +12,18 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from clipforge.api.app import create_app
-from clipforge.core import ffmpeg
-from clipforge.core.config import get_settings
-from clipforge.db.enums import Platform, ShortStatus, SourceStatus
-from clipforge.db.models import Run, Segment, Short, ShortPart, Source, Transcript
-from clipforge.db.session import get_sessionmaker
-from clipforge.jobs.worker import Worker
-from clipforge.pipeline.render import reframe
-from clipforge.pipeline.render.reframe import Box
-from clipforge.pipeline.signals import vision as vision_sig
-from clipforge.pipeline.signals.audio import decode_pcm
-from clipforge.services import render as render_svc
+from cutify.api.app import create_app
+from cutify.core import ffmpeg
+from cutify.core.config import get_settings
+from cutify.db.enums import Platform, ShortStatus, SourceStatus
+from cutify.db.models import Run, Segment, Short, ShortPart, Source, Transcript
+from cutify.db.session import get_sessionmaker
+from cutify.jobs.worker import Worker
+from cutify.pipeline.render import reframe
+from cutify.pipeline.render.reframe import Box
+from cutify.pipeline.signals import vision as vision_sig
+from cutify.pipeline.signals.audio import decode_pcm
+from cutify.services import render as render_svc
 
 from .media import make_video, needs_ffmpeg
 
@@ -124,7 +124,7 @@ def run_jobs() -> None:
 
 
 def media_path(asset_id: str) -> Path:
-    from clipforge.db.models import MediaAsset
+    from cutify.db.models import MediaAsset
 
     with get_sessionmaker()() as s:
         a = s.get(MediaAsset, uuid.UUID(asset_id))
@@ -208,7 +208,7 @@ def test_render_run_queues_all_picks_and_rejects_double_render(client: TestClien
 
 def test_render_options(client: TestClient) -> None:
     o = client.get("/api/v1/render/options").json()
-    from clipforge.pipeline.render.captions import STYLES
+    from cutify.pipeline.render.captions import STYLES
 
     assert [s["id"] for s in o["styles"]] == list(STYLES)  # all 31 (8a)
     assert {"gaming", "classic", "word", "box", "karaoke", "minimal"} <= set(STYLES)

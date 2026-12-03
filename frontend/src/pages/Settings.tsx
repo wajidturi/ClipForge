@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { Badge, Button, Card, CardHeader } from '@/components/ui'
 import { AutopilotCard } from '@/features/settings/AutopilotCard'
+import { StorageCard } from '@/features/settings/StorageCard'
 import { YouTubeCard } from '@/features/settings/YouTubeCard'
 import type { SettingField } from '@/lib/api/client'
 import { useAIStatus } from '@/lib/runs'
@@ -211,6 +212,7 @@ export function Settings() {
           )
         })}
         <AutopilotCard />
+        <StorageCard />
         <YouTubeCard />
         <Card className="flex flex-wrap items-center gap-4 p-5">
           <div className="flex-1">

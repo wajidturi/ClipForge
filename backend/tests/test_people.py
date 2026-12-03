@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from clipforge.pipeline.render import reframe
-from clipforge.pipeline.render import scene as sc
-from clipforge.pipeline.render.reframe import Analysis, Box, Sample
-from clipforge.pipeline.render.scene_render import CutPlan, build_graph
-from clipforge.services import cuts
+from cutify.pipeline.render import reframe
+from cutify.pipeline.render import scene as sc
+from cutify.pipeline.render.reframe import Analysis, Box, Sample
+from cutify.pipeline.render.scene_render import CutPlan, build_graph
+from cutify.services import cuts
 
 N = 40  # 10 s at 4 samples per second
 

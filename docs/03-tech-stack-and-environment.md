@@ -58,8 +58,8 @@ Software to install (checked first — only missing items get installed):
 Project layout (monorepo):
 
 ```
-clipforge/
-  backend/         FastAPI app, services, workers, pipeline (Python package `clipforge`)
+cutify/
+  backend/         FastAPI app, services, workers, pipeline (Python package `cutify`)
   frontend/        React + Vite SPA (generated API types in src/lib/api)
   assets/          our own fonts (OFL, from upstream), SFX we synthesise, models fetched at setup
   docs/            these documents + ADRs

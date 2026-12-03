@@ -7,12 +7,12 @@ from typing import Any
 import pytest
 from sqlalchemy.orm import Session
 
-from clipforge.core.config import get_settings
-from clipforge.db import migrate
-from clipforge.db.session import get_engine, get_sessionmaker
-from clipforge.pipeline.transcription.sentences import Word
-from clipforge.pipeline.transcription.whisper import TranscribeResult
-from clipforge.services import settings_store
+from cutify.core.config import get_settings
+from cutify.db import migrate
+from cutify.db.session import get_engine, get_sessionmaker
+from cutify.pipeline.transcription.sentences import Word
+from cutify.pipeline.transcription.whisper import TranscribeResult
+from cutify.services import settings_store
 
 
 def _clear_caches() -> None:
@@ -71,7 +71,7 @@ def fake_speech_model(request: pytest.FixtureRequest, monkeypatch: pytest.Monkey
         return
     FakeTranscriber.calls = 0
     monkeypatch.setattr(
-        "clipforge.services.analyze.make_transcriber", lambda settings: FakeTranscriber()
+        "cutify.services.analyze.make_transcriber", lambda settings: FakeTranscriber()
     )
 
 
@@ -96,5 +96,5 @@ def offline_cutout_model(request: pytest.FixtureRequest, monkeypatch: pytest.Mon
     def offline(_d: Path) -> Path:
         raise OSError("offline in tests")
 
-    monkeypatch.setattr("clipforge.pipeline.signals.vision.ensure_segment_model", offline)
-    monkeypatch.setattr("clipforge.pipeline.render.camhd.ensure_model", offline)
+    monkeypatch.setattr("cutify.pipeline.signals.vision.ensure_segment_model", offline)
+    monkeypatch.setattr("cutify.pipeline.render.camhd.ensure_model", offline)

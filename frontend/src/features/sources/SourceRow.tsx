@@ -15,6 +15,7 @@ const TONE: Record<SourceStatus, Tone> = {
   ready: 'ok',
   failed: 'danger',
   skipped: 'warn',
+  archived: 'neutral',
 }
 
 function Thumb({ src }: { src: Source }) {
@@ -141,6 +142,9 @@ export function SourceRow({ src, platformName }: { src: Source; platformName: st
               {src.error_hint && <p className="mt-0.5 text-muted">{src.error_hint}</p>}
             </div>
           )}
+          {src.status === 'archived' && src.error_hint && (
+            <p className="mt-2 text-xs text-muted">{src.error_hint}</p>
+          )}
           {src.status === 'skipped' && src.skip_reason && (
             <p className="mt-2 text-xs text-warn">{src.skip_reason}</p>
           )}
@@ -161,14 +165,17 @@ export function SourceRow({ src, platformName }: { src: Source; platformName: st
                 {t('sources.actions.details')}
               </Button>
             )}
-            {src.status === 'failed' && (
+            {(src.status === 'failed' || src.status === 'archived') && (
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={() => retry.mutate(src.id)}
                 disabled={retry.isPending}
               >
-                <RotateCcw size={14} aria-hidden /> {t('sources.actions.retry')}
+                <RotateCcw size={14} aria-hidden />{' '}
+                {src.status === 'archived'
+                  ? t('sources.actions.downloadAgain')
+                  : t('sources.actions.retry')}
               </Button>
             )}
             {!confirming ? (

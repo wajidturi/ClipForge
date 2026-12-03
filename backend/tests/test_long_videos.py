@@ -12,19 +12,19 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from clipforge.ai.prompts import select_user_message
-from clipforge.api.app import create_app
-from clipforge.core import ffmpeg
-from clipforge.core.config import Settings
-from clipforge.db.enums import Platform, SourceStatus
-from clipforge.db.models import Segment, Source, Transcript
-from clipforge.db.session import get_sessionmaker
-from clipforge.jobs.worker import Worker
-from clipforge.pipeline.ingest import downloader
-from clipforge.pipeline.ingest.downloader import Downloader, is_long_section
-from clipforge.pipeline.ingest.timewin import Window, default_window
-from clipforge.pipeline.selection import Sent
-from clipforge.pipeline.selection.windows import LENGTHS, build_candidates
+from cutify.ai.prompts import select_user_message
+from cutify.api.app import create_app
+from cutify.core import ffmpeg
+from cutify.core.config import Settings
+from cutify.db.enums import Platform, SourceStatus
+from cutify.db.models import Segment, Source, Transcript
+from cutify.db.session import get_sessionmaker
+from cutify.jobs.worker import Worker
+from cutify.pipeline.ingest import downloader
+from cutify.pipeline.ingest.downloader import Downloader, is_long_section
+from cutify.pipeline.ingest.timewin import Window, default_window
+from cutify.pipeline.selection import Sent
+from cutify.pipeline.selection.windows import LENGTHS, build_candidates
 
 from .media import make_audio, needs_ffmpeg
 

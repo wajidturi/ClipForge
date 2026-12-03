@@ -6,8 +6,8 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
-from clipforge.api.app import create_app
-from clipforge.jobs.worker import Worker
+from cutify.api.app import create_app
+from cutify.jobs.worker import Worker
 
 
 @pytest.fixture

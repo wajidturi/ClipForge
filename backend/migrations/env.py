@@ -7,10 +7,10 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import Connection
 
-from clipforge.core.config import get_settings
-from clipforge.db import models  # noqa: F401  (registers tables on Base.metadata)
-from clipforge.db.base import Base
-from clipforge.db.session import make_engine
+from cutify.core.config import get_settings
+from cutify.db import models  # noqa: F401  (registers tables on Base.metadata)
+from cutify.db.base import Base
+from cutify.db.session import make_engine
 
 config = context.config
 if config.config_file_name and not config.attributes.get("skip_logging"):

@@ -34,7 +34,7 @@ Targets (RTX 4050-class laptop): transcription ≥ 15× realtime (GPU, `small`);
 ## 3. Deployment
 
 **Local (primary):**
-- `clipforge` launcher (Python entry point) starts api + workers + scheduler, opens browser at `http://127.0.0.1:<port>/?t=<token>`.
+- `cutify` launcher (Python entry point) starts api + workers + scheduler, opens browser at `http://127.0.0.1:<port>/?t=<token>`.
 - First-run `doctor` checks ffmpeg, GPU, disk, downloads models on demand.
 - Windows installer (Phase 11): bundled Python via uv-managed env or PyInstaller one-dir + optional Tauri shell; auto-update through signed GitHub/GitLab releases only.
 

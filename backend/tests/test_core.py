@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from clipforge.core import system
-from clipforge.core.ids import uuid7
-from clipforge.core.paths import SUBDIRS, ensure_data_dirs
-from clipforge.db.base import UTCDateTime
+from cutify.core import system
+from cutify.core.ids import uuid7
+from cutify.core.paths import SUBDIRS, ensure_data_dirs
+from cutify.db.base import UTCDateTime
 
 
 def test_uuid7_version_and_order() -> None:

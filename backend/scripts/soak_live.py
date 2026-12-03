@@ -30,7 +30,7 @@ from typing import Any
 import httpx
 import psutil
 
-from clipforge.core.config import get_settings
+from cutify.core.config import get_settings
 
 ROLES = ("api", "worker", "ffmpeg", "render", "ytdlp", "other")
 # ffmpeg: the recorder's (a child of the API); render: ffmpeg run by the workers
@@ -47,12 +47,12 @@ def role_of(p: psutil.Process) -> str:
             parent = " ".join(p.parent().cmdline()).lower() if p.parent() else ""
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             parent = ""
-        return "ffmpeg" if "clipforge.cli api" in parent else "render"
+        return "ffmpeg" if "cutify.cli api" in parent else "render"
     if "yt-dlp" in name or "yt_dlp" in cmd:
         return "ytdlp"
-    if "clipforge.cli api" in cmd:
+    if "cutify.cli api" in cmd:
         return "api"
-    if "clipforge.cli worker" in cmd:
+    if "cutify.cli worker" in cmd:
         return "worker"
     return "other"
 
@@ -65,9 +65,9 @@ def listener(port: int) -> psutil.Process:
 
 
 def app_root(port: int) -> psutil.Process:
-    """The top process of `clipforge dev` (or the API itself when run alone)."""
+    """The top process of `cutify dev` (or the API itself when run alone)."""
     p = listener(port)
-    while (par := p.parent()) is not None and "clipforge" in " ".join(par.cmdline()).lower():
+    while (par := p.parent()) is not None and "cutify" in " ".join(par.cmdline()).lower():
         p = par
     return p
 

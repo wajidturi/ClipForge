@@ -36,12 +36,13 @@ import {
 } from '@/lib/schedule'
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
+import { PostHelper } from '@/features/schedule/PostHelper'
 import { SendPanel, SendState } from '@/features/schedule/SendPanel'
 import type { Tone } from '@/components/ui'
 import { PageHeader } from './Dashboard'
 
 const input = 'h-8 rounded-md border border-border bg-surface-2 px-2 text-xs'
-const DRAG = 'application/x-clipforge'
+const DRAG = 'application/x-cutify'
 const STATE_TONE: Partial<Record<ScheduleEntry['status'], Tone>> = {
   approved: 'info',
   sending: 'info',
@@ -253,8 +254,10 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
               </button>
             </div>
             <SendState entry={entry} />
-            {sending ? (
+            {sending && entry.platform === 'youtube' ? (
               <SendPanel entry={entry} onBack={() => setSending(false)} />
+            ) : sending ? (
+              <PostHelper entry={entry} onBack={() => setSending(false)} />
             ) : editable ? (
               <form onSubmit={save} className="space-y-3">
                 <label className="block space-y-1">
@@ -281,19 +284,19 @@ function EntryCard({ entry }: { entry: ScheduleEntry }) {
                   <Button size="sm" type="submit" disabled={move.isPending || !when}>
                     {t('runs.save')}
                   </Button>
-                  {entry.platform === 'youtube' && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      type="button"
-                      onClick={() => setSending(true)}
-                    >
-                      <Send size={13} aria-hidden />
-                      {entry.status === 'failed'
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    type="button"
+                    onClick={() => setSending(true)}
+                  >
+                    <Send size={13} aria-hidden />
+                    {entry.platform !== 'youtube'
+                      ? t('schedule.helper.button')
+                      : entry.status === 'failed'
                         ? t('schedule.send.retry')
                         : t('schedule.send.button')}
-                    </Button>
-                  )}
+                  </Button>
                   {short && (
                     <Link
                       to={`/shorts/${short.id}`}

@@ -56,7 +56,7 @@ yt-dlp cuts ranges with FFmpeg stream copy, which can only start at a keyframe/c
 | `CF_DEFAULT_WINDOW_HOURS` | 2 | size of that window (from the end) |
 | `CF_MAX_UPLOAD_MB` | 60000 | upload limit (a 10 h 1080p recording) |
 
-`clipforge update-downloader` updates yt-dlp (sites change often).
+`cutify update-downloader` updates yt-dlp (sites change often).
 
 ## API
 

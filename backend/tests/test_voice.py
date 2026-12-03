@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 from fastapi.testclient import TestClient
 
-from clipforge.core import ffmpeg
-from clipforge.pipeline.render import scene as sc
-from clipforge.pipeline.render.scene_render import (
+from cutify.core import ffmpeg
+from cutify.pipeline.render import scene as sc
+from cutify.pipeline.render.scene_render import (
     VOICE_RAMP_S,
     CutPlan,
     audio_graph,

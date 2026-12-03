@@ -1,4 +1,4 @@
-# ClipForge
+# Cutify
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -20,13 +20,13 @@ Details, manual commands and troubleshooting: [docs/setup.md](docs/setup.md).
 ## Repository layout
 
 ```
-backend/            Python package `clipforge` (FastAPI API, job queue, workers, CLI)
-  src/clipforge/
+backend/            Python package `cutify` (FastAPI API, job queue, workers, CLI)
+  src/cutify/
     api/            HTTP routes, WebSocket, schemas, event hub
     core/           config, logging, ids, data paths, system profile / doctor
     db/             SQLAlchemy models (29 tables), enums, session, migration helpers
     jobs/           queue (leases, retries, cancel), worker, handler registry, handlers/
-    cli.py          `clipforge dev | api | worker | doctor | db | openapi`
+    cli.py          `cutify dev | api | worker | doctor | db | openapi`
   migrations/       Alembic migrations
   tests/            pytest
 frontend/           React 19 + TypeScript + Vite + Tailwind

@@ -9,14 +9,14 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from clipforge.core.config import get_settings
-from clipforge.db.models import Job, Short
-from clipforge.db.session import get_sessionmaker
-from clipforge.pipeline.render import raster, reframe
-from clipforge.pipeline.render import scene as sc
-from clipforge.pipeline.render.edl import CaptionWord
-from clipforge.pipeline.render.reframe import Box
-from clipforge.services import cuts
+from cutify.core.config import get_settings
+from cutify.db.models import Job, Short
+from cutify.db.session import get_sessionmaker
+from cutify.pipeline.render import raster, reframe
+from cutify.pipeline.render import scene as sc
+from cutify.pipeline.render.edl import CaptionWord
+from cutify.pipeline.render.reframe import Box
+from cutify.services import cuts
 
 from .media import needs_ffmpeg
 from .test_render_flow import client, media_path, offline_faces, render, run_jobs, seed_short
@@ -266,7 +266,7 @@ def test_one_click_run_with_whole_clips_queues_template_renders(client: TestClie
         },
     )
     assert r.status_code == 201, r.text
-    from clipforge.jobs.worker import Worker
+    from cutify.jobs.worker import Worker
 
     Worker("t", caps=("cpu",)).run_once()  # picking only
     run = client.get(f"/api/v1/runs/{r.json()['id']}").json()
@@ -281,8 +281,8 @@ def test_one_click_run_with_whole_clips_queues_template_renders(client: TestClie
 
 
 def test_whole_clip_spans_all_speech_of_a_short_source() -> None:
-    from clipforge.pipeline.selection import Candidate, Sent
-    from clipforge.services.runs import whole_picks
+    from cutify.pipeline.selection import Candidate, Sent
+    from cutify.services.runs import whole_picks
 
     sents = {"s": [Sent("s", i, i * 5.0, i * 5.0 + 4.5, f"line {i}", 40) for i in range(9)]}
     pool = [Candidate(1, "s", 10.0, 30.0, 70, 2, 5, 20.0, head="line 2")]

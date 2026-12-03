@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime, time, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from clipforge.db.enums import (
+from cutify.db.enums import (
     AssetKind,
     AssetOwner,
     Platform,
@@ -20,9 +20,9 @@ from clipforge.db.enums import (
     VersionOrigin,
     VersionStatus,
 )
-from clipforge.db.models import MediaAsset, ScheduleEntry, Short, ShortVersion, Source
-from clipforge.db.session import get_sessionmaker
-from clipforge.services import schedule as sched
+from cutify.db.models import MediaAsset, ScheduleEntry, Short, ShortVersion, Source
+from cutify.db.session import get_sessionmaker
+from cutify.services import schedule as sched
 
 from .test_render_flow import client
 

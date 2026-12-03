@@ -1,7 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { AppShell } from './app/AppShell'
-import { NAV } from './app/nav'
 import { makeQueryClient } from './lib/queryClient'
 import { Brand } from './pages/Brand'
 import { Create } from './pages/Create'
@@ -17,7 +16,6 @@ import { Settings } from './pages/Settings'
 import { Studio } from './pages/Studio'
 import { Welcome } from './pages/Welcome'
 import { Insights } from './pages/Insights'
-import { Placeholder } from './pages/Placeholder'
 import { SourceDetail } from './pages/SourceDetail'
 import { Sources } from './pages/Sources'
 
@@ -45,13 +43,6 @@ export default function App() {
             <Route path="brand" element={<Brand />} />
             <Route path="schedule" element={<Schedule />} />
             <Route path="insights" element={<Insights />} />
-            {NAV.filter((n) => n.phase).map((n) => (
-              <Route
-                key={n.to}
-                path={n.to.slice(1)}
-                element={<Placeholder navKey={n.key} phase={n.phase!} />}
-              />
-            ))}
             <Route path="*" element={<Dashboard />} />
           </Route>
         </Routes>

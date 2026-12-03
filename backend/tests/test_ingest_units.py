@@ -7,15 +7,15 @@ import pytest
 import yt_dlp
 from yt_dlp.utils import DownloadCancelled
 
-from clipforge.db.enums import Platform
-from clipforge.pipeline.ingest import errors
-from clipforge.pipeline.ingest.downloader import Downloader, parse_info
-from clipforge.pipeline.ingest.resolver import (
+from cutify.db.enums import Platform
+from cutify.pipeline.ingest import errors
+from cutify.pipeline.ingest.downloader import Downloader, parse_info
+from cutify.pipeline.ingest.resolver import (
     InvalidSourceError,
     platform_from_extractor,
     resolve_url,
 )
-from clipforge.pipeline.ingest.timewin import (
+from cutify.pipeline.ingest.timewin import (
     InvalidTimeError,
     Window,
     default_window,
@@ -306,7 +306,7 @@ def test_a_stalled_section_download_is_tried_again(tmp_path: Path) -> None:
 def test_stall_guard_ends_ffmpeg_when_the_file_stops_growing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from clipforge.pipeline.ingest import downloader as dl
+    from cutify.pipeline.ingest import downloader as dl
 
     killed: list[int] = []
     monkeypatch.setattr(dl._StallGuard, "_kill_ffmpeg", lambda self: killed.append(1))

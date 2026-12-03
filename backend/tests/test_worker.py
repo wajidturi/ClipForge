@@ -5,9 +5,9 @@ import time
 
 from sqlalchemy.orm import Session
 
-from clipforge.db.enums import JobStatus
-from clipforge.jobs import queue
-from clipforge.jobs.worker import Worker
+from cutify.db.enums import JobStatus
+from cutify.jobs import queue
+from cutify.jobs.worker import Worker
 
 
 def _wait(db: Session, job_id, status: JobStatus, timeout: float = 10) -> None:  # type: ignore[no-untyped-def]

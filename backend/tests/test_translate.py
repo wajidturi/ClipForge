@@ -10,11 +10,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from clipforge.jobs.registry import JobContext
-from clipforge.pipeline import translate as tl
-from clipforge.pipeline.render import fonts
-from clipforge.pipeline.render.captions import build_ass
-from clipforge.pipeline.render.edl import CaptionWord
+from cutify.jobs.registry import JobContext
+from cutify.pipeline import translate as tl
+from cutify.pipeline.render import fonts
+from cutify.pipeline.render.captions import build_ass
+from cutify.pipeline.render.edl import CaptionWord
 
 from .media import needs_ffmpeg
 from .test_render_flow import client, run_jobs, seed_short
@@ -141,7 +141,7 @@ def test_urdu_line_starts_on_the_right(tmp_path: Path) -> None:
     import numpy as np
     from PIL import Image
 
-    from clipforge.core import ffmpeg
+    from cutify.core import ffmpeg
 
     words = [CaptionWord(0, 0.5, "یہ"), CaptionWord(0.5, 1, "بالکل"), CaptionWord(1, 1.6, "پاگل")]
     ass = build_ass(words, settings={"y": 0.5, "words": 3}, duration=2.0, size=(1080, 600))

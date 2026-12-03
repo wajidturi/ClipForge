@@ -4,7 +4,7 @@
     {
       "name": "backend",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "--project", "backend", "clipforge", "dev"],
+      "runtimeArgs": ["run", "--project", "backend", "cutify", "dev"],
       "port": 8800
     },
     {

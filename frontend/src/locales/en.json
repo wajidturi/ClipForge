@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "ClipForge"
+    "name": "Cutify"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -31,7 +31,7 @@
     "jobs": "Background jobs",
     "jobsEmpty": "No jobs yet. Run a self-test to check that workers are processing jobs.",
     "selftest": "Run self-test",
-    "noWorkers": "Queued jobs wait for a worker. Start one with: clipforge dev",
+    "noWorkers": "Queued jobs wait for a worker. Start one with: cutify dev",
     "overview": "Overview",
     "tiles": {
       "sources": "Sources ready",
@@ -101,7 +101,8 @@
       "analyzing": "Analyzing",
       "ready": "Ready",
       "failed": "Failed",
-      "skipped": "Skipped"
+      "skipped": "Skipped",
+      "archived": "Archived"
     },
     "actions": {
       "details": "Details",
@@ -111,7 +112,8 @@
       "yesDelete": "Delete permanently",
       "keep": "Keep",
       "confirmSize": "Delete this source, its files and the Shorts made from it? Frees {{size}}. This cannot be undone.",
-      "busy": "Wait until it is done (or cancel its job)"
+      "busy": "Wait until it is done (or cancel its job)",
+      "downloadAgain": "Download again"
     },
     "detail": {
       "length": "Length",
@@ -167,7 +169,7 @@
   },
   "create": {
     "title": "Create Shorts",
-    "subtitle": "Choose sources, how to pick moments and a template. ClipForge picks the moments and renders finished Shorts; you review and customise them afterwards.",
+    "subtitle": "Choose sources, how to pick moments and a template. Cutify picks the moments and renders finished Shorts; you review and customise them afterwards.",
     "sources": "Sources ({{n}} selected)",
     "all": "Select all",
     "none": "Clear",
@@ -286,10 +288,6 @@
       "fail": "failed",
       "none": "–"
     }
-  },
-  "placeholder": {
-    "title": "{{page}}",
-    "body": "This area is built in Phase {{phase}} of the roadmap."
   },
   "error": {
     "generic": "Something went wrong",
@@ -591,7 +589,7 @@
     }
   },
   "welcome": {
-    "title": "Welcome to ClipForge",
+    "title": "Welcome to Cutify",
     "subtitle": "Three quick steps and you are ready to make Shorts.",
     "steps": "Setup steps",
     "step": {
@@ -600,7 +598,7 @@
       "source": "First video"
     },
     "head": {
-      "system": "What ClipForge does, and a quick check of this PC",
+      "system": "What Cutify does, and a quick check of this PC",
       "ai": "Choose how moments are picked",
       "source": "Add your first long video"
     },
@@ -646,7 +644,7 @@
     },
     "generate": {
       "title": "Generate your Short",
-      "body": "Pick a template. ClipForge cuts the moment, frames the facecam and gameplay, adds captions and effects. Then you can customise everything here.",
+      "body": "Pick a template. Cutify cuts the moment, frames the facecam and gameplay, adds captions and effects. Then you can customise everything here.",
       "legacy": "This Short was rendered before templates existed. Generate it once with a template to unlock live editing (the old version is kept).",
       "go": "Generate video"
     },
@@ -960,7 +958,7 @@
     "stoppedAll_other": "Stopped {{count}} jobs",
     "stopping": "Stopping “{{name}}”…",
     "stopOne": "Stop {{name}}",
-    "stopFailed": "Couldn't stop the job. Check that ClipForge is still running.",
+    "stopFailed": "Couldn't stop the job. Check that Cutify is still running.",
     "history": "History",
     "historyEmpty": "No finished jobs.",
     "clearHistory": "Clear history",
@@ -1198,7 +1196,7 @@
     "music": "Music bed",
     "duck": "Quieter when talking",
     "duckHelp": "In the rendered video the music dips while someone talks.",
-    "empty": "No meme sounds or music yet. Both are made by ClipForge itself, so there are no copyright worries.",
+    "empty": "No meme sounds or music yet. Both are made by Cutify itself, so there are no copyright worries.",
     "mood": {
       "shock": "Shock",
       "hype": "Hype",
@@ -1311,7 +1309,7 @@
       "description": "Description",
       "tags": "Tags",
       "when": "Goes public",
-      "whenScheduled": "{{when}} (YouTube publishes it then, even if ClipForge is closed)",
+      "whenScheduled": "{{when}} (YouTube publishes it then, even if Cutify is closed)",
       "whenNow": "Right away (the time has passed)",
       "size": "Video",
       "privateNote": "Until your API project is audited, YouTube may keep it private: check it in YouTube Studio.",
@@ -1329,11 +1327,28 @@
       "sent": "Sent",
       "failed": "Failed",
       "approved": "Confirmed"
+    },
+    "helper": {
+      "button": "Post it…",
+      "intro": "{{name}} is posted by hand. Three clicks, then post it there:",
+      "download": "Download the video",
+      "copy": "Copy the caption",
+      "copied": "Caption copied",
+      "copyFailed": "Couldn't copy: select the caption and copy it yourself",
+      "open": "Open {{name}}",
+      "tip": {
+        "tiktok": "On TikTok: drop the video in, paste the caption, press Post.",
+        "instagram": "On Instagram: press + Create, choose the video, paste the caption, Share.",
+        "facebook": "On Facebook: choose the video, paste the caption, Publish.",
+        "x": "On X: add the video with the picture icon, paste the caption, Post."
+      },
+      "link": "Link to the post (optional, for Insights)",
+      "done": "I posted it"
     }
   },
   "youtube": {
     "title": "YouTube",
-    "intro": "Connect your channel to upload Shorts after you confirm each one. ClipForge uses your own Google API client, so the uploads count against your own quota (about 6 a day) and nobody else sees your videos or tokens.",
+    "intro": "Connect your channel to upload Shorts after you confirm each one. Cutify uses your own Google API client, so the uploads count against your own quota (about 6 a day) and nobody else sees your videos or tokens.",
     "status": {
       "ok": "Connected",
       "error": "Needs attention",
@@ -1348,7 +1363,7 @@
     "disconnect": "Disconnect",
     "howTitle": "How to get a Google client (about 5 minutes, once)",
     "how": {
-      "project": "Open the Google Cloud console and create a project (any name, e.g. <b>ClipForge</b>).",
+      "project": "Open the Google Cloud console and create a project (any name, e.g. <b>Cutify</b>).",
       "api": "In <b>APIs & Services › Library</b>, find <b>YouTube Data API v3</b> and press <b>Enable</b>. Do the same for <b>YouTube Analytics API</b> (watch time for Insights).",
       "consent": "In <b>Google Auth Platform</b> (OAuth consent screen), choose <b>External</b>, give the app a name and your email.",
       "publish": "Under <b>Audience</b>, press <b>Publish app</b> (In production). Otherwise Google ends the connection after 7 days. Google will warn that the app isn't verified: that's expected for your own app; choose <b>Advanced › Go to …</b> when you connect.",
@@ -1356,7 +1371,7 @@
       "paste": "Copy the <b>Client ID</b> and <b>Client secret</b> into the boxes below, press <b>Save client</b>, then <b>Connect YouTube</b>."
     },
     "openConsole": "Open Google Cloud console",
-    "private": "Until Google audits your API project, YouTube keeps videos uploaded through it private. You can make them public in YouTube Studio, or apply for the audit (YouTube API Services audit form) to let ClipForge publish them at the planned time.",
+    "private": "Until Google audits your API project, YouTube keeps videos uploaded through it private. You can make them public in YouTube Studio, or apply for the audit (YouTube API Services audit form) to let Cutify publish them at the planned time.",
     "clientId": "Client ID",
     "secret": "Client secret",
     "secretKept": "Saved (leave empty to keep it)",
@@ -1475,7 +1490,7 @@
     },
     "link": {
       "open": "Add a posted link",
-      "help": "Posted a Short by hand? Pick it, paste the link and it is tracked like the ones ClipForge sent.",
+      "help": "Posted a Short by hand? Pick it, paste the link and it is tracked like the ones Cutify sent.",
       "short": "Short",
       "search": "Search your Shorts",
       "pick": "Choose a Short",
@@ -1486,5 +1501,47 @@
       "save": "Add",
       "done": "Post added"
     }
+  },
+  "storage": {
+    "title": "Storage",
+    "intro": "What Cutify keeps on this computer. A cleanup only removes what Cutify can make or download again.",
+    "folders": {
+      "sources": "Source videos",
+      "renders": "Rendered Shorts",
+      "models": "AI models",
+      "previews": "Preview strips",
+      "live": "Live recordings",
+      "brand": "Brand images",
+      "backups": "Backups",
+      "tmp": "Temporary files"
+    },
+    "database": "Database",
+    "free": "{{free}} free of {{total}} on this disk",
+    "after": "Clean up what wasn't used for",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "never": "Never (off)",
+    "saved": "Cleanup setting saved",
+    "rules": "Removed: Shorts in the trash, dropped picks, cut caches, leftovers, and the video files of link sources whose Shorts are all done (download them again any time). Uploaded videos and Shorts you still use are never removed. Runs by itself once a day.",
+    "archived_one": "{{count}} source was archived to free space: Sources › Download again brings it back.",
+    "archived_other": "{{count}} sources were archived to free space: Sources › Download again brings them back.",
+    "last": "Last cleanup {{at}}: {{size}} freed",
+    "offHint": "Cleanup is off",
+    "preview": "Preview cleanup",
+    "nothing": "Nothing to clean up right now.",
+    "kinds": {
+      "trash_one": "{{count}} Short in the trash or dropped",
+      "trash_other": "{{count}} Shorts in the trash or dropped",
+      "source_one": "{{count}} unused source video",
+      "source_other": "{{count}} unused source videos",
+      "cache_one": "{{count}} cached cut",
+      "cache_other": "{{count}} cached cuts",
+      "leftover_one": "{{count}} leftover file",
+      "leftover_other": "{{count}} leftover files"
+    },
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more",
+    "cleanNow": "Clean up now ({{size}})",
+    "cleaned": "Cleaned up: {{size}} freed"
   }
 }

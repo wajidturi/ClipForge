@@ -12,9 +12,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from clipforge.ai.base import Usage
-from clipforge.core.config import get_settings
-from clipforge.db.enums import (
+from cutify.ai.base import Usage
+from cutify.core.config import get_settings
+from cutify.db.enums import (
     AssetKind,
     AssetOwner,
     EditStatus,
@@ -24,7 +24,7 @@ from clipforge.db.enums import (
     VersionOrigin,
     VersionStatus,
 )
-from clipforge.db.models import (
+from cutify.db.models import (
     EditRequest,
     Job,
     MediaAsset,
@@ -33,9 +33,9 @@ from clipforge.db.models import (
     ShortVersion,
     Source,
 )
-from clipforge.db.session import get_sessionmaker
-from clipforge.services import ai_edit, settings_store
-from clipforge.services import render as render_svc
+from cutify.db.session import get_sessionmaker
+from cutify.services import ai_edit, settings_store
+from cutify.services import render as render_svc
 
 from .media import needs_ffmpeg
 from .test_render_flow import client, media_path, offline_faces, render, run_jobs, seed_short
@@ -153,7 +153,7 @@ def test_auto_render_queues_renders_when_a_run_finishes(client: TestClient) -> N
         "/api/v1/runs", json={"source_ids": [seed_source()], "n": 2, "pick_mode": "free"}
     )
     w_run = r.json()["id"]
-    from clipforge.jobs.worker import Worker
+    from cutify.jobs.worker import Worker
 
     Worker("t", caps=("cpu",)).run_once()  # only the picking job (renders need net too)
     shorts = client.get(f"/api/v1/runs/{w_run}").json()["shorts"]
@@ -266,7 +266,7 @@ def test_export_single_and_run_zip(client: TestClient) -> None:
 
 
 def test_link_at_handles_platforms() -> None:
-    from clipforge.services.export import link_at
+    from cutify.services.export import link_at
 
     yt = Source(platform=Platform.youtube, url="https://www.youtube.com/watch?v=abc&t=5s")
     assert link_at(yt, 125.7) == "https://www.youtube.com/watch?v=abc&t=125s"
@@ -346,7 +346,7 @@ def test_ai_edit_text_only_needs_no_render_and_bad_ops_are_dropped(
             ],
         )
     )
-    monkeypatch.setattr("clipforge.api.routes_shorts.make_provider", lambda s: prov)
+    monkeypatch.setattr("cutify.api.routes_shorts.make_provider", lambda s: prov)
     plan = client.post(f"/api/v1/shorts/{sid}/ai-edit", json={"instruction": "better title"}).json()
     assert "Transcript of the clip" in prov.prompts[0] and "word20" in prov.prompts[0]
     assert [o["op"] for o in plan["plan"]["ops"]] == ["set_title", "set_hashtags"]
@@ -390,7 +390,7 @@ def test_caption_fixes_reach_the_video_and_survive_rerender(
             summary="fix", ops=[ai_edit.EditOp(op="fix_word", wrong="word24", right="Ranger")]
         )
     )
-    monkeypatch.setattr("clipforge.api.routes_shorts.make_provider", lambda s: prov)
+    monkeypatch.setattr("cutify.api.routes_shorts.make_provider", lambda s: prov)
     plan = client.post(f"/api/v1/shorts/{sid}/ai-edit", json={"instruction": "fix the name"}).json()
     client.post(f"/api/v1/edits/{plan['id']}/apply")
     run_jobs()
@@ -449,7 +449,7 @@ def test_missing_hook_is_written_in_a_focused_second_call(
     prov = TwoStep(
         ai_edit.EditPlan(summary="style", ops=[ai_edit.EditOp(op="set_style", style="karaoke")])
     )
-    monkeypatch.setattr("clipforge.api.routes_shorts.make_provider", lambda s: prov)
+    monkeypatch.setattr("cutify.api.routes_shorts.make_provider", lambda s: prov)
     plan = client.post(
         f"/api/v1/shorts/{sid}/ai-edit", json={"instruction": "punchier hook, karaoke style"}
     ).json()

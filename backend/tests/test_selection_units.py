@@ -6,16 +6,16 @@ from typing import Any
 import httpx
 import pytest
 
-from clipforge.ai.base import AIError, Usage
-from clipforge.ai.ollama import OllamaProvider
-from clipforge.ai.prompts import AIPick, AIPickList, select_user_message
-from clipforge.pipeline.selection import Pick, Sent
-from clipforge.pipeline.selection.ai_picker import ai_picks
-from clipforge.pipeline.selection.callbacks import find_callbacks
-from clipforge.pipeline.selection.evaluate import Range, evaluate
-from clipforge.pipeline.selection.heuristic import heuristic_picks, keywords
-from clipforge.pipeline.selection.validate import clean_hashtags, clean_hook, snap, validate
-from clipforge.pipeline.selection.windows import build_candidates, window_score
+from cutify.ai.base import AIError, Usage
+from cutify.ai.ollama import OllamaProvider
+from cutify.ai.prompts import AIPick, AIPickList, select_user_message
+from cutify.pipeline.selection import Pick, Sent
+from cutify.pipeline.selection.ai_picker import ai_picks
+from cutify.pipeline.selection.callbacks import find_callbacks
+from cutify.pipeline.selection.evaluate import Range, evaluate
+from cutify.pipeline.selection.heuristic import heuristic_picks, keywords
+from cutify.pipeline.selection.validate import clean_hashtags, clean_hook, snap, validate
+from cutify.pipeline.selection.windows import build_candidates, window_score
 
 SRC = "src-1"
 

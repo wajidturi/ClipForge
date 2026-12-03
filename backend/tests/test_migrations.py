@@ -5,12 +5,12 @@ import os
 import pytest
 from sqlalchemy import create_engine, inspect
 
-from clipforge.core.config import get_settings
-from clipforge.db import (
+from cutify.core.config import get_settings
+from cutify.db import (
     migrate,
     models,  # noqa: F401
 )
-from clipforge.db.base import Base
+from cutify.db.base import Base
 
 EXPECTED = set(Base.metadata.tables)
 

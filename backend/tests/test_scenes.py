@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from clipforge.pipeline.selection.scenes import Activity, activity_from_curves, find_scenes
+from cutify.pipeline.selection.scenes import Activity, activity_from_curves, find_scenes
 
 
 def act(busy: list[tuple[int, int]], n: int = 600, offset: float = 0.0) -> Activity:

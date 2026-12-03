@@ -1,6 +1,7 @@
 import { Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, NavLink, Outlet } from 'react-router'
+import { CutifyMark } from '@/components/CutifyMark'
 import { Toaster } from '@/components/feedback'
 import { useConnection, useServerEvents } from '@/lib/events'
 import { settingValue, useSettings } from '@/lib/settings'
@@ -36,7 +37,7 @@ export function AppShell() {
     <div className="flex h-full">
       <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-surface">
         <div className="flex h-14 items-center gap-2.5 px-5">
-          <img src="/favicon.svg" alt="" className="size-6" />
+          <CutifyMark className="size-7 text-fg" />
           <span className="font-semibold tracking-tight">{t('app.name')}</span>
         </div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Main">

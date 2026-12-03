@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import httpx
 
-from clipforge.pipeline.live.twitch_ads import AdFilter, AdFreePlaylist, is_twitch
+from cutify.pipeline.live.twitch_ads import AdFilter, AdFreePlaylist, is_twitch
 
 HEAD = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:5\n"
 
@@ -93,7 +93,7 @@ def test_only_twitch_pages_use_it() -> None:
 def test_playlist_reloads_stay_out_of_the_log() -> None:
     import logging
 
-    from clipforge.pipeline.live.twitch_ads import _QuietPlaylistReloads
+    from cutify.pipeline.live.twitch_ads import _QuietPlaylistReloads
 
     def rec(url: str) -> logging.LogRecord:
         return logging.LogRecord("httpx", logging.INFO, "", 0, "%s %s", ("GET", url), None)

@@ -9,13 +9,13 @@ import pytest
 import yt_dlp
 from fastapi.testclient import TestClient
 
-from clipforge.api.app import create_app
-from clipforge.db.enums import Platform, SourceStatus
-from clipforge.db.models import Source
-from clipforge.db.session import get_sessionmaker
-from clipforge.pipeline.ingest import channels
-from clipforge.pipeline.ingest.resolver import InvalidSourceError
-from clipforge.services import creators as creators_svc
+from cutify.api.app import create_app
+from cutify.db.enums import Platform, SourceStatus
+from cutify.db.models import Source
+from cutify.db.session import get_sessionmaker
+from cutify.pipeline.ingest import channels
+from cutify.pipeline.ingest.resolver import InvalidSourceError
+from cutify.services import creators as creators_svc
 
 
 @pytest.mark.parametrize(

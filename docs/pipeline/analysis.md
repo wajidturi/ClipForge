@@ -44,7 +44,7 @@ HEAT weights: loud 0.25 · chat 0.25 · clip 0.15 · replay 0.15 · moment 0.10 
 | `CF_WHISPER_MODEL` | auto (`small` GPU / `base` CPU) | e.g. `medium`, `large-v3-turbo` |
 | `CF_WHISPER_DEVICE` | `auto` | `cuda` / `cpu` |
 | `CF_TRANSCRIBE_LANGUAGE` | detect | e.g. `en`, `ur`, `hi` |
-| `CF_ML_WORKERS` | 1 | how many `clipforge dev` workers may run ML jobs (bounds GPU memory) |
+| `CF_ML_WORKERS` | 1 | how many `cutify dev` workers may run ML jobs (bounds GPU memory) |
 | `CF_VISION_ENABLED` | true | picture analysis |
 | `CF_BANNER_OCR` | false | on-screen banners (slow on CPU) |
 | `CF_BANNER_WORDS` | built-in list | JSON list, e.g. `["VICTORY","DEFEAT"]` |

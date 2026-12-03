@@ -14,8 +14,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-/** Sidebar entries. `phase` = roadmap phase that builds the page (placeholder until then). */
-export type NavItem = { to: string; key: string; icon: LucideIcon; phase?: number }
+/** Sidebar entries. */
+export type NavItem = { to: string; key: string; icon: LucideIcon }
 
 export const NAV: NavItem[] = [
   { to: '/', key: 'dashboard', icon: Gauge },

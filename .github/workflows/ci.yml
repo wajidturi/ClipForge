@@ -36,7 +36,7 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run mypy
-      - run: uv run pytest --cov=clipforge --cov-report=term-missing
+      - run: uv run pytest --cov=cutify --cov-report=term-missing
 
   backend-postgres:
     name: Backend migrations (PostgreSQL)
@@ -45,17 +45,17 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: clipforge
-          POSTGRES_PASSWORD: clipforge
-          POSTGRES_DB: clipforge_test
+          POSTGRES_USER: cutify
+          POSTGRES_PASSWORD: cutify
+          POSTGRES_DB: cutify_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U clipforge" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U cutify" --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: backend
     env:
-      CF_TEST_POSTGRES_URL: postgresql+psycopg://clipforge:clipforge@localhost:5432/clipforge_test
+      CF_TEST_POSTGRES_URL: postgresql+psycopg://cutify:cutify@localhost:5432/cutify_test
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

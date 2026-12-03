@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "ClipForge API",
+    "title": "Cutify API",
     "version": "0.1.0"
   },
   "paths": {
@@ -3571,6 +3571,93 @@
         }
       }
     },
+    "/api/v1/schedule/{entry_id}/video": {
+      "get": {
+        "tags": ["schedule"],
+        "summary": "Entry Video",
+        "description": "The post's video as a download (Post helper).",
+        "operationId": "entry_video_api_v1_schedule__entry_id__video_get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/schedule/{entry_id}/posted": {
+      "post": {
+        "tags": ["schedule"],
+        "summary": "Mark Posted",
+        "description": "Posted by hand (TikTok, Instagram, Facebook, X): the post counts as sent.",
+        "operationId": "mark_posted_api_v1_schedule__entry_id__posted_post",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/schedule/{entry_id}/send": {
       "get": {
         "tags": ["schedule"],
@@ -4238,6 +4325,65 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InsightsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage": {
+      "get": {
+        "tags": ["storage"],
+        "summary": "Get Storage",
+        "operationId": "get_storage_api_v1_storage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/cleanup": {
+      "post": {
+        "tags": ["storage"],
+        "summary": "Cleanup",
+        "description": "`dry_run` (the default) only lists what would go; otherwise it goes.",
+        "operationId": "cleanup_api_v1_storage_cleanup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleanupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupReport"
                 }
               }
             }
@@ -5753,6 +5899,79 @@
         "type": "object",
         "required": ["name", "ok", "detail", "fix", "required"],
         "title": "CheckOut"
+      },
+      "CleanupIn": {
+        "properties": {
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "CleanupIn"
+      },
+      "CleanupItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          }
+        },
+        "type": "object",
+        "required": ["kind", "label", "bytes", "ref"],
+        "title": "CleanupItem"
+      },
+      "CleanupReport": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CleanupItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": ["at", "days", "dry_run", "bytes", "counts"],
+        "title": "CleanupReport"
       },
       "ClientIn": {
         "properties": {
@@ -8750,6 +8969,24 @@
         ],
         "title": "PostOut"
       },
+      "PostedIn": {
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "title": "PostedIn"
+      },
       "PreviewVideo": {
         "properties": {
           "creator": {
@@ -11201,7 +11438,7 @@
       },
       "SourceStatus": {
         "type": "string",
-        "enum": ["new", "downloading", "analyzing", "ready", "failed", "skipped"],
+        "enum": ["new", "downloading", "analyzing", "ready", "failed", "skipped", "archived"],
         "title": "SourceStatus"
       },
       "StatsOut": {
@@ -11247,6 +11484,34 @@
         "type": "object",
         "required": ["sources", "sources_ready", "shorts", "qc", "runs", "renders", "active_jobs"],
         "title": "StatsOut"
+      },
+      "StorageOut": {
+        "properties": {
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "retention_days": {
+            "type": "integer",
+            "title": "Retention Days"
+          },
+          "archived": {
+            "type": "integer",
+            "title": "Archived"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CleanupReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": ["usage", "retention_days", "archived", "last"],
+        "title": "StorageOut"
       },
       "StudioData": {
         "properties": {
@@ -11665,6 +11930,36 @@
         "type": "object",
         "required": ["languages", "model_ready", "source"],
         "title": "TranslateInfo"
+      },
+      "Usage": {
+        "properties": {
+          "folders": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Folders"
+          },
+          "database": {
+            "type": "integer",
+            "title": "Database"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "disk_free": {
+            "type": "integer",
+            "title": "Disk Free"
+          },
+          "disk_total": {
+            "type": "integer",
+            "title": "Disk Total"
+          }
+        },
+        "type": "object",
+        "required": ["folders", "database", "total", "disk_free", "disk_total"],
+        "title": "Usage"
       },
       "ValidationError": {
         "properties": {

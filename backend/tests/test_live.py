@@ -17,16 +17,16 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from clipforge.api.app import create_app
-from clipforge.core import ffmpeg
-from clipforge.core.config import get_settings
-from clipforge.db.enums import Platform, SourceStatus
-from clipforge.db.models import Run, Source
-from clipforge.db.session import get_sessionmaker
-from clipforge.pipeline.live import recorder as rec_mod
-from clipforge.pipeline.live.chat import ChatMessage, Spike
-from clipforge.pipeline.live.recorder import Buffer, Recorder, StreamInfo, StreamOfflineError
-from clipforge.services import live as live_svc
+from cutify.api.app import create_app
+from cutify.core import ffmpeg
+from cutify.core.config import get_settings
+from cutify.db.enums import Platform, SourceStatus
+from cutify.db.models import Run, Source
+from cutify.db.session import get_sessionmaker
+from cutify.pipeline.live import recorder as rec_mod
+from cutify.pipeline.live.chat import ChatMessage, Spike
+from cutify.pipeline.live.recorder import Buffer, Recorder, StreamInfo, StreamOfflineError
+from cutify.services import live as live_svc
 
 from .media import make_video, needs_ffmpeg
 
@@ -386,10 +386,10 @@ def test_auto_short_run_after_analysis(client: TestClient) -> None:
 def test_creator_going_live_starts_recording(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from clipforge.db.enums import ClipPolicy
-    from clipforge.db.models import Creator
-    from clipforge.pipeline.ingest import channels
-    from clipforge.services import creators
+    from cutify.db.enums import ClipPolicy
+    from cutify.db.models import Creator
+    from cutify.pipeline.ingest import channels
+    from cutify.services import creators
 
     is_live = [False]
     monkeypatch.setattr(channels, "live_status", lambda ch: channels.LiveInfo(is_live[0]))

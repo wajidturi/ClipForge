@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from clipforge.pipeline.render import caption_preview, captions
-from clipforge.pipeline.render import scene as sc
-from clipforge.pipeline.render.edl import CaptionWord
+from cutify.pipeline.render import caption_preview, captions
+from cutify.pipeline.render import scene as sc
+from cutify.pipeline.render.edl import CaptionWord
 
 GOLDEN = Path(__file__).parent / "golden" / "captions"
 WORDS = [
@@ -133,7 +133,7 @@ def test_words_after_a_coloured_one_keep_the_styles_colour() -> None:
 
 def test_em_scale_turns_ass_sizes_into_browser_px() -> None:
     """The studio drew captions 12-41 % too big: libass reads a size as line height."""
-    from clipforge.pipeline.render import fonts
+    from cutify.pipeline.render import fonts
 
     for f in fonts.available():
         assert 0.6 < fonts.em_scale(f.id) <= 1.0

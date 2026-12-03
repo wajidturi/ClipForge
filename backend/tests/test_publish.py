@@ -14,12 +14,12 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from clipforge.core import secrets
-from clipforge.core.config import get_settings
-from clipforge.db.enums import ScheduleStatus, ShortStatus
-from clipforge.db.models import Integration, ScheduleEntry, Short
-from clipforge.db.session import get_sessionmaker
-from clipforge.services import youtube as yt
+from cutify.core import secrets
+from cutify.core.config import get_settings
+from cutify.db.enums import ScheduleStatus, ShortStatus
+from cutify.db.models import Integration, ScheduleEntry, Short
+from cutify.db.session import get_sessionmaker
+from cutify.services import youtube as yt
 
 from .test_render_flow import client, run_jobs
 from .test_schedule import seed, soon, status_of
@@ -130,7 +130,7 @@ def connect(c: TestClient) -> None:
 
 
 def with_video(short_id: str) -> Path:
-    from clipforge.db.models import MediaAsset
+    from cutify.db.models import MediaAsset
 
     with get_sessionmaker()() as s:
         sh = s.get(Short, uuid.UUID(short_id))
@@ -316,3 +316,62 @@ def test_only_youtube_is_sent_and_only_approved_shorts(
         s.commit()
     p = client.get(f"/api/v1/schedule/{y['id']}/send").json()
     assert any("approve the Short again" in x for x in p["problems"])
+
+
+def test_post_helper_download_and_mark_posted(client: TestClient) -> None:
+    c = client
+    (a,) = seed(1)
+    with get_sessionmaker()() as s:
+        sh = s.get(Short, uuid.UUID(a))
+        assert sh is not None
+        sh.title = "Typical Gamer: <Big> Escape!"
+        s.commit()
+    with_video(a)
+    tt = c.post("/api/v1/schedule", json={"short_id": a, "at": soon(), "platform": "tiktok"})
+    ig = c.post("/api/v1/schedule", json={"short_id": a, "at": soon(5), "platform": "instagram"})
+    tid, iid = tt.json()["id"], ig.json()["id"]
+    assert status_of(a) == ShortStatus.scheduled
+
+    r = c.get(f"/api/v1/schedule/{tid}/video")
+    assert r.status_code == 200 and r.content == VIDEO
+    assert r.headers["content-type"] == "video/mp4"
+    assert r.headers["content-disposition"].endswith("Typical%20Gamer%20Big%20Escape.mp4")
+
+    bad = c.post(f"/api/v1/schedule/{tid}/posted", json={"url": "tiktok.com/x"})
+    assert bad.status_code == 409
+    url = "https://www.tiktok.com/@me/video/123"
+    r = c.post(f"/api/v1/schedule/{tid}/posted", json={"url": url})
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "sent" and r.json()["external_url"] == url
+    assert status_of(a) == ShortStatus.scheduled  # Instagram is still open
+    assert c.post(f"/api/v1/schedule/{tid}/posted", json={}).status_code == 409  # twice
+
+    r = c.post(f"/api/v1/schedule/{iid}/posted", json={})  # no link is fine
+    assert r.json()["status"] == "sent" and r.json()["external_url"] is None
+    assert status_of(a) == ShortStatus.published
+    posts = c.get("/api/v1/insights").json()["posts"]  # both show up in Insights
+    assert {p["platform"] for p in posts} == {"tiktok", "instagram"}
+
+
+def test_connecting_again_keeps_the_grant_and_test_recovers(
+    client: TestClient, google: FakeGoogle
+) -> None:
+    connect(client)
+    connect(client)  # "Connect again" for the same account
+    assert google.revoked == []  # revoking the old token would end the new grant too
+
+    real = google.__call__
+    turned_down: list[str] = []
+
+    def picky(req: httpx.Request) -> httpx.Response:
+        auth = req.headers.get("authorization", "")
+        if str(req.url).startswith(f"{yt.API}/channels") and auth == "Bearer at-1":
+            turned_down.append(auth)  # the stored access token no longer works
+            return httpx.Response(401, json={"error": {"message": "Invalid Credentials"}})
+        return real(req)
+
+    yt.TRANSPORT = httpx.MockTransport(picky)
+    r = client.post("/api/v1/integrations/youtube/test")
+    assert r.status_code == 200, r.text
+    assert turned_down and google.refreshes == 1
+    assert client.get("/api/v1/integrations/youtube").json()["error"] is None

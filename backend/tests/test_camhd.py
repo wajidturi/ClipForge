@@ -13,10 +13,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from clipforge.pipeline.render import camhd
-from clipforge.pipeline.render import scene as sc
-from clipforge.pipeline.render.reframe import Box
-from clipforge.pipeline.render.scene_render import CutPlan, build_graph
+from cutify.pipeline.render import camhd
+from cutify.pipeline.render import scene as sc
+from cutify.pipeline.render.reframe import Box
+from cutify.pipeline.render.scene_render import CutPlan, build_graph
 
 
 def _weights(zero: bool = True, last_bias: float = 0.0) -> dict[str, np.ndarray]:

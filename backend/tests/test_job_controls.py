@@ -18,9 +18,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from clipforge.api.app import create_app
-from clipforge.core.config import Settings, get_settings
-from clipforge.db.enums import (
+from cutify.api.app import create_app
+from cutify.core.config import Settings, get_settings
+from cutify.db.enums import (
     AssetKind,
     AssetOwner,
     JobStatus,
@@ -31,7 +31,7 @@ from clipforge.db.enums import (
     VersionOrigin,
     VersionStatus,
 )
-from clipforge.db.models import (
+from cutify.db.models import (
     Job,
     MediaAsset,
     QcReport,
@@ -40,10 +40,10 @@ from clipforge.db.models import (
     ShortVersion,
     Source,
 )
-from clipforge.db.session import get_sessionmaker
-from clipforge.jobs import queue
-from clipforge.jobs.registry import JobContext, job_handler
-from clipforge.jobs.worker import EXIT_JOB_KILLED, Worker
+from cutify.db.session import get_sessionmaker
+from cutify.jobs import queue
+from cutify.jobs.registry import JobContext, job_handler
+from cutify.jobs.worker import EXIT_JOB_KILLED, Worker
 
 SLEEPER = [sys.executable, "-c", "import time; time.sleep(120)"]
 READY_SLEEPER = [sys.executable, "-c", "import time; print('up', flush=True); time.sleep(120)"]
@@ -290,9 +290,9 @@ def test_stopping_a_queued_render_puts_the_short_back(client: TestClient, db: Se
 
 
 def test_repair_frees_items_no_job_is_working_on(db: Session) -> None:
-    from clipforge.db.enums import RunStatus
-    from clipforge.db.models import Run
-    from clipforge.services.repair import repair_orphans
+    from cutify.db.enums import RunStatus
+    from cutify.db.models import Run
+    from cutify.services.repair import repair_orphans
 
     stuck, _, _ = _seed_short(db)  # its render job gets cancelled below
     busy, _, _ = _seed_short(db)  # its render job stays queued
@@ -322,7 +322,7 @@ def test_api_requeues_jobs_of_a_dead_worker(db: Session) -> None:
     import asyncio
     from datetime import timedelta
 
-    from clipforge.db.base import utcnow
+    from cutify.db.base import utcnow
 
     job = queue.enqueue(db, "system.selftest")
     db.commit()
@@ -345,7 +345,7 @@ def test_job_programs_are_found_even_when_the_clock_is_off() -> None:
     """CI: Linux start times come from the boot time and can be seconds off, so a job's
     program looked older than the job and was not stopped. The children running before
     the job started tell them apart instead."""
-    from clipforge.jobs import procs
+    from cutify.jobs import procs
 
     # wait until `old` really runs: on Windows a venv python is a launcher whose own
     # child (the real python) may not exist yet, and would then look like the job's

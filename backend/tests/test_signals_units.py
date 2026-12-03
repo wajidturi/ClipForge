@@ -9,15 +9,15 @@ import httpx
 import numpy as np
 import pytest
 
-from clipforge.pipeline.signals import Spike, binned_max, merge_runs, text_cues
-from clipforge.pipeline.signals import audio as audio_sig
-from clipforge.pipeline.signals import banners as banner_sig
-from clipforge.pipeline.signals import chat as chat_sig
-from clipforge.pipeline.signals import clips as clip_sig
-from clipforge.pipeline.signals import heat as heat_sig
-from clipforge.pipeline.signals import replay as replay_sig
-from clipforge.pipeline.signals import vision as vision_sig
-from clipforge.pipeline.transcription.sentences import Sentence, Word, build_sentences
+from cutify.pipeline.signals import Spike, binned_max, merge_runs, text_cues
+from cutify.pipeline.signals import audio as audio_sig
+from cutify.pipeline.signals import banners as banner_sig
+from cutify.pipeline.signals import chat as chat_sig
+from cutify.pipeline.signals import clips as clip_sig
+from cutify.pipeline.signals import heat as heat_sig
+from cutify.pipeline.signals import replay as replay_sig
+from cutify.pipeline.signals import vision as vision_sig
+from cutify.pipeline.transcription.sentences import Sentence, Word, build_sentences
 
 from .media import make_audio, needs_ffmpeg
 
@@ -51,7 +51,7 @@ def test_sentences_cap_run_on_speech() -> None:
 
 def test_timeline_resample_has_no_comb_on_short_sources() -> None:
     """3 samples drawn into 60 bins: the in-between bins interpolate instead of 0."""
-    from clipforge.services.timeline import _resample
+    from cutify.services.timeline import _resample
 
     out = _resample([0.2, 1.0, 0.2], hop=2.0, offset=0.0, start=0.0, end=6.0, bins=60)
     inner = out[10:50]  # between the first and last sample centres (1 s .. 5 s)

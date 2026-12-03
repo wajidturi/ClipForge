@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from clipforge.pipeline.live import chat
-from clipforge.pipeline.live.chat import (
+from cutify.pipeline.live import chat
+from cutify.pipeline.live.chat import (
     ChatMessage,
     ChatWatcher,
     SpikeDetector,

@@ -15,10 +15,10 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from clipforge.core import ffmpeg
-from clipforge.pipeline.render import audiofx
-from clipforge.pipeline.render import scene as sc
-from clipforge.pipeline.render.scene_render import CutPlan, audio_graph, build_graph
+from cutify.core import ffmpeg
+from cutify.pipeline.render import audiofx
+from cutify.pipeline.render import scene as sc
+from cutify.pipeline.render.scene_render import CutPlan, audio_graph, build_graph
 
 from .media import needs_ffmpeg
 from .test_render_flow import client, media_path, offline_faces, render, seed_short
@@ -177,9 +177,9 @@ def test_render_with_music_and_a_meme(client: TestClient) -> None:
     # the 4:5 copy carries the very same mixed audio (copied, not rebuilt)
     from sqlalchemy import select
 
-    from clipforge.db.enums import AssetKind
-    from clipforge.db.models import MediaAsset
-    from clipforge.db.session import get_sessionmaker
+    from cutify.db.enums import AssetKind
+    from cutify.db.models import MediaAsset
+    from cutify.db.session import get_sessionmaker
 
     with get_sessionmaker()() as s:
         p45 = s.scalar(
@@ -194,7 +194,7 @@ def test_render_with_music_and_a_meme(client: TestClient) -> None:
 
 
 def media_path_of(rel: str) -> Path:
-    from clipforge.core.config import get_settings
+    from cutify.core.config import get_settings
 
     return get_settings().resolved_data_dir / rel
 

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from clipforge.core import ffmpeg
-from clipforge.core.config import Settings
-from clipforge.pipeline.render import compose
-from clipforge.pipeline.render.edl import build_edl
-from clipforge.pipeline.transcription.sentences import Word
+from cutify.core import ffmpeg
+from cutify.core.config import Settings
+from cutify.pipeline.render import compose
+from cutify.pipeline.render.edl import build_edl
+from cutify.pipeline.transcription.sentences import Word
 
 from .media import make_video, needs_ffmpeg
 

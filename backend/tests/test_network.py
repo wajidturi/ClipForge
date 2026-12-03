@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from clipforge.core import ffmpeg
-from clipforge.pipeline.ingest.downloader import Downloader
-from clipforge.pipeline.ingest.timewin import Window
+from cutify.core import ffmpeg
+from cutify.pipeline.ingest.downloader import Downloader
+from cutify.pipeline.ingest.timewin import Window
 
 from .media import needs_ffmpeg
 

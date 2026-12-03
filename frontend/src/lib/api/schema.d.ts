@@ -1318,6 +1318,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/schedule/{entry_id}/video': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Entry Video
+     * @description The post's video as a download (Post helper).
+     */
+    get: operations['entry_video_api_v1_schedule__entry_id__video_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/schedule/{entry_id}/posted': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Mark Posted
+     * @description Posted by hand (TikTok, Instagram, Facebook, X): the post counts as sent.
+     */
+    post: operations['mark_posted_api_v1_schedule__entry_id__posted_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/schedule/{entry_id}/send': {
     parameters: {
       query?: never
@@ -1651,6 +1691,43 @@ export interface paths {
      */
     put: operations['set_rule_api_v1_insights_rules__rule_id__put']
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/storage': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get Storage */
+    get: operations['get_storage_api_v1_storage_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/storage/cleanup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cleanup
+     * @description `dry_run` (the default) only lists what would go; otherwise it goes.
+     */
+    post: operations['cleanup_api_v1_storage_cleanup_post']
     delete?: never
     options?: never
     head?: never
@@ -2289,6 +2366,48 @@ export interface components {
       fix: string | null
       /** Required */
       required: boolean
+    }
+    /** CleanupIn */
+    CleanupIn: {
+      /**
+       * Dry Run
+       * @default true
+       */
+      dry_run?: boolean
+    }
+    /** CleanupItem */
+    CleanupItem: {
+      /** Kind */
+      kind: string
+      /** Label */
+      label: string
+      /** Bytes */
+      bytes: number
+      /** Ref */
+      ref: string
+    }
+    /** CleanupReport */
+    CleanupReport: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string
+      /** Days */
+      days: number
+      /** Dry Run */
+      dry_run: boolean
+      /** Bytes */
+      bytes: number
+      /** Counts */
+      counts: {
+        [key: string]: number
+      }
+      /**
+       * Items
+       * @default []
+       */
+      items?: components['schemas']['CleanupItem'][]
     }
     /** ClientIn */
     ClientIn: {
@@ -3652,6 +3771,11 @@ export interface components {
       numbers_by: string | null
       diagnosis: components['schemas']['DiagnosisOut'] | null
     }
+    /** PostedIn */
+    PostedIn: {
+      /** Url */
+      url?: string | null
+    }
     /** PreviewVideo */
     PreviewVideo: {
       /** Creator */
@@ -4578,7 +4702,7 @@ export interface components {
      * SourceStatus
      * @enum {string}
      */
-    SourceStatus: 'new' | 'downloading' | 'analyzing' | 'ready' | 'failed' | 'skipped'
+    SourceStatus: 'new' | 'downloading' | 'analyzing' | 'ready' | 'failed' | 'skipped' | 'archived'
     /** StatsOut */
     StatsOut: {
       /** Sources */
@@ -4601,6 +4725,15 @@ export interface components {
       renders: number
       /** Active Jobs */
       active_jobs: number
+    }
+    /** StorageOut */
+    StorageOut: {
+      usage: components['schemas']['Usage']
+      /** Retention Days */
+      retention_days: number
+      /** Archived */
+      archived: number
+      last: components['schemas']['CleanupReport'] | null
     }
     /** StudioData */
     StudioData: {
@@ -4753,6 +4886,21 @@ export interface components {
       model_ready: boolean
       /** Source */
       source: string
+    }
+    /** Usage */
+    Usage: {
+      /** Folders */
+      folders: {
+        [key: string]: number
+      }
+      /** Database */
+      database: number
+      /** Total */
+      total: number
+      /** Disk Free */
+      disk_free: number
+      /** Disk Total */
+      disk_total: number
     }
     /** ValidationError */
     ValidationError: {
@@ -7565,6 +7713,70 @@ export interface operations {
       }
     }
   }
+  entry_video_api_v1_schedule__entry_id__video_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  mark_posted_api_v1_schedule__entry_id__posted_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        entry_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PostedIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EntryOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   send_preview_api_v1_schedule__entry_id__send_get: {
     parameters: {
       query?: never
@@ -8107,6 +8319,59 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['InsightsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_storage_api_v1_storage_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['StorageOut']
+        }
+      }
+    }
+  }
+  cleanup_api_v1_storage_cleanup_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CleanupIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CleanupReport']
         }
       }
       /** @description Validation Error */

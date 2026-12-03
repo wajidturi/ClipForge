@@ -89,7 +89,7 @@ export class ApiError extends Error {
 }
 
 export const OLD_SERVER =
-  'The ClipForge server is running an older version than this page. Restart it to use this.'
+  'The Cutify server is running an older version than this page. Restart it to use this.'
 
 // An API path the server doesn't know falls through to the app's HTML page: say why
 // instead of failing on "Unexpected token '<'" (or waiting forever).

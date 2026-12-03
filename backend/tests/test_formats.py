@@ -12,16 +12,16 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from clipforge.core import ffmpeg
-from clipforge.core.config import get_settings
-from clipforge.db.models import Short
-from clipforge.db.session import get_sessionmaker
-from clipforge.pipeline.render import edl as edl_mod
-from clipforge.pipeline.render import format_preview, formats
-from clipforge.pipeline.render import scene as sc
-from clipforge.pipeline.render.formats import FormatError, Part
-from clipforge.pipeline.render.scene_render import CutPlan, build_graph
-from clipforge.pipeline.transcription.sentences import Word
+from cutify.core import ffmpeg
+from cutify.core.config import get_settings
+from cutify.db.models import Short
+from cutify.db.session import get_sessionmaker
+from cutify.pipeline.render import edl as edl_mod
+from cutify.pipeline.render import format_preview, formats
+from cutify.pipeline.render import scene as sc
+from cutify.pipeline.render.formats import FormatError, Part
+from cutify.pipeline.render.scene_render import CutPlan, build_graph
+from cutify.pipeline.transcription.sentences import Word
 
 from .media import needs_ffmpeg
 from .test_render_flow import client, media_path, offline_faces, render, seed_short
@@ -32,7 +32,7 @@ GOLDEN = Path(__file__).parent / "golden" / "formats"
 
 # ------------------------------------------------------------------ rules
 def test_registry_has_every_format_of_the_database() -> None:
-    from clipforge.db.enums import ShortFormat
+    from cutify.db.enums import ShortFormat
 
     assert list(formats.FORMATS) == [f.value for f in ShortFormat]
 
@@ -351,7 +351,7 @@ def test_chat_overlay_shows_the_replay(client: TestClient) -> None:
 def test_custom_shorts_keep_their_typed_times(client: TestClient) -> None:
     """A Short made with Create -> Custom is never snapped to sentences, even after
     its part lost the "exact" label (a format change rewrites the parts)."""
-    from clipforge.db.models import Run
+    from cutify.db.models import Run
 
     sid = seed_short(video_s=60, start=10, end=20)
     with get_sessionmaker()() as s:

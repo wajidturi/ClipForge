@@ -12,14 +12,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from clipforge.ai.base import Usage
-from clipforge.api import routes_insights
-from clipforge.core import secrets
-from clipforge.db.enums import ShortStatus
-from clipforge.db.models import LearnedRule, PostMetric, Short
-from clipforge.db.session import get_sessionmaker
-from clipforge.services import insights as ins
-from clipforge.services import youtube as yt
+from cutify.ai.base import Usage
+from cutify.api import routes_insights
+from cutify.core import secrets
+from cutify.db.enums import ShortStatus
+from cutify.db.models import LearnedRule, PostMetric, Short
+from cutify.db.session import get_sessionmaker
+from cutify.services import insights as ins
+from cutify.services import youtube as yt
 
 from .test_publish import FakeGoogle, connect
 from .test_render_flow import client, run_jobs
