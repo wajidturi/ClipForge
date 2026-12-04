@@ -55,7 +55,7 @@ jobs:
       run:
         working-directory: backend
     env:
-      CF_TEST_POSTGRES_URL: postgresql+psycopg://cutify:cutify@localhost:5432/cutify_test
+      CUTIFY_TEST_POSTGRES_URL: postgresql+psycopg://cutify:cutify@localhost:5432/cutify_test
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

@@ -29,7 +29,7 @@ Only transcription is mandatory. Any other step that fails becomes a **warning**
 | Loudness | `pipeline/signals/audio.py` | RMS dB per 0.5 s vs rolling 60 s median; ≥ +8 dB for ≥ 1 s | `loud` signals, loudness curve |
 | Text cues | `pipeline/signals/text_cues.py` | laughter ("ha ha", "(laughs)", lol), reaction words, shouting | `laugh`, `moment` |
 | Chat | `pipeline/signals/chat.py` | yt-dlp `live_chat` / `rechat` files; bots, !commands, links removed; 10 s bins vs rolling 5 min median; ≥ 3× and ≥ 15 msg/min; moved 8 s earlier (chat reacts late); top phrases/emotes | `chat_spike` (+ rate curve) |
-| Viewer clips | `pipeline/signals/clips.py` | Twitch Helix with **your own** app credentials (`CF_TWITCH_CLIENT_ID/SECRET`); clips of this VOD with `vod_offset`; score = log10(views)/4 | `clip` |
+| Viewer clips | `pipeline/signals/clips.py` | Twitch Helix with **your own** app credentials (`CUTIFY_TWITCH_CLIENT_ID/SECRET`); clips of this VOD with `vod_offset`; score = log10(views)/4 | `clip` |
 | Most replayed | `pipeline/signals/replay.py` | yt-dlp `heatmap`; runs ≥ 60 % of the peak | `replay` (+ curve) |
 | Picture | `pipeline/signals/vision.py` | 360p 4 fps proxy; motion = frame difference; **action** (≥ 2.5× rolling baseline, ≥ 3 s), **impact** (sudden jump); MediaPipe FaceLandmarker blendshapes (jaw open, eyes wide, smile, brows) → **reaction**; PySceneDetect **cuts** | `moment`, `cut`, motion curve |
 | Banners (opt-in) | `pipeline/signals/banners.py` | RapidOCR on the centre band once per second, skipping unchanged frames; word list configurable | `banner` |
@@ -41,16 +41,16 @@ HEAT weights: loud 0.25 · chat 0.25 · clip 0.15 · replay 0.15 · moment 0.10 
 
 | Env var | Default | |
 |---|---|---|
-| `CF_WHISPER_MODEL` | auto (`small` GPU / `base` CPU) | e.g. `medium`, `large-v3-turbo` |
-| `CF_WHISPER_DEVICE` | `auto` | `cuda` / `cpu` |
-| `CF_TRANSCRIBE_LANGUAGE` | detect | e.g. `en`, `ur`, `hi` |
-| `CF_ML_WORKERS` | 1 | how many `cutify dev` workers may run ML jobs (bounds GPU memory) |
-| `CF_VISION_ENABLED` | true | picture analysis |
-| `CF_BANNER_OCR` | false | on-screen banners (slow on CPU) |
-| `CF_BANNER_WORDS` | built-in list | JSON list, e.g. `["VICTORY","DEFEAT"]` |
-| `CF_TWITCH_CLIENT_ID`, `CF_TWITCH_CLIENT_SECRET` | – | enables viewer clips (create a free app at dev.twitch.tv) |
-| `CF_CHAT_SPIKE_RATIO`, `CF_CHAT_SPIKE_MIN_PER_MIN` | 3, 15 | chat spike thresholds |
-| `CF_LOUD_RISE_DB` | 8 | loudness spike threshold |
+| `CUTIFY_WHISPER_MODEL` | auto (`small` GPU / `base` CPU) | e.g. `medium`, `large-v3-turbo` |
+| `CUTIFY_WHISPER_DEVICE` | `auto` | `cuda` / `cpu` |
+| `CUTIFY_TRANSCRIBE_LANGUAGE` | detect | e.g. `en`, `ur`, `hi` |
+| `CUTIFY_ML_WORKERS` | 1 | how many `cutify dev` workers may run ML jobs (bounds GPU memory) |
+| `CUTIFY_VISION_ENABLED` | true | picture analysis |
+| `CUTIFY_BANNER_OCR` | false | on-screen banners (slow on CPU) |
+| `CUTIFY_BANNER_WORDS` | built-in list | JSON list, e.g. `["VICTORY","DEFEAT"]` |
+| `CUTIFY_TWITCH_CLIENT_ID`, `CUTIFY_TWITCH_CLIENT_SECRET` | – | enables viewer clips (create a free app at dev.twitch.tv) |
+| `CUTIFY_CHAT_SPIKE_RATIO`, `CUTIFY_CHAT_SPIKE_MIN_PER_MIN` | 3, 15 | chat spike thresholds |
+| `CUTIFY_LOUD_RISE_DB` | 8 | loudness spike threshold |
 
 **GPU:** `uv sync --extra gpu` installs cuBLAS/cuDNN (Windows/Linux, ~2 GB); `scripts/setup.ps1` does this when `nvidia-smi` exists. On Windows the DLL folders are added automatically. On Linux export `LD_LIBRARY_PATH` to the `nvidia/cublas/lib` and `nvidia/cudnn/lib` folders before starting.
 
@@ -70,6 +70,6 @@ Source page (`/sources/:id`): player; timeline graph (heat bars + curves + marke
 
 ## Verified
 
-- 159 backend + 19 frontend tests (plus 2 manual real-model and 3 network tests); real Whisper on GPU (Windows TTS speech) and the real MediaPipe face model in `tests/test_real_ml.py` (`CF_TEST_REAL_ML=1`).
+- 159 backend + 19 frontend tests (plus 2 manual real-model and 3 network tests); real Whisper on GPU (Windows TTS speech) and the real MediaPipe face model in `tests/test_real_ml.py` (`CUTIFY_TEST_REAL_ML=1`).
 - Browser, real YouTube video: transcript on CUDA, picture analysis with faces, most-replayed curve, cached re-analysis, seek mapping exact (video 7.5/10/14 s → audio 2.49/5/9 s with a 5 s window).
 - Not verified with real data: Twitch chat replay (format parsed from fixtures; yt-dlp's Twitch chat support may change), Twitch viewer clips (no credentials; tested against a mock of the Helix API), banner OCR on real gameplay.

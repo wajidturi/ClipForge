@@ -73,7 +73,7 @@ def app_root(port: int) -> psutil.Process:
 
 
 def app_data_dir(port: int) -> Path:
-    """The app's data folder: a relative CF_DATA_DIR is relative to where the API runs
+    """The app's data folder: a relative CUTIFY_DATA_DIR is relative to where the API runs
     (the process that listens; on Windows its venv launcher runs elsewhere)."""
     d = get_settings().data_dir.expanduser()
     if d.is_absolute():

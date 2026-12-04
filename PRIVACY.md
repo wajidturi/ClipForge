@@ -2,7 +2,7 @@
 
 _Last updated: 2 December 2026_
 
-Cutify is a desktop app that turns gaming videos into Shorts. It runs on your own computer.
+Cutify is a desktop app made by Wajid Hussain that turns long videos into Shorts. It runs on your own computer.
 
 ## What Cutify accesses
 
@@ -31,4 +31,4 @@ Cutify uses YouTube API Services. By connecting a channel you agree to the [YouT
 
 ## Contact
 
-Questions? Open an issue at <https://github.com/wajidturi/ClipForge/issues>.
+Cutify is developed and maintained by Wajid Hussain. Questions? Open an issue at <https://github.com/wajidturi/Cutify/issues>.

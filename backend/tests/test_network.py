@@ -1,6 +1,6 @@
 """Real downloads against a live site. Off by default (CI must not depend on the internet).
 
-Run manually:  $env:CF_TEST_NETWORK="1"; uv run pytest -m network -s
+Run manually:  $env:CUTIFY_TEST_NETWORK="1"; uv run pytest -m network -s
 """
 
 from __future__ import annotations
@@ -22,7 +22,9 @@ URL = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
 pytestmark = [
     pytest.mark.network,
     needs_ffmpeg,
-    pytest.mark.skipif(os.environ.get("CF_TEST_NETWORK") != "1", reason="set CF_TEST_NETWORK=1"),
+    pytest.mark.skipif(
+        os.environ.get("CUTIFY_TEST_NETWORK") != "1", reason="set CUTIFY_TEST_NETWORK=1"
+    ),
 ]
 
 

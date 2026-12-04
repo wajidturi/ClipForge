@@ -3,6 +3,7 @@ name = "cutify"
 version = "0.1.0"
 description = "Turns long videos and live streams into finished vertical Shorts."
 license = "MIT"
+authors = [{ name = "Wajid Hussain" }]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
@@ -32,6 +33,11 @@ dependencies = [
     "onnxruntime-directml>=1.20; sys_platform == 'win32'",
     "cryptography==51.0.0",  # encrypts integration tokens (Fernet)
 ]
+
+[project.urls]
+Homepage = "https://github.com/wajidturi/Cutify"
+Repository = "https://github.com/wajidturi/Cutify"
+Issues = "https://github.com/wajidturi/Cutify/issues"
 
 [project.optional-dependencies]
 postgres = ["psycopg[binary]>=3.2"]
@@ -116,8 +122,8 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
-    "postgres: needs CF_TEST_POSTGRES_URL",
-    "network: real downloads; needs CF_TEST_NETWORK=1",
+    "postgres: needs CUTIFY_TEST_POSTGRES_URL",
+    "network: real downloads; needs CUTIFY_TEST_NETWORK=1",
     "real_ml: real speech model / vision models (slow; downloads models on first run)",
 ]
 addopts = "-ra"

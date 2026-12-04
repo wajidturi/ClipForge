@@ -18,7 +18,7 @@ RULES: list[tuple[re.Pattern[str], str, str | None, bool]] = [
         re.compile(r"sign in to confirm|not a bot|confirm your age|age-restricted", re.I),
         "The site asked for a sign-in or bot check.",
         "Wait 10 minutes and retry, or set 'Use cookies from browser' (e.g. firefox) in "
-        "Settings / CF_YTDLP_COOKIES_BROWSER.",
+        "Settings / CUTIFY_YTDLP_COOKIES_BROWSER.",
         False,
     ),
     (

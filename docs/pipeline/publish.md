@@ -34,7 +34,7 @@ videos stay theirs.
 - **Scopes:** `youtube.upload`, `youtube.readonly` (the channel name and counts) and `yt-analytics.readonly` (watch time in Insights). The granted scopes are kept in the integration's config.
 - **Secrets** (`core/secrets.py`):
   - They are encrypted with Fernet.
-  - The key is derived from `CF_SECRET_KEY` when that is set (server mode). Otherwise it is `data/secret.key`, which is made on first use with owner-only permissions.
+  - The key is derived from `CUTIFY_SECRET_KEY` when that is set (server mode). Otherwise it is `data/secret.key`, which is made on first use with owner-only permissions.
   - Losing the key only means connecting again.
 
 ## Sending a post

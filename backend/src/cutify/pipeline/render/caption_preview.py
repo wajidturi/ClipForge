@@ -44,7 +44,7 @@ def preview_png(style: str) -> bytes:
     """PNG bytes for `style` (a key of STYLES). Cached: styles are fixed in code."""
     if style not in STYLES:
         raise KeyError(style)
-    with tempfile.TemporaryDirectory(prefix="cf-capprev-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="cutify-capprev-") as tmp:
         d = Path(tmp)
         (d / "cap.ass").write_text(preview_ass(style), encoding="utf-8")
         ffmpeg.run_ffmpeg(

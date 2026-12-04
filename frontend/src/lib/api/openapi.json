@@ -2,6 +2,14 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cutify API",
+    "contact": {
+      "name": "Wajid Hussain",
+      "url": "https://github.com/wajidturi/Cutify"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    },
     "version": "0.1.0"
   },
   "paths": {

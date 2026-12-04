@@ -94,7 +94,7 @@ erDiagram
 ## 3. Storage layout (media)
 
 ```
-<CF_DATA_DIR>/
+<CUTIFY_DATA_DIR>/
   sources/<source_id>/audio.m4a, words.json, segments/…, proxy_360p.mp4
   renders/<short_id>/v<n>/short.mp4, cover.jpg, short_4x5.mp4, captions.ass, plan.json
   previews/<run_id>/<short_id>.jpg, sheet.jpg

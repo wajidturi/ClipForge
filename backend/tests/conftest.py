@@ -26,15 +26,15 @@ def _clear_caches() -> None:
 def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """Every test gets its own data dir and SQLite database."""
     data = tmp_path / "data"
-    monkeypatch.setenv("CF_DATA_DIR", str(data))
-    monkeypatch.setenv("CF_DATABASE_URL", f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
-    monkeypatch.setenv("CF_EVENT_POLL_INTERVAL", "0.05")
-    monkeypatch.setenv("CF_JOB_POLL_INTERVAL", "0.05")
-    monkeypatch.setenv("CF_FRONTEND_DIST", str(tmp_path / "no-frontend"))
+    monkeypatch.setenv("CUTIFY_DATA_DIR", str(data))
+    monkeypatch.setenv("CUTIFY_DATABASE_URL", f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
+    monkeypatch.setenv("CUTIFY_EVENT_POLL_INTERVAL", "0.05")
+    monkeypatch.setenv("CUTIFY_JOB_POLL_INTERVAL", "0.05")
+    monkeypatch.setenv("CUTIFY_FRONTEND_DIST", str(tmp_path / "no-frontend"))
     # Fast, offline defaults; tests that need the picture analysis turn it on.
-    monkeypatch.setenv("CF_VISION_ENABLED", "false")
+    monkeypatch.setenv("CUTIFY_VISION_ENABLED", "false")
     # GPU turns would ask a real local Ollama to unload; test_gpu.py turns them on.
-    monkeypatch.setenv("CF_GPU_TURNS", "false")
+    monkeypatch.setenv("CUTIFY_GPU_TURNS", "false")
     _clear_caches()
     yield data
     get_engine().dispose()

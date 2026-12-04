@@ -122,7 +122,7 @@ def doctor(p: SystemProfile) -> list[Check]:
             "disk",
             p.disk_free_gb >= MIN_FREE_DISK_GB,
             f"{p.disk_free_gb} GB free",
-            f"Free at least {MIN_FREE_DISK_GB:.0f} GB or move CF_DATA_DIR",
+            f"Free at least {MIN_FREE_DISK_GB:.0f} GB or move CUTIFY_DATA_DIR",
         ),
         Check(
             "gpu",

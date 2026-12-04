@@ -159,6 +159,8 @@ def create_app(settings: Settings | None = None, *, run_migrations: bool = True)
     app = FastAPI(
         title="Cutify API",
         version=__version__,
+        contact={"name": "Wajid Hussain", "url": "https://github.com/wajidturi/Cutify"},
+        license_info={"name": "MIT", "url": "https://opensource.org/licenses/MIT"},
         lifespan=lifespan,
         openapi_url=f"{API_PREFIX}/openapi.json",
         docs_url=f"{API_PREFIX}/docs",

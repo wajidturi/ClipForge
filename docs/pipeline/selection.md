@@ -42,11 +42,11 @@ flowchart LR
 
 | Env var | Default | |
 |---|---|---|
-| `CF_AI_PROVIDER` | `ollama` | `ollama` or `none` |
-| `CF_OLLAMA_URL` | `http://127.0.0.1:11434` | |
-| `CF_OLLAMA_MODEL` | `qwen3.5:4b` | any pulled model; a run can override it |
-| `CF_AI_TIMEOUT_S` | 300 | per AI request |
-| `CF_CANDIDATES_K` | 30 | candidates shown to the AI (smart) |
+| `CUTIFY_AI_PROVIDER` | `ollama` | `ollama` or `none` |
+| `CUTIFY_OLLAMA_URL` | `http://127.0.0.1:11434` | |
+| `CUTIFY_OLLAMA_MODEL` | `qwen3.5:4b` | any pulled model; a run can override it |
+| `CUTIFY_AI_TIMEOUT_S` | 300 | per AI request |
+| `CUTIFY_CANDIDATES_K` | 30 | candidates shown to the AI (smart) |
 
 ## API
 

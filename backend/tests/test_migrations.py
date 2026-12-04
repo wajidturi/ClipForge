@@ -52,10 +52,10 @@ def test_models_match_migrations() -> None:
 
 @pytest.mark.postgres
 @pytest.mark.skipif(
-    not os.environ.get("CF_TEST_POSTGRES_URL"), reason="CF_TEST_POSTGRES_URL not set"
+    not os.environ.get("CUTIFY_TEST_POSTGRES_URL"), reason="CUTIFY_TEST_POSTGRES_URL not set"
 )
 def test_migrations_postgres() -> None:
-    _roundtrip(os.environ["CF_TEST_POSTGRES_URL"])
+    _roundtrip(os.environ["CUTIFY_TEST_POSTGRES_URL"])
 
 
 def test_upgrades_keep_child_rows_sqlite() -> None:

@@ -1,6 +1,7 @@
 {
   "name": "Cutify",
   "short_name": "Cutify",
+  "developer": { "name": "Wajid Hussain", "url": "https://github.com/wajidturi" },
   "description": "Turns long videos and live streams into finished vertical Shorts.",
   "start_url": "/",
   "display": "standalone",

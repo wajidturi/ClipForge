@@ -3,7 +3,7 @@ import { safeStorage } from './utils'
 
 export type Theme = 'dark' | 'light'
 
-const initial: Theme = safeStorage.get('cf.theme') === 'light' ? 'light' : 'dark'
+const initial: Theme = safeStorage.get('cutify.theme') === 'light' ? 'light' : 'dark'
 
 function apply(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -15,7 +15,7 @@ export const useTheme = create<{ theme: Theme; toggle: () => void }>((set, get) 
   toggle: () => {
     const theme: Theme = get().theme === 'dark' ? 'light' : 'dark'
     apply(theme)
-    safeStorage.set('cf.theme', theme)
+    safeStorage.set('cutify.theme', theme)
     set({ theme })
   },
 }))

@@ -244,7 +244,7 @@ def test_whole_link_downloads_the_whole_video_copy_with_progress(
         return wrapped
 
     monkeypatch.setattr(analyze_service._Run, "slice", spy)
-    monkeypatch.setenv("CF_VISION_ENABLED", "true")
+    monkeypatch.setenv("CUTIFY_VISION_ENABLED", "true")
     get_settings.cache_clear()
 
     def no_face_model(_d: Path) -> Path:

@@ -20,7 +20,7 @@ type Ctx2D = CanvasRenderingContext2D
 
 // ------------------------------------------------------------------ fonts
 const loaded = new Map<string, Promise<void>>()
-export const family = (id: string) => `cf-${id}`
+export const family = (id: string) => `cutify-${id}`
 
 /** libass reads an ASS size as the whole line height, a browser as the em: captions
  * draw at size * em_scale px (fonts.em_scale, sent with the fonts list). */

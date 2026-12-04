@@ -201,10 +201,6 @@ def main(argv: list[str] | None = None) -> None:
     o.set_defaults(fn=_openapi)
 
     args = p.parse_args(argv)
-    if args.cmd in ("api", "worker", "dev", "db"):
-        from cutify.db.legacy import move_legacy_database
-
-        move_legacy_database(get_settings())
     args.fn(args)
 
 

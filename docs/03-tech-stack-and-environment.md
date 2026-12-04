@@ -72,15 +72,15 @@ Environment variables (`.env`, never committed):
 
 | Var | Purpose |
 |---|---|
-| `CF_MODE` | `local` or `server` |
-| `CF_DATA_DIR` | media/data root (default: OS app-data dir) |
-| `CF_DATABASE_URL` | `sqlite:///…` or `postgresql+psycopg://…` |
-| `CF_SECRET_KEY` | encrypts stored integration secrets / sessions |
-| `CF_WORKERS` / `CF_GPU` / `CF_LIGHT_MODE` | resource control |
+| `CUTIFY_MODE` | `local` or `server` |
+| `CUTIFY_DATA_DIR` | media/data root (default: OS app-data dir) |
+| `CUTIFY_DATABASE_URL` | `sqlite:///…` or `postgresql+psycopg://…` |
+| `CUTIFY_SECRET_KEY` | encrypts stored integration secrets / sessions |
+| `CUTIFY_WORKERS` / `CUTIFY_GPU` / `CUTIFY_LIGHT_MODE` | resource control |
 | `ANTHROPIC_API_KEY` | Claude provider (optional) |
-| `CF_OLLAMA_URL` | local LLM (optional) |
-| `CF_YTDLP_COOKIES_BROWSER` | bot/age-check workaround (optional) |
-| `CF_LOG_LEVEL` | |
+| `CUTIFY_OLLAMA_URL` | local LLM (optional) |
+| `CUTIFY_YTDLP_COOKIES_BROWSER` | bot/age-check workaround (optional) |
+| `CUTIFY_LOG_LEVEL` | |
 
 ## 4. AI model plan
 

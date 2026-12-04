@@ -1,7 +1,7 @@
 """Fonts shared by the renderer (Pillow + libass) and the browser preview.
 
 The browser loads the very same files through ``GET /api/v1/fonts/{id}`` under the
-family name ``cf-<id>``, so what the studio shows is what FFmpeg burns in.
+family name ``cutify-<id>``, so what the studio shows is what FFmpeg burns in.
 On Windows the system fonts are used; elsewhere DejaVu is the fallback.
 """
 

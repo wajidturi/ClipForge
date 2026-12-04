@@ -1,6 +1,6 @@
 """Real models (slow; downloads Whisper ~500 MB and MediaPipe ~4 MB on first run).
 
-Run manually:  $env:CF_TEST_REAL_ML="1"; uv run pytest -m real_ml -s
+Run manually:  $env:CUTIFY_TEST_REAL_ML="1"; uv run pytest -m real_ml -s
 Speech is generated with Windows' built-in text-to-speech, so the transcript test
 only runs on Windows.
 """
@@ -21,11 +21,15 @@ from cutify.pipeline.transcription.whisper import Transcriber
 
 pytestmark = [
     pytest.mark.real_ml,
-    pytest.mark.skipif(os.environ.get("CF_TEST_REAL_ML") != "1", reason="set CF_TEST_REAL_ML=1"),
+    pytest.mark.skipif(
+        os.environ.get("CUTIFY_TEST_REAL_ML") != "1", reason="set CUTIFY_TEST_REAL_ML=1"
+    ),
 ]
 
 MODELS = Path(
-    os.environ.get("CF_TEST_MODELS_DIR", Path(__file__).resolve().parents[2] / "data" / "models")
+    os.environ.get(
+        "CUTIFY_TEST_MODELS_DIR", Path(__file__).resolve().parents[2] / "data" / "models"
+    )
 )
 SENTENCE = "The red car crashed into the wall. Nobody expected that."
 

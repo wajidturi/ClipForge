@@ -1,6 +1,6 @@
 """Application settings.
 
-Layering: built-in defaults -> environment variables / `.env` (prefix ``CF_``)
+Layering: built-in defaults -> environment variables / `.env` (prefix ``CUTIFY_``)
 -> values saved in the Settings page (database, see ``services/settings_store``).
 Only a whitelisted set of fields can be changed from the UI; paths, ports and
 secrets stay in the environment.
@@ -16,14 +16,11 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DB_FILE = "cutify.db"
-# Backward compat: before the rename to Cutify the database file had this name.
-# db/legacy.py moves it to DB_FILE; until that works the old file is used.
-LEGACY_DB_FILE = "clipforge.db"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="CF_",
+        env_prefix="CUTIFY_",
         env_file=(".env", "../.env"),
         env_file_encoding="utf-8",
         extra="ignore",
@@ -129,10 +126,8 @@ class Settings(BaseSettings):
 
     @property
     def sqlite_path(self) -> Path:
-        """The default SQLite file: cutify.db, or the old file while it can't be moved."""
-        new = self.resolved_data_dir / DB_FILE
-        old = self.resolved_data_dir / LEGACY_DB_FILE
-        return old if old.is_file() and not new.exists() else new
+        """The default SQLite file (cutify.db in the data folder)."""
+        return self.resolved_data_dir / DB_FILE
 
     @property
     def is_sqlite(self) -> bool:

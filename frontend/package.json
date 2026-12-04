@@ -3,6 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "license": "MIT",
+  "author": "Wajid Hussain (https://github.com/wajidturi)",
+  "homepage": "https://github.com/wajidturi/Cutify",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wajidturi/Cutify.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

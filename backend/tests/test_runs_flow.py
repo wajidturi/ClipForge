@@ -194,7 +194,7 @@ def test_run_input_errors(client: TestClient) -> None:
 def test_run_listing_and_ai_status_without_ai(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("CF_AI_PROVIDER", "none")
+    monkeypatch.setenv("CUTIFY_AI_PROVIDER", "none")
     get_settings.cache_clear()
     sid = seed_source()
     run = start(client, [sid], n=1, pick_mode="smart")  # AI off -> heuristic

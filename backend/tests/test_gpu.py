@@ -22,7 +22,7 @@ REAL_FREE_OLLAMA = gpu.free_ollama  # the fixture below swaps it out
 
 @pytest.fixture(autouse=True)
 def turns_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CF_GPU_TURNS", "true")
+    monkeypatch.setenv("CUTIFY_GPU_TURNS", "true")
     get_settings.cache_clear()
     monkeypatch.setattr(gpu, "free_ollama", lambda url: [])  # never touch a real Ollama
 
@@ -88,7 +88,7 @@ def test_nested_turns_and_turned_off(monkeypatch: pytest.MonkeyPatch) -> None:
     with gpu.turn(gpu.WHISPER), gpu.turn(gpu.WHISPER):
         assert (gpu.holder() or {}).get("who") == "whisper"
     assert gpu.holder() is None
-    monkeypatch.setenv("CF_GPU_TURNS", "false")
+    monkeypatch.setenv("CUTIFY_GPU_TURNS", "false")
     get_settings.cache_clear()
     with gpu.turn(gpu.WHISPER):
         assert gpu.holder() is None

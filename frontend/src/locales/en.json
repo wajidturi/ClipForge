@@ -475,6 +475,9 @@
     "setupTitle": "Setup wizard",
     "setupHelp": "Run the first-start setup again (system check, AI, first source).",
     "setupAgain": "Open setup",
+    "aboutTitle": "About Cutify",
+    "aboutBy": "Created by Wajid Hussain. Free and open source under the MIT License.",
+    "aboutSource": "Source code",
     "choice": {
       "ai_provider": {
         "ollama": "Local AI (Ollama)",

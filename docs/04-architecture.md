@@ -114,7 +114,7 @@ Conventions: cursor pagination, `ETag` on settings, RFC 7807 problem+json errors
 
 ## 5. Cross-cutting concerns
 
-- **Security:** local mode binds to 127.0.0.1 only, random session token in the launcher URL; server mode has auth (argon2 password + sessions, optional OIDC). Secrets encrypted at rest (Fernet with `CF_SECRET_KEY`). AI prompts treat transcripts/chat as untrusted data (delimited, never instructions); AI outputs are schema-validated before use. Subprocess calls use arg lists (no shell). Upload size/type limits; path traversal guards on media serving.
+- **Security:** local mode binds to 127.0.0.1 only, random session token in the launcher URL; server mode has auth (argon2 password + sessions, optional OIDC). Secrets encrypted at rest (Fernet with `CUTIFY_SECRET_KEY`). AI prompts treat transcripts/chat as untrusted data (delimited, never instructions); AI outputs are schema-validated before use. Subprocess calls use arg lists (no shell). Upload size/type limits; path traversal guards on media serving.
 - **Observability:** structlog JSON logs with `job_id`/`run_id`, per-step timings, AI token usage & cost per job, `/system/doctor`.
 - **Config:** pydantic-settings layered: defaults → `.env` → DB settings (UI-editable).
 - **Extensibility registries:** caption styles, layouts, formats, meme moods, AI providers, publishers, signal extractors — each is a registry entry, so adding one is a single module.

@@ -8,7 +8,7 @@ Status: **in progress**. Steps are built and demoed one at a time.
 |---|---|---|
 | 7a Creators | Add a streamer by channel link (YouTube, Twitch, Kick); name and picture; clip policy (allowed / ask / denied); enable/disable | done |
 | 7b Past streams | A creator's recent streams and videos; one click adds one as a source (Kick channels cannot be listed) | done |
-| 7c Who is live | Live badge per creator (checked every 3 min, `CF_CREATOR_LIVE_CHECK_S`) | done |
+| 7c Who is live | Live badge per creator (checked every 3 min, `CUTIFY_CREATOR_LIVE_CHECK_S`) | done |
 | 7d Live recorder | Start recording a live stream (link or creator): last N minutes kept on disk as 10 s pieces (ring buffer), never the whole stream; Live page with start/stop, buffer size and "Clip it" (last 15–120 s → a new source) | done |
 | 7e Live chat | Twitch chat (anonymous IRC), YouTube live chat (yt-dlp's live-chat reader); messages per minute; spike = rate ≥ ratio × rolling baseline and ≥ minimum, with a cooldown; chat rate, a small graph and the spikes ("Clip this moment") on the Live page | done |
 | 7f Spike → Short | On a spike (or a "Clip that!" button): cut [t − 25 s, t + 10 s] from the buffer → a source → transcript → Short → render with the chosen template; chat's top lines kept with the clip; "Auto Shorts" switch and template per session; the spike shows "Making the Short…" then "View Short" | done |
@@ -36,18 +36,18 @@ Status: **in progress**. Steps are built and demoed one at a time.
   for a stall (the playlist still moves). ffmpeg starts only once the stream itself is
   listed (it gives up on an empty playlist, and a new connection brings a new ad), so a
   Twitch recording can take a minute or two to start.
-- **Settings.** `CF_LIVE_BUFFER_S` (900), `CF_LIVE_MAX_SESSIONS` (1),
-  `CF_LIVE_MIN_FREE_GB` (10), `CF_LIVE_RESUME` (true). Buffers live in `data/live/<id>/`
+- **Settings.** `CUTIFY_LIVE_BUFFER_S` (900), `CUTIFY_LIVE_MAX_SESSIONS` (1),
+  `CUTIFY_LIVE_MIN_FREE_GB` (10), `CUTIFY_LIVE_RESUME` (true). Buffers live in `data/live/<id>/`
   (`seg_NNNNNN.ts` + `segments.json` with each piece's wall-clock start and end).
 - **Chat.** Read while recording, in the API process too. Twitch: the public IRC chat as an
   anonymous viewer (`justinfan…`, no account). YouTube: `yt-dlp --write-subs --sub-langs
   live_chat` in a child process appends messages to `chat.live_chat.json.part` in the
   session folder, which is followed like a log. Kick has no reader yet. Rate = messages
   per minute over the last 30 s; usual rate = median 5 s bucket of the 5 minutes before;
-  a spike needs ≥ `CF_LIVE_SPIKE_RATIO` (3) × usual and ≥ `CF_LIVE_SPIKE_MIN_RATE` (15/min),
+  a spike needs ≥ `CUTIFY_LIVE_SPIKE_RATIO` (3) × usual and ≥ `CUTIFY_LIVE_SPIKE_MIN_RATE` (15/min),
   after one minute of warm-up, at most one a minute. Spikes are kept (`chat_spikes`) with
   the most repeated lines; "Clip this moment" cuts 25 s before to 10 s after.
-  `CF_LIVE_CHAT=false` turns chat reading off.
+  `CUTIFY_LIVE_CHAT=false` turns chat reading off.
 - **Auto Shorts.** With the switch on, each spike waits until the 10 s after it are on
   disk (at most 90 s), is clipped (25 s before to 10 s after) into a source marked
   `auto_short`, and once analysed gets a `custom` run over the whole clip with the
@@ -79,7 +79,7 @@ them take turns:
   frees the GPU two minutes after the last one, or at once when another turn starts.
   0 = free after every answer (slower).
 - **Waiting.** A job that waits shows "waiting for the GPU (transcription is using it)";
-  stopping the job stops the wait. `CF_GPU_TURNS=false` turns this off.
+  stopping the job stops the wait. `CUTIFY_GPU_TURNS=false` turns this off.
 - Not covered: NVENC encoding (a separate engine on the card, small memory) and the live
   recorder (no GPU).
 
@@ -91,7 +91,7 @@ them take turns:
   learning the usual rate) and a dot for every spike. Hover shows the time and values.
   The API sends `chat.history`, `chat.threshold` (same length) and `chat.history_end`.
 - **Record when they go live.** A creator can be set (Creators page) to start recording
-  by itself: the 3-minute live check (`CF_CREATOR_LIVE_CHECK_S`, creators with *Watch*
+  by itself: the 3-minute live check (`CUTIFY_CREATOR_LIVE_CHECK_S`, creators with *Watch*
   on) starts a session when they are live and none is running, with the creator's Auto
   Shorts choice and template (`creators.live_auto`). It starts once per stream: a session
   you stop stays stopped until the creator has been seen offline. Creators marked

@@ -56,6 +56,10 @@ scripts/            setup.ps1, dev.ps1, dev.sh
 | 09 | [Phase-by-phase roadmap](docs/09-roadmap.md) |
 | ADR | [0001 stack](docs/adr/0001-architecture-and-stack.md) · [0002 job queue](docs/adr/0002-db-backed-job-queue.md) · [0003 real-time events](docs/adr/0003-realtime-events.md) · [0004 tooling](docs/adr/0004-tooling.md) · [0005 AI providers](docs/adr/0005-ai-providers.md) |
 
+## Author
+
+Cutify is created and maintained by **Wajid Hussain** ([@wajidturi](https://github.com/wajidturi)).
+
 ## Contributing
 
 Issues and pull requests are welcome. Before opening a PR, run the checks CI runs:

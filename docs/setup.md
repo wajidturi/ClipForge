@@ -49,7 +49,7 @@ http://localhost:8800. Close its window to stop Cutify.
 
 - Backend window: `cutify dev` = API on http://127.0.0.1:8800 + 2 worker processes.
 - Frontend: Vite on **http://localhost:5173** (open this one; it forwards `/api` and the WebSocket to the backend, with hot reload).
-- Data (SQLite DB, media, logs) goes to `./data` (git-ignored). Change with `CF_DATA_DIR`.
+- Data (SQLite DB, media, logs) goes to `./data` (git-ignored). Change with `CUTIFY_DATA_DIR`.
 - API docs: http://127.0.0.1:8800/api/v1/docs
 
 Separate processes, if you prefer:
@@ -74,13 +74,13 @@ cd frontend; npm run dev
 | Apply migrations | `uv run cutify db upgrade` (the API also does this at start) | — |
 | Regenerate API types | — | `npm run gen:api` (after changing backend schemas) |
 | Update the video downloader | `uv run cutify update-downloader` | — |
-| Real download tests (internet) | `$env:CF_TEST_NETWORK="1"; uv run pytest -m network` | — |
+| Real download tests (internet) | `$env:CUTIFY_TEST_NETWORK="1"; uv run pytest -m network` | — |
 
 ## 5. PostgreSQL tests (optional locally, always in CI)
 
 ```powershell
-docker run -d --name cf-pg -e POSTGRES_USER=cutify -e POSTGRES_PASSWORD=cutify -e POSTGRES_DB=cutify_test -p 5432:5432 postgres:16
-$env:CF_TEST_POSTGRES_URL = "postgresql+psycopg://cutify:cutify@localhost:5432/cutify_test"
+docker run -d --name cutify-pg -e POSTGRES_USER=cutify -e POSTGRES_PASSWORD=cutify -e POSTGRES_DB=cutify_test -p 5432:5432 postgres:16
+$env:CUTIFY_TEST_POSTGRES_URL = "postgresql+psycopg://cutify:cutify@localhost:5432/cutify_test"
 cd backend; uv run pytest -m postgres
 ```
 
@@ -92,5 +92,5 @@ cd backend; uv run pytest -m postgres
 | Jobs stay "Queued" | No worker running: use `cutify dev` or start `cutify worker` |
 | Sidebar shows "Offline – reconnecting" | The backend is not running on port 8800 |
 | `cutify doctor` says ffmpeg missing | Install FFmpeg and open a **new** terminal so PATH refreshes |
-| A link fails with "sign-in or bot check" | Wait a few minutes, or set `CF_YTDLP_COOKIES_BROWSER=firefox` (a browser where you are signed in) |
+| A link fails with "sign-in or bot check" | Wait a few minutes, or set `CUTIFY_YTDLP_COOKIES_BROWSER=firefox` (a browser where you are signed in) |
 | Links fail with "no formats" / "unsupported" | `uv run cutify update-downloader` |

@@ -1,7 +1,7 @@
 """Encryption for stored secrets (integration tokens, API keys).
 
 Values are encrypted with Fernet (AES-128-CBC + HMAC-SHA256). The key comes from
-`CF_SECRET_KEY` when it is set (server mode), otherwise from `<data>/secret.key`,
+`CUTIFY_SECRET_KEY` when it is set (server mode), otherwise from `<data>/secret.key`,
 which is created on first use (local mode). Losing the key only means connecting the
 integrations again: nothing else depends on it.
 """

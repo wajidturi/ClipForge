@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
-const backend = process.env.CF_BACKEND_URL ?? 'http://127.0.0.1:8800'
+const backend = process.env.CUTIFY_BACKEND_URL ?? 'http://127.0.0.1:8800'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

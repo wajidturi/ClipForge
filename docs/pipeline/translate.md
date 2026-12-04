@@ -79,4 +79,4 @@ type yourself.
   - the pinned download
   - an Urdu line rendered by libass with its first word on the right (pixels)
 - **`frontend scripts.test.ts`:** the same script rules, and reading the job result.
-- **`test_real_ml.py::test_real_translation_to_urdu_and_chinese`:** runs the real model and checks that Urdu comes out right to left and Chinese comes out without spaces. It runs only with `CF_TEST_REAL_ML=1`.
+- **`test_real_ml.py::test_real_translation_to_urdu_and_chinese`:** runs the real model and checks that Urdu comes out right to left and Chinese comes out without spaces. It runs only with `CUTIFY_TEST_REAL_ML=1`.

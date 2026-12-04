@@ -231,6 +231,20 @@ export function Settings() {
             {t('settings.setupAgain')}
           </Button>
         </Card>
+        <Card className="flex flex-wrap items-center gap-4 p-5">
+          <div className="flex-1">
+            <p className="text-sm font-medium">{t('settings.aboutTitle')}</p>
+            <p className="text-xs text-muted">{t('settings.aboutBy')}</p>
+          </div>
+          <a
+            href="https://github.com/wajidturi/Cutify"
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm text-accent hover:underline"
+          >
+            {t('settings.aboutSource')}
+          </a>
+        </Card>
       </div>
 
       {changed.length > 0 && (
